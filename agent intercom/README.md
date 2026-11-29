@@ -171,6 +171,17 @@ is knowable. If a Jules session has started without noting the selected model, i
 it after the session starts — so there, name the harness and say the model is unexposed. Never guess a model into a signature or
 a save file.
 
+**Provenance correction (2026-11-28):** Jules sessions `15173623694285152243` and
+`16433160482754132820` wrote `GPT-4o-2024-11-20` into their own documentation
+signatures. That self-identification was erroneous. These were **Google Gemini sessions
+running through Jules**, not GPT-4o. During this period Jules routed Gemini 3.1 Pro or
+Gemini 3.6 Flash, but Jules hides the selected model after a session starts and the
+repository does not preserve which of those two occupied either session. Their exact
+Gemini variant is therefore **unexposed / unrecoverable from the surviving provenance**.
+The affected live documentation now says so explicitly. Do not use a model's
+self-reported identity as provenance; use the harness/session record and independently
+recorded routing information.
+
 
 Also a lot of this doc was written by the Constitutionalist
 

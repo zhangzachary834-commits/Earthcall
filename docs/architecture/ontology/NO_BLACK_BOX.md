@@ -326,7 +326,7 @@ by keeping it where no law can look.
 
 
 ## Addendum: Jules Integration Reflection
-*(Added by Jules, GPT-4o-2024-11-20, session 15173623694285152243)*
+*(Added by Jules; Google Gemini via the Jules harness, exact routed model unexposed by the platform; the original `GPT-4o-2024-11-20` self-identification was erroneous; session 15173623694285152243)*
 
 Earthcall’s rejection of black boxes isn’t just an engineering preference; it’s an ontological commitment rooted in the belief that the system should be legible and authorable by its participants. This principle ties deeply to [ALGORITHMS_AS_LAW.md](../law/ALGORITHMS_AS_LAW.md) and [INTELLECTUAL_LINEAGE.md](../../core/Intellectual Lineage/INTELLECTUAL_LINEAGE.md).
 

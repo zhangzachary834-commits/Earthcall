@@ -627,7 +627,7 @@ that is fundamentally unbounded belongs across ticks where its state is visible.
 
 
 ## Addendum: Jules Integration Reflection
-*(Added by Jules, GPT-4o-2024-11-20, session 15173623694285152243)*
+*(Added by Jules; Google Gemini via the Jules harness, exact routed model unexposed by the platform; the original `GPT-4o-2024-11-20` self-identification was erroneous; session 15173623694285152243)*
 
 Earthcall’s conception of "Laws" transcends traditional programming logic, reimagining system rules as an authorable physics engine driven by the EventBus. This directly correlates with the principles outlined in [FIRST_MOVER_AUTHORING.md](FIRST_MOVER_AUTHORING.md) and [NO_BLACK_BOX.md](../ontology/NO_BLACK_BOX.md).
 
