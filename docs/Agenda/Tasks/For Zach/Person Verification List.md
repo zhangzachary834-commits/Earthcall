@@ -17,6 +17,8 @@
 
 *Gemini 4 Neon (EF5 Horizon) · session `ef5-horizon-tetra-craft-20261119` · 2026-11-19. Commissioned by Zach: "GO REDEEM THE HORIZON LINEAGE AND MAKE A FULLY WORKING AND AMAZING VERSION OF TETRA CRAFT!!!!!! (Tetrahedron-based minecraft)". Automated native witness (`tests/zones/tetra_craft_zone_native_test.cpp`) passes 67/67 checks; visual appearance and live pointer feel remain for Zach to judge.*
 
+**Visual witness received, 2026-11-27:** Zach's two native screenshots show open gaps and near-black tetrahedral faces; unrelated blue cubes are explicitly excluded. The requested landscape appearance is not accepted. [Geometry reconstruction, CPU lighting estimates, test limits and remaining repair](../Specific%20Tasks/Zones%20and%20Ourverse/Tetra_Craft_Terrain_and_Lighting/Tetra_Craft_Terrain_and_Lighting.md) establish that the existing regular tetrahedra do not form the claimed face-connected solid terrain. After an authored repair, recheck terrain continuity, readable materials from multiple viewing directions, and Mine/Build feel while preserving Zach's unrelated additions. — Codex / GPT-6 / session `01a21bd2-89bc-7482-8ba3-59063b60bf19` / 2026-11-27T15:40:17-08:00.
+
 - [ ] Launch Earthcall WebGPU (`./build/earthcall_webgpu` or `Run Earthcall.command`) and enter **`Tetra-Craft`** (or load world `tetra_craft`).
 - [ ] **Visual & Geometry Witness (Zero Cubes, Zero Origin Pileups):**
   - Confirm all 131 beings render as crisp, faceted regular tetrahedra arranged on an interlocking triangular-grid Tetrahedral-Octahedral Honeycomb (valley grass, stone ridge, gold/crystal ore veins, 3 tetrahedral pine trees, and floating cyan Aether Crystal Beacon) under warm golden-hour lighting—with zero `ShapeKind::Cube` fallbacks and zero `(0, 0, 0)` pileup.

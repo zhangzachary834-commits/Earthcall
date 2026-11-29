@@ -628,6 +628,8 @@ on a quiet machine) so the tripwire tightens behind the fix.
 
 <a id="production-facing-programs"></a>
 ## Production-facing Programs:
+
+- [ ] **Tetra-Craft terrain and lighting:** Resolve the regular-tetrahedron tiling conflict, repair authored terrain continuity and exposure, and verify native appearance and Mine/Build behavior while preserving Zach's unrelated additions → [task](Specific%20Tasks/Zones%20and%20Ourverse/Tetra_Craft_Terrain_and_Lighting/Tetra_Craft_Terrain_and_Lighting.md).
 - ✅ **Ambient Zone Spatial Audio (2026-10-07)** — done and verified (2026-10-07; Zach verified native panning): Authored a lush generative chord (A2, E3, B3) using 3 pure-data muffled sine wave orbs and 3 separate mathematical panning Laws to swirl them independently, natively driving CoreAudio spatial left-to-right panning without any custom C++ classes. -> [full task](Specific%20Tasks/Audio%20and%20Spatialization/Ambient_Zone_Spatial_Audio/Ambient_Zone_Spatial_Audio.md)
 - [Law Line pixel-art editor](Specific%20Tasks/Rendering%20and%20OntoMath/Law_Line_Pixel_Art_Editor/Law_Line_Pixel_Art_Editor.md): verify the one-paste authored editor with real pointer/Retina interaction and inhabited persistence; native pixel and focused behavior evidence is recorded.
 *(These are the **Zones of Actualization** — Zach's aspirational destination zones, written in his own voice at `docs/Zones of Actualization/`. Linked here 2026-09-03; the docs are the record, these bullets are the index.)*
