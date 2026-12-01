@@ -1,10 +1,10 @@
-#include "CollisionDispatcher.hpp"
-#include "Singularity/OntoMath/LinearAlgebra.hpp"
+#include "ConstructedBeing/Singular/Object/Geometry/SpatialWitness.hpp"
 
-#include "ConstructedBeing/Singular/Object/Object/PolyhedronData.hpp"
 #include "ConstructedBeing/Singular/Object/Geometry/ComplexShape.hpp"
 #include "ConstructedBeing/Singular/Object/Geometry/Sdf.hpp"
 #include "ConstructedBeing/Singular/Object/Geometry/SmoothSurface.hpp"
+#include "ConstructedBeing/Singular/Object/Object/PolyhedronData.hpp"
+#include "Singularity/OntoMath/LinearAlgebra.hpp"
 
 #include <algorithm>
 #include <array>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace Physics {
+namespace geom {
 namespace {
 
 constexpr float EPS = 1e-5f;
@@ -357,10 +357,10 @@ glm::vec3 supportFromVerts(const std::vector<glm::vec3>& verts, const glm::vec3&
     return bestV;
 }
 
-std::optional<CollisionResult> satContact(const Object& objectA,
-                                          const PolyhedronData& a,
-                                          const Object& objectB,
-                                          const PolyhedronData& b) {
+std::optional<SpatialWitness> satContact(const Object& objectA,
+                                         const PolyhedronData& a,
+                                         const Object& objectB,
+                                         const PolyhedronData& b) {
     if (a.vertices.empty() || a.faces.empty() || b.vertices.empty() || b.faces.empty()) return std::nullopt;
 
     const std::vector<glm::vec3> worldA = toWorld(objectA.getRaycastTransform(), a);
@@ -400,28 +400,28 @@ std::optional<CollisionResult> satContact(const Object& objectA,
 
     if (bestOverlap == std::numeric_limits<float>::max()) return std::nullopt;
 
-    CollisionResult result;
-    result.hit = true;
+    SpatialWitness result;
+    result.overlaps = true;
     result.normal = orientFromBToA(objectA, objectB, bestAxis);
-    result.depth = std::max(0.0f, bestOverlap);
+    result.penetration = std::max(0.0f, bestOverlap);
     glm::vec3 pointA = supportFromVerts(worldA, -result.normal);
     glm::vec3 pointB = supportFromVerts(worldB, result.normal);
     result.point = (pointA + pointB) * 0.5f;
-    result.method = CollisionMethod::PolyhedronSAT;
+    result.kernel = SpatialWitnessKernel::PolyhedronSAT;
     return result;
 }
 
-CollisionResult polyhedronSatCollision(const Object& a, const Object& b) {
+SpatialWitness polyhedronSatCollision(const Object& a, const Object& b) {
     const PolyhedronData& bodyA = polyhedronBodyFor(a);
     const PolyhedronData& bodyB = polyhedronBodyFor(b);
     std::vector<const PolyhedronData*> partsA = componentsFor(bodyA);
     std::vector<const PolyhedronData*> partsB = componentsFor(bodyB);
 
-    CollisionResult best;
+    SpatialWitness best;
     for (const PolyhedronData* partA : partsA) {
         for (const PolyhedronData* partB : partsB) {
-            std::optional<CollisionResult> candidate = satContact(a, *partA, b, *partB);
-            if (candidate && (!best.hit || candidate->depth > best.depth)) best = *candidate;
+            std::optional<SpatialWitness> candidate = satContact(a, *partA, b, *partB);
+            if (candidate && (!best.overlaps || candidate->penetration > best.penetration)) best = *candidate;
         }
     }
     return best;
@@ -496,10 +496,6 @@ std::vector<glm::vec3> sampleWorldPoints(const Object& object) {
     return points;
 }
 
-// Cheap signed value only (no gradient), using a precomputed inverse transform.
-// Returns false if the object kind has no implicit field / the point is outside a
-// polyhedron. Used by the narrowphase scan pass where most probe points are NOT
-// penetrating and the (6-eval) finite-difference gradient would be thrown away.
 bool signedValueOnly(const Object& object, const OntoMath::MatrixValue& inv, const glm::vec3& worldPoint, float& out) {
     const auto localPointValue = OntoMath::transformPoint(inv, worldPoint);
     if (!localPointValue) return false;
@@ -520,22 +516,19 @@ bool signedValueOnly(const Object& object, const OntoMath::MatrixValue& inv, con
     }
 }
 
-CollisionResult sdfProbeCollision(const Object& a, const Object& b) {
-    // Two-phase to avoid computing the finite-difference gradient (6 SDF evals)
-    // for every probe point: a cheap VALUE-only scan finds the single deepest-
-    // penetrating point, then the gradient/normal is computed once for that winner.
+SpatialWitness sdfProbeCollision(const Object& a, const Object& b) {
     struct Best { bool hit=false; float depth=0.0f; glm::vec3 point{0.0f};
                   const Object* container=nullptr; bool pointBelongsToA=false; };
     Best best;
 
     auto scan = [&](const Object& probeOwner, const Object& container, bool pointBelongsToA) {
         const auto affine = OntoMath::MatrixValue::fromGlmMat4(container.getRaycastTransform());
-        const auto inv = OntoMath::inverseAffine(affine); // once per direction
+        const auto inv = OntoMath::inverseAffine(affine);
         if (!inv) return;
         for (const auto& wp : sampleWorldPoints(probeOwner)) {
             float v;
             if (!signedValueOnly(container, *inv, wp, v)) continue;
-            if (v >= 0.0f) continue;                 // outside: no penetration, skip
+            if (v >= 0.0f) continue;
             const float depth = -v;
             if (!best.hit || depth > best.depth) {
                 best = { true, depth, wp, &container, pointBelongsToA };
@@ -545,14 +538,13 @@ CollisionResult sdfProbeCollision(const Object& a, const Object& b) {
     scan(a, b, true);
     scan(b, a, false);
 
-    CollisionResult result;
+    SpatialWitness result;
     if (!best.hit) return result;
-    result.hit = true;
-    result.depth = best.depth;
+    result.overlaps = true;
+    result.penetration = best.depth;
     result.point = best.point;
-    result.method = CollisionMethod::SdfProbe;
+    result.kernel = SpatialWitnessKernel::SdfProbe;
 
-    // Gradient computed exactly once, for the winning point only.
     glm::vec3 n(0.0f, 1.0f, 0.0f);
     if (auto value = signedValueAndNormal(*best.container, best.point)) n = value->second;
     result.normal = best.pointBelongsToA ? n : -n;
@@ -560,7 +552,7 @@ CollisionResult sdfProbeCollision(const Object& a, const Object& b) {
     return result;
 }
 
-void refineImplicitNormal(const Object& a, const Object& b, CollisionResult& result) {
+void refineImplicitNormal(const Object& a, const Object& b, SpatialWitness& result) {
     auto spatialA = a.getSpatialKind();
     auto spatialB = b.getSpatialKind();
     auto hasImplicit = [](Object::SpatialKind kind) {
@@ -580,7 +572,7 @@ void refineImplicitNormal(const Object& a, const Object& b, CollisionResult& res
     }
 }
 
-CollisionResult gjkEpaCollision(const Object& a, const Object& b) {
+SpatialWitness gjkEpaCollision(const Object& a, const Object& b) {
     std::vector<SupportPoint> simplex;
     glm::vec3 normal(0.0f);
     float depth = 0.0f;
@@ -588,27 +580,27 @@ CollisionResult gjkEpaCollision(const Object& a, const Object& b) {
         return {};
     }
 
-    CollisionResult result;
-    result.hit = true;
+    SpatialWitness result;
+    result.overlaps = true;
     result.normal = orientFromBToA(a, b, normal);
-    result.depth = depth;
+    result.penetration = depth;
     glm::vec3 pointA = a.getSupportPointWorld(-result.normal);
     glm::vec3 pointB = b.getSupportPointWorld(result.normal);
     result.point = (pointA + pointB) * 0.5f;
-    result.method = CollisionMethod::GjkEpa;
+    result.kernel = SpatialWitnessKernel::GjkEpa;
     refineImplicitNormal(a, b, result);
     return result;
 }
 
 } // namespace
 
-CollisionResult dispatchCollision(const Object& a, const Object& b) {
+SpatialWitness evaluateOverlapWitness(const Object& a, const Object& b) {
     auto kindA = a.getSpatialKind();
     auto kindB = b.getSpatialKind();
 
     if (kindA == Object::SpatialKind::Patch || kindB == Object::SpatialKind::Patch) {
-        CollisionResult result;
-        result.method = CollisionMethod::PatchNonSolid;
+        SpatialWitness result;
+        result.kernel = SpatialWitnessKernel::PatchNonSolid;
         return result;
     }
 
@@ -627,4 +619,4 @@ CollisionResult dispatchCollision(const Object& a, const Object& b) {
     return sdfProbeCollision(a, b);
 }
 
-} // namespace Physics
+} // namespace geom

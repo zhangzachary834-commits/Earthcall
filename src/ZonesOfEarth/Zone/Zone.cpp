@@ -8,7 +8,6 @@
 #include "../../ConstructedBeing/Singular/Lexeme/Lexeme.hpp"
 #include "Singularity/Core/EventBus.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ECA.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 #include <iostream>
 #include <cstdio>
 #include <algorithm>
@@ -485,6 +484,15 @@ void Zone::clearStoredSingulars() {
     notifyPropertyChanged(this, "storedSingulars");
 }
 
+void Zone::clearOwnedObjects() {
+    if (_objects.empty()) return;
+    for (const auto& obj : _objects) {
+        if (obj) _formation.releaseMember(obj.get());
+    }
+    _objects.clear();
+    Universe::instance().bumpStructuralRevision();
+}
+
 std::shared_ptr<PropertyList> Zone::propStoredSingulars() const {
     auto out = std::make_shared<PropertyList>();
     for (const auto& being : _storedSingulars) {
@@ -549,47 +557,7 @@ void Zone::update(float dt, UpdateTiming* out) {
     using ClockT = std::chrono::high_resolution_clock;
     const auto tStart = ClockT::now();
 
-    const auto tGround0 = ClockT::now();
-    // The floor is the object a First Mover TAGGED as the floor, or the y=0
-    // plane. There is no fall-back to "whatever is at index 1".
-    // Zach: BRUHHHHHHHHH THIS WAS SUPPOSED TO BE A TEMPORARY DEVELOPER TOOL NOT A BLACK BOXXXXXX
-    float groundY = 0.0f;
-    if (Physics::getLegacyEngineEnabled() && Physics::hasAnyActivePhysics(nullptr)) {
-        // It shouldn't recheck every tick just to find the ground.
-        for (const auto& obj : _objects) {
-            if (!obj || !obj->hasAttribute("baseline")) continue;
-            if (obj->getAttribute("baseline") != std::string("ground")) continue;
-            const glm::mat4& gT = obj->getTransform();
-            if (obj->hasField()) {
-                // A FIELD has no single top surface. `origin.y + 0.5 * scaleY` is the
-                // top face of a unit box, which is right for the cube placeholder
-                // this line was written for and badly wrong for terrain: the Perlin
-                // floor sits at y = -2 with unit scale, so it produced a FLAT plane
-                // at y = -1.5 across the entire world, and Physics::integrate's
-                // "never allow below ground" clamp then refused to let anything --
-                // a Person flying, a dropped cube -- descend past it, while the
-                // valleys it was standing over reach y = -42. Bugs.md #15 ("after a
-                // certain point I can't fly down anymore") and half of #12 ("an
-                // invisible rectangular platform hovering way above the valleys").
-                //
-                // The shape of terrain is the mesh collision's job. What this clamp
-                // is FOR is the floor of the world -- so take the lowest point the
-                // ground being reaches, and let everything above it be decided by
-                // the surface a Person can actually see.
-                obj->updateCollisionZone(gT);
-                float lowest = obj->collisionZone.corners[0].y;
-                for (int i = 1; i < 8; ++i)
-                    lowest = std::min(lowest, obj->collisionZone.corners[i].y);
-                groundY = lowest;
-            } else {
-                float scaleY = glm::length(glm::vec3(gT[1]));
-                groundY = gT[3][1] + 0.5f * scaleY;
-            }
-            break;
-        }
-    }
-    const auto tGround1 = ClockT::now();
-    _lastUpdateTiming.groundScanMs = std::chrono::duration<double, std::milli>(tGround1 - tGround0).count();
+    _lastUpdateTiming.groundScanMs = 0.0;
 
     const float FIXED_DT = 1.0f / 60.0f;
     const int MAX_STEPS_PER_FRAME = 3;
@@ -626,23 +594,13 @@ void Zone::update(float dt, UpdateTiming* out) {
         _lastUpdateTiming.rotationMs += std::chrono::duration<double, std::milli>(tRot1 - tRot0).count();
 
         const auto tAuto0 = ClockT::now();
-        if (Physics::getLegacyEngineEnabled()) {
-            for (const auto& up : _objects) {
-                if (up && up->hasAutomations()) {
-                    up->updateAutomations(stepDt);
-                }
+        for (const auto& up : _objects) {
+            if (up && up->hasAutomations()) {
+                up->updateAutomations(stepDt);
             }
         }
         const auto tAuto1 = ClockT::now();
         _lastUpdateTiming.automationMs += std::chrono::duration<double, std::milli>(tAuto1 - tAuto0).count();
-
-        const auto tPhys0 = ClockT::now();
-        if (Physics::getLegacyEngineEnabled() && Physics::hasAnyActivePhysics(nullptr)) {
-            for (const auto& up : _objects) if (up) Physics::getFormFor(up.get());
-            Physics::updateBodies(_objects, stepDt, 9.81f, 0.1f, groundY);
-        }
-        const auto tPhys1 = ClockT::now();
-        _lastUpdateTiming.physicsMs += std::chrono::duration<double, std::milli>(tPhys1 - tPhys0).count();
     }
 
     const auto tEnd = ClockT::now();

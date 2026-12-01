@@ -68,28 +68,15 @@ public:
     // subformation objects, and a merge in one erased subformations the other
     // still held — an alias wearing a fresh name. Keep the member lists below
     // in sync with the data members.
-    Formation(const Formation& o)
-        : Singular(o), members(o.members), relationMgr(o.relationMgr),
-          subformations(cloneSubformations(o.subformations, 0)),
-          pendingRelations(o.pendingRelations),
-          relationTypeTag(o.relationTypeTag), _root(o._root) {}
-    Formation& operator=(const Formation& o) {
-        if (this != &o) {
-            Singular::operator=(o);
-            members = o.members;
-            relationMgr = o.relationMgr;
-            subformations = cloneSubformations(o.subformations, 0);
-            relationTypeTag = o.relationTypeTag;
-            _root = o._root;
-            pendingRelations = o.pendingRelations;
-            // _formationId intentionally kept: assignment replaces content,
-            // not identity.
-        }
-        return *this;
-    }
+    Formation(const Formation& o);
+    Formation& operator=(const Formation& o);
 
     // Destructor
-    ~Formation() = default;
+    ~Formation();
+
+    // Detach a dying Singular from every Formation holding it as a member or root.
+    // Pointer-compared only: called from ~Singular() after derived destructors ran.
+    static void forgetBeingEverywhere(const Singular* being);
 
     // ------ Generic membership helpers (any Singular) ------------
     virtual void addMember(Singular* s);

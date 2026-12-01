@@ -2,6 +2,8 @@
 #include <stdexcept>
 #pragma once
 
+#include "support/save_tree_guard.hpp"
+
 #include "ConstructedBeing/CategoryManager.hpp"
 #include "ConstructedBeing/Material/MaterialManager.hpp"
 #include "ConstructedBeing/Singular/Object/Object.hpp"
@@ -14,8 +16,6 @@
 #include "Singularity/Storage/SaveSystem.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
-#include "ZonesOfEarth/Physics/AuthoredPhysicsLaws.hpp"
 #include "ZonesOfEarth/SaveContext.hpp"
 #include "ZonesOfEarth/Zone/Zone.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
@@ -56,11 +56,7 @@ struct BootedEngineHarness {
           player(std::move(soul), std::move(body), "default") {
 
         lawManager.connectToEventBus();
-        // Mirror EngineInit: authored systems such as universal Singular creation
-        // resolve the one running LawManager through Physics::getLawManager().
-        // A boot harness that omits this wire is not actually exercising the
-        // same runtime graph as the app.
-        Physics::setLawManager(&lawManager);
+        LawManager::setLive(&lawManager);
 
         // 1. Sync register standard channels like InteractionChannel
         Singularity::Input::InteractionChannel::syncRegister(lawManager);
@@ -68,9 +64,6 @@ struct BootedEngineHarness {
         if (interaction) {
             interaction->setEnabled(true);
         }
-
-        // Exercise the exact authored-law registration path used by Engine::initLogic.
-        Physics::registerAuthoredRotationalLaws(lawManager, player);
 
         // 2. Wire ActiveZones providers matching real app boot (EngineInit.cpp)
         ActiveZones::instance().setProvider([this](std::vector<Singular*>& beings) {
@@ -121,10 +114,8 @@ struct BootedEngineHarness {
         zones.unbindLive();
         ActiveZones::instance().setProvider(nullptr);
 
-        // The Physics bridge is process-global; do not leave a dangling pointer
-        // when a block-scoped harness goes away. Only clear the slot we own.
-        if (Physics::getLawManager() == &lawManager) {
-            Physics::setLawManager(nullptr);
+        if (LawManager::live() == &lawManager) {
+            LawManager::setLive(nullptr);
         }
     }
 
@@ -154,7 +145,8 @@ struct BootedEngineHarness {
 // runs the test against the REAL tree exactly as it always ran —
 // unexplained differences have no surface to appear on — and protects it
 // by backing up the save directories that get mutated beforehand and
-// restoring them after, regardless of how the test's own run went.
+// restoring them after. The supervising runner now covers abort/kill too;
+// see save_tree_guard.hpp and the legacy test store isolation task.
 inline std::string resolveRealWorldPath(const std::string& relativeWorldPath) {
     std::string filename = relativeWorldPath;
     if (!std::filesystem::exists(filename)) {
@@ -201,129 +193,5 @@ inline std::string hashDirectoryTree(const std::filesystem::path& dir) {
     return std::to_string(lines.size()) + "#" + std::to_string(std::hash<std::string>{}(joined));
 }
 
-// RAII: construct AFTER resolving the world path but BEFORE constructing
-// BootedEngineHarness (whose constructor hydrates from whatever
-// SaveSystem's root already is), so the backup captures the pre-test state.
-// Calls SaveSystem::setSaveRoot to the real saves/ directory itself — same
-// as the tree these tests always ran against — and restores all mutable
-// subdirectories and cleans newly created artifacts on destruction.
-struct GuardCurrentRootTag {};
-inline constexpr GuardCurrentRootTag GuardCurrentRoot{};
-
-struct RealSaveTreeGuard {
-    std::filesystem::path realSaves;
-    std::filesystem::path backup;
-    std::unordered_set<std::string> initialEntries;
-    std::unordered_set<std::string> backedUpEntries;
-    std::string previousSaveRoot;
-
-    explicit RealSaveTreeGuard(const std::string& resolvedWorldPath) {
-        if (!std::filesystem::exists(resolvedWorldPath)) return;
-        const auto p = std::filesystem::absolute(resolvedWorldPath);
-        if (p.parent_path().filename() != "worlds" ||
-            p.parent_path().parent_path().filename() != "saves") {
-            return;
-        }
-        beginGuarding(p.parent_path().parent_path());
-    }
-
-    explicit RealSaveTreeGuard(GuardCurrentRootTag) {
-        const std::string root = SaveSystem::saveRoot();
-        beginGuarding(std::filesystem::absolute(
-            root.empty() ? std::filesystem::path("saves") : std::filesystem::path(root)));
-    }
-
-    ~RealSaveTreeGuard() {
-        if (realSaves.empty() || backup.empty()) return;
-        if (!std::filesystem::is_directory(backup)) std::terminate();
-        for (const auto& entry : backedUpEntries) {
-            std::error_code snapshotEc;
-            const auto snapshotStatus = std::filesystem::symlink_status(backup / entry, snapshotEc);
-            if (snapshotEc || snapshotStatus.type() == std::filesystem::file_type::not_found) {
-                std::terminate(); // Never delete original data without its snapshot, including symlinks.
-            }
-        }
-        std::error_code ec;
-
-        if (!backedUpEntries.empty()) {
-            std::filesystem::create_directories(realSaves, ec);
-            if (ec) std::terminate();
-        }
-
-        // Restore every entry that existed when guarding began.
-        for (const auto& entry : backedUpEntries) {
-            std::filesystem::remove_all(realSaves / entry, ec);
-            if (ec) std::terminate(); // Preserve the backup for manual recovery.
-            std::filesystem::copy(
-                backup / entry, realSaves / entry,
-                std::filesystem::copy_options::recursive |
-                    std::filesystem::copy_options::copy_symlinks,
-                ec);
-            if (ec) std::terminate(); // Never discard a failed restoration snapshot.
-        }
-
-        // Remove top-level entries created only while the guard was active.
-        std::vector<std::filesystem::path> newEntries;
-        if (std::filesystem::exists(realSaves, ec)) {
-            for (auto it = std::filesystem::directory_iterator(realSaves, ec);
-                 it != std::filesystem::directory_iterator(); it.increment(ec)) {
-                if (ec) break;
-                const std::string name = it->path().filename().string();
-                if (initialEntries.find(name) == initialEntries.end()) {
-                    newEntries.push_back(it->path());
-                }
-            }
-            if (ec) std::terminate();
-        }
-        if (ec) std::terminate();
-        for (const auto& entry : newEntries) {
-            std::filesystem::remove_all(entry, ec);
-            if (ec) std::terminate();
-        }
-
-        SaveSystem::setSaveRoot(previousSaveRoot);
-        std::filesystem::remove_all(backup, ec);
-        if (ec) std::terminate();
-    }
-
-    RealSaveTreeGuard(const RealSaveTreeGuard&) = delete;
-    RealSaveTreeGuard& operator=(const RealSaveTreeGuard&) = delete;
-
-private:
-    void beginGuarding(const std::filesystem::path& saves) {
-        realSaves = saves;
-        backup = std::filesystem::temp_directory_path() /
-            ("earthcall-save-backup-" + std::to_string(
-                std::chrono::steady_clock::now().time_since_epoch().count()));
-        if (!std::filesystem::create_directory(backup))
-            throw std::runtime_error("save-tree backup path already exists");
-        std::error_code ec;
-
-        // Enumerate the real save root once, then back up exactly that complete
-        // top-level set. New save categories therefore cannot silently escape
-        // restoration merely because this test helper predates their names.
-        if (std::filesystem::exists(realSaves, ec)) {
-            for (auto it = std::filesystem::directory_iterator(realSaves, ec);
-                 it != std::filesystem::directory_iterator(); it.increment(ec)) {
-                if (ec) break;
-                initialEntries.insert(it->path().filename().string());
-            }
-            if (ec) throw std::filesystem::filesystem_error("save-tree root enumeration failed", ec);
-        }
-        if (ec) throw std::filesystem::filesystem_error("save-tree root inspection failed", ec);
-
-        for (const auto& entry : initialEntries) {
-            std::filesystem::copy(
-                realSaves / entry, backup / entry,
-                std::filesystem::copy_options::recursive |
-                    std::filesystem::copy_options::copy_symlinks,
-                ec);
-            if (ec) throw std::filesystem::filesystem_error("save-tree backup failed", ec);
-            backedUpEntries.insert(entry);
-        }
-        previousSaveRoot = SaveSystem::saveRoot();
-        SaveSystem::setSaveRoot(realSaves.string());
-    }
-};
 
 } // namespace TestSupport

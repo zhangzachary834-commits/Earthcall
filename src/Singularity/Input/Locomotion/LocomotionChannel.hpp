@@ -39,7 +39,7 @@ public:
     // Per-frame Sense/Act. Writes person.position() / person.velocity() and the
     // camera; publishes locomotion / jump / landed edges.
     void step(Person& person, ::Core::Camera& camera, GLFWwindow* window,
-              ZoneManager& mgr, float dt, bool flying, bool canMove);
+              ZoneManager& mgr, float dt, bool canMove);
 
     void playIdle(Person& person);
     void playWalk(Person& person, float speed);
@@ -54,11 +54,13 @@ public:
     // Law-addressable facts about the local vessel this frame.
     // `enabled` is Law's — write `@locomotion-channel.enabled := false` to
     // set this first mover down. step() refuses when it is off.
-    bool  grounded = false;
-    bool  moving   = false;
-    bool  flying   = false;
-    bool  canMove  = false;
-    float speed    = 0.0f;
+    bool  grounded         = false;
+    bool  moving           = false;
+    bool  flying           = false;
+    bool  gravityEnabled   = true;
+    bool  collisionEnabled = true;
+    bool  canMove          = false;
+    float speed            = 0.0f;
 
 private:
     void buildProperties() override;

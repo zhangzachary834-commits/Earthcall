@@ -18,7 +18,7 @@
 #include <atomic>
 #include "Singularity/Screen/HighlightSystem.hpp"
 #include "Singularity/Screen/ScreenChannel.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "Singularity/OntoMath/LinearAlgebra.hpp"
 
 
@@ -343,7 +343,7 @@ void Object::rebuildFieldMesh() const {
     int maxRes = 128;
     float maxCells = 2200000.0f;
     
-    if (auto* laws = Physics::getLawManager()) {
+    if (auto* laws = LawManager::live()) {
         if (auto* sc = Singularity::Screen::ScreenChannel::find(*laws)) {
             minRes = sc->fieldMeshMinRes;
             maxRes = sc->fieldMeshMaxRes;

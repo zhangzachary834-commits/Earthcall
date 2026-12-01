@@ -87,7 +87,7 @@ src/
                     Property is a non-Singular predicate under Singular/Property/; ObjectConcept is under Object/Creation/
   Person/         Person · Soul · Body · Voice · Perspective · Relationship
   Relation/       Relation · Formation — a first-class being, not an edge in someone's array
-  ZonesOfEarth/   Zone · HomesOfEarth/Home · Physics · AuthorsOfLaw (Law lives here) · Ourverse
+  ZonesOfEarth/   Zone · HomesOfEarth/Home · AuthorsOfLaw (Law lives here) · Ourverse
   Singularity/    Core · Audio · Language · Network · Physical · OntoMath · Foreign · Input · Screen · Storage · Terminal · Execution
                   FirstMoverOntology/ (FirstMoverWindowTools · TalkingRobotGuyAPI)
   Identity/       First Mover register, identity ledger, keys
@@ -105,7 +105,7 @@ third_party/ local_deps/ imgui/                     the foreign
 **Read `docs/BUILD_AND_ENVIRONMENT.md` before building, adding tests, or searching the tree.** Its recipe owns the CMake policy/OpenSSL paths; avoid duplicating dependency versions here.
 
 - App: `cmake --build build --target earthcall_webgpu -j8`; `earthcall` is the OpenGL fallback. Installed `/Applications/Earthcall.app`: `scripts/macos/install_app.sh` (BUILD_AND_ENVIRONMENT § Installing Earthcall.app).
-- Tests: build the named targets for a focused pass; the default build builds the active suite; `ctest --test-dir build --output-on-failure -j4` runs it.
+- Tests: build the named targets for a focused pass; the default build builds the active suite; `ctest --test-dir build --output-on-failure -j4` runs it. POSIX `RealSaveTreeGuard` callers require CTest or `python3 tests/support/run_guarded_test.py <binary>`; direct mutation refuses (see Build and Environment).
 - Inventory: `ctest --test-dir build -N` lists the local configuration, which can be stale; reconfigure after adding/removing `.cpp` files.
 - GPU/GL tests need a desktop GPU/display session (offscreen `webgpu_*` can also run on cloud lavapipe: BUILD_AND_ENVIRONMENT § Software WebGPU lane, not Metal evidence); a device-acquisition refusal is an environment result. `Not Run` is not an assertion failure.
 - `frame_lag_test`: `STANDING` is existing baseline cost, `LAG` is worse than baseline; never widen the baseline to quiet it.

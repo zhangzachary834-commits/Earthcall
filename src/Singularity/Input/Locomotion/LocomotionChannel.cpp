@@ -8,7 +8,6 @@
 #include "Singularity/Core/EventBus.hpp"
 #include "Singularity/Screen/Camera.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ECA.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
 
 #include <GLFW/glfw3.h>
@@ -53,6 +52,10 @@ void LocomotionChannel::buildProperties() {
         "moving", this, &LocomotionChannel::moving));
     registerProperty(std::make_unique<PropertyRef<LocomotionChannel, bool>>(
         "flying", this, &LocomotionChannel::flying));
+    registerProperty(std::make_unique<PropertyRef<LocomotionChannel, bool>>(
+        "gravityEnabled", this, &LocomotionChannel::gravityEnabled));
+    registerProperty(std::make_unique<PropertyRef<LocomotionChannel, bool>>(
+        "collisionEnabled", this, &LocomotionChannel::collisionEnabled));
     registerProperty(std::make_unique<PropertyRef<LocomotionChannel, bool>>(
         "canMove", this, &LocomotionChannel::canMove));
     registerProperty(std::make_unique<PropertyRef<LocomotionChannel, float>>(
@@ -191,7 +194,7 @@ void LocomotionChannel::installRouting() {
 //
 // Vertical contact is owned solely here; collisions never push the player up.
 void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow* window,
-                             ZoneManager& mgr, float dt, bool flyingNow, bool canMoveNow) {
+                             ZoneManager& mgr, float dt, bool canMoveNow) {
     // First movers are the bootstrap, not a lock. A Person (or a metalaw)
     // writes enabled := false to set this one down; authored locomotion
     // can then own the vessel. Refuse out loud by doing nothing — do not
@@ -207,7 +210,6 @@ void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow*
         return;
     }
     _wasActuating = true;
-    flying  = flyingNow;
     canMove = canMoveNow;
 
     const auto& objects = mgr.active().getOwnedObjects();
@@ -232,9 +234,6 @@ void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow*
     const float stepDt = std::min(dt, 0.25f);
     if (glfwGetKey(window, GLFW_KEY_V) == GLFW_PRESS) actualSpeed *= 2.5f;
     if (glfwGetKey(window, GLFW_KEY_LEFT_ALT) == GLFW_PRESS) actualSpeed *= 0.3f;
-
-    const bool collisionEnabled = Physics::isCollisionEnabled();
-    const bool gravityEnabled = Physics::isGravityEnabled();
 
     if (canMove) {
         glm::vec3 forwardXZ = glm::normalize(glm::vec3(camera.front.x, 0.0f, camera.front.z));
@@ -262,7 +261,14 @@ void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow*
             for (float h : { 0.0f, eyeH }) {
                 glm::vec3 sample = camera.pos + off - glm::vec3(0.0f, h, 0.0f);
                 glm::vec3 before = sample;
-                Physics::enforceCollisions(sample, objects);
+                for (const auto& obj : objects) {
+                    if (!obj) continue;
+                    obj->updateCollisionZone(obj->getTransform());
+                    glm::vec3 correction(0.0f);
+                    if (obj->computePointPenetration(sample, correction)) {
+                        sample += correction;
+                    }
+                }
                 glm::vec3 d = sample - before;
                 d.y = 0.0f;
                 camera.pos += d;

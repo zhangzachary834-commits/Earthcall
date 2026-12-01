@@ -9,7 +9,7 @@
 #include "Person/Person.hpp"
 #include "Relation/Relation.hpp"
 #include "Universe.hpp"
-#include "ZonesOfEarth/Physics/CollisionDispatcher.hpp"
+#include "ConstructedBeing/Singular/Object/Geometry/SpatialWitness.hpp"
 #include "ZonesOfEarth/Zone/Zone.hpp"
 #include "../../ConstructedBeing/Singular/Lexeme/Lexeme.hpp"
 
@@ -419,7 +419,7 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                 const auto* a = dynamic_cast<const Object*>(&subject);
                 const auto* b = dynamic_cast<const Object*>(resolved);
                 if (!a || !b) return false;
-                return Physics::dispatchCollision(*a, *b).hit;
+                return geom::evaluateOverlapWitness(*a, *b).overlaps;
             };
         }
         case Kind::Zone: {

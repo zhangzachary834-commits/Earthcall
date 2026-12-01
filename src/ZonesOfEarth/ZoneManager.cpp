@@ -11,7 +11,6 @@
 #include "Singularity/Storage/Serialization.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/LawAuditLogger.hpp"
 #include "Singularity/Core/Logger.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 #include "ConstructedBeing/Material/Material.hpp"
 #include "ConstructedBeing/Material/MaterialManager.hpp"
 #include "ConstructedBeing/Singular/Object/Creation/ObjectConcept.hpp"
@@ -22,6 +21,7 @@
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "Singularity/Screen/Camera.hpp"
 #include "Singularity/Input/Mouse/MouseHandler.hpp"
+#include "Singularity/Input/Locomotion/LocomotionChannel.hpp"
 #include "Singularity/FirstMoverOntology/FirstMoverWindowTools/Tool.hpp"
 #include "Person/Person.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
@@ -1568,39 +1568,15 @@ nlohmann::json ZoneManager::buildSaveJson(const SaveContext& ctx) const {
 
     j["currentColor"] = {ctx.currentColor[0], ctx.currentColor[1], ctx.currentColor[2]};
 
-    // Save physics laws
-    {
-        json lawsJ = json::array();
-        for (const auto& law : Physics::getLaws()) {
-            json lj;
-            lj["id"] = law.id; lj["name"] = law.name;
-            lj["type"] = static_cast<int>(law.type); lj["enabled"] = law.enabled;
-            lj["strength"] = law.strength; lj["damping"] = law.damping;
-            lj["direction"] = {law.direction.x, law.direction.y, law.direction.z};
-            const auto& t = law.target;
-            json tj;
-            tj["allObjects"] = t.allObjects;
-            tj["limitByGeometry"] = t.limitByGeometry;
-            tj["limitBySpatialKind"] = t.limitBySpatialKind;
-            tj["limitByObjectType"] = t.limitByObjectType;
-            tj["limitByAttribute"] = t.limitByAttribute;
-            tj["limitByTag"] = t.limitByTag;
-            tj["limitByExplicitList"] = t.limitByExplicitList;
-            tj["geometryTypes"] = json::array();
-            for (auto g : t.geometryTypes) tj["geometryTypes"].push_back(static_cast<int>(g));
-            tj["spatialKinds"] = json::array();
-            for (auto kind : t.spatialKinds) tj["spatialKinds"].push_back(static_cast<int>(kind));
-            tj["objectTypes"] = t.objectTypes;
-            tj["attributeKey"] = t.attributeKey;
-            tj["attributeValue"] = t.attributeValue;
-            tj["tag"] = t.tag;
-            tj["objectIdentifiers"] = t.objectIdentifiers;
-            lj["target"] = tj;
-            lawsJ.push_back(lj);
+    // Legacy physicsLaws field retained as empty array for schema compatibility.
+    j["physicsLaws"] = json::array();
+    bool vesselFlying = false;
+    if (ctx.lawManager) {
+        if (auto* loco = Singularity::Input::LocomotionChannel::find(*ctx.lawManager)) {
+            vesselFlying = loco->flying;
         }
-        j["physicsLaws"] = lawsJ;
     }
-    j["flying"] = Physics::getFlying();
+    j["flying"] = vesselFlying;
 
     // Authored register
     j["authoredLaws"] = ctx.lawManager->toJson();
@@ -2063,10 +2039,6 @@ void ZoneManager::loadState(const std::string& filename, SaveContext& ctx) {
             logIo("PRESERVE unsaved -> " + actualEcform);
         }
 
-        // Reset physics registries
-        Physics::resetRigidBodies();
-        Physics::clearBonds();
-
         size_t currentZoneIdx = j.value("currentZone", 0);
         std::string currentZoneId = j.value("currentZoneId", std::string{});
         const bool snapshotRestore = isBeforeLoadSnapshot(filename);
@@ -2325,57 +2297,21 @@ void ZoneManager::loadState(const std::string& filename, SaveContext& ctx) {
             ctx.currentColor[2] = j["currentColor"][2];
         }
 
-        Physics::setFlying(j.value("flying", false));
-
-        // Load physics laws
-        stage("physics-laws", [&] {
-        if (j.contains("physicsLaws")) {
-            std::vector<int> ids;
-            for (const auto& law : Physics::getLaws()) ids.push_back(law.id);
-            for (int id : ids) Physics::removeLaw(id);
-            for (const auto& lj : j["physicsLaws"]) {
-                Physics::PhysicsLaw law;
-                law.name = lj.value("name", std::string("Law"));
-                law.type = static_cast<Physics::LawType>(lj.value("type", 0));
-                law.enabled = lj.value("enabled", true);
-                law.strength = lj.value("strength", 9.81f);
-                law.damping = lj.value("damping", 0.1f);
-                auto dir = lj.value("direction", std::vector<float>{0, -1, 0});
-                if (dir.size() == 3) law.direction = glm::vec3(dir[0], dir[1], dir[2]);
-                const auto& tj = lj["target"];
-                law.target.allObjects = tj.value("allObjects", true);
-                law.target.limitByGeometry = tj.value("limitByGeometry", false);
-                law.target.limitBySpatialKind = tj.value("limitBySpatialKind", false);
-                law.target.limitByObjectType = tj.value("limitByObjectType", false);
-                law.target.limitByAttribute = tj.value("limitByAttribute", false);
-                law.target.limitByTag = tj.value("limitByTag", false);
-                law.target.limitByExplicitList = tj.value("limitByExplicitList", false);
-                law.target.geometryTypes.clear();
-                if (tj.contains("geometryTypes")) {
-                    for (const auto& gi : tj["geometryTypes"])
-                        law.target.geometryTypes.push_back(static_cast<Object::ShapeKind>(gi.get<int>()));
-                }
-                law.target.spatialKinds.clear();
-                if (tj.contains("spatialKinds")) {
-                    for (const auto& ki : tj["spatialKinds"])
-                        law.target.spatialKinds.push_back(static_cast<Object::SpatialKind>(ki.get<int>()));
-                }
-                law.target.objectTypes.clear();
-                if (tj.contains("objectTypes")) {
-                    for (const auto& s : tj["objectTypes"])
-                        law.target.objectTypes.push_back(s.get<std::string>());
-                }
-                law.target.attributeKey = tj.value("attributeKey", std::string(""));
-                law.target.attributeValue = tj.value("attributeValue", std::string(""));
-                law.target.tag = tj.value("tag", std::string(""));
-                law.target.objectIdentifiers.clear();
-                if (tj.contains("objectIdentifiers")) {
-                    for (const auto& s : tj["objectIdentifiers"])
-                        law.target.objectIdentifiers.push_back(s.get<std::string>());
-                }
-                Physics::addLaw(law);
+        if (ctx.lawManager) {
+            if (auto* loco = Singularity::Input::LocomotionChannel::find(*ctx.lawManager)) {
+                PropertyPath::parse("flying").setValue(*loco, PropertyValue(j.value("flying", false)));
+                PropertyPath::parse("gravityEnabled").setValue(*loco, PropertyValue(true));
+                PropertyPath::parse("collisionEnabled").setValue(*loco, PropertyValue(true));
             }
         }
+
+        // Legacy hardcoded physicsLaws array is retired; keep schema validation
+        // so corrupt saves still surface in load reports while older world
+        // snapshots (e.g. donut chaos.json) hydrate cleanly.
+        stage("physics-laws", [&] {
+            if (j.contains("physicsLaws") && !j["physicsLaws"].is_array()) {
+                throw std::runtime_error("physicsLaws is not an array");
+            }
         });
 
         // The authored register
@@ -2467,6 +2403,20 @@ void ZoneManager::loadState(const std::string& filename, SaveContext& ctx) {
                     }
                 }
                 ctx.lawManager->loadFromJson(effective);
+                if (effective.contains("firstMoverEnabled") &&
+                    effective["firstMoverEnabled"].is_object()) {
+                    if (auto* loco = Singularity::Input::LocomotionChannel::find(*ctx.lawManager)) {
+                        const auto& fme = effective["firstMoverEnabled"];
+                        if (fme.contains("physics-gravity") && fme["physics-gravity"].is_boolean()) {
+                            PropertyPath::parse("gravityEnabled").setValue(
+                                *loco, PropertyValue(fme["physics-gravity"].get<bool>()));
+                        }
+                        if (fme.contains("physics-collision") && fme["physics-collision"].is_boolean()) {
+                            PropertyPath::parse("collisionEnabled").setValue(
+                                *loco, PropertyValue(fme["physics-collision"].get<bool>()));
+                        }
+                    }
+                }
             }
 
             // Zone graphs hydrate before authored Laws because Objects and
@@ -2786,7 +2736,7 @@ void ZoneManager::loadTestObservation(const std::string& filename, SaveContext& 
         for (const auto& obj : zone->getOwnedObjects()) {
             if (obj) retiring.insert(obj.get());
         }
-        zone->getOwnedObjectsMutable().clear();
+        zone->clearOwnedObjects();
         globalObjects.erase(
             std::remove_if(globalObjects.begin(), globalObjects.end(),
                            [&](const std::shared_ptr<Object>& obj) {

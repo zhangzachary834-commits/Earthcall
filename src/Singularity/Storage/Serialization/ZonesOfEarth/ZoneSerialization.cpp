@@ -483,7 +483,7 @@ void applyZoneJson(Zone& zone, const nlohmann::json& zj, bool replaceObjects, bo
     }
 
     if (replaceObjects) {
-        zone.getOwnedObjectsMutable().clear();
+        zone.clearOwnedObjects();
     }
     if (zone.getOwnedObjects().empty()) {
         if (zj.contains("world")) {

@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
+#include <mutex>
 #include <unordered_map>
 #include <unordered_set>
 #include <map>
@@ -16,6 +17,61 @@
 #include <utility>
 #include "Singularity/Screen/Renderer.hpp"
 #include "Singularity/OntoMath/LinearAlgebra.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
+
+namespace {
+struct FormationMemberIndex {
+    std::mutex mutex;
+    std::unordered_map<const Singular*, std::unordered_set<Formation*>> byMember;
+};
+
+FormationMemberIndex& formationMemberIndex() {
+    static auto* index = new FormationMemberIndex();
+    return *index;
+}
+
+void registerFormationMember(Formation* f, const Singular* s) {
+    if (!f || !s) return;
+    auto& idx = formationMemberIndex();
+    std::lock_guard<std::mutex> lock(idx.mutex);
+    idx.byMember[s].insert(f);
+}
+
+void unregisterFormationMember(Formation* f, const Singular* s) {
+    if (!f || !s) return;
+    auto& idx = formationMemberIndex();
+    std::lock_guard<std::mutex> lock(idx.mutex);
+    auto it = idx.byMember.find(s);
+    if (it == idx.byMember.end()) return;
+    it->second.erase(f);
+    if (it->second.empty()) idx.byMember.erase(it);
+}
+
+void unregisterAllFormationMembers(Formation* f, const std::vector<Singular*>& members, const Singular* root) {
+    if (!f || (members.empty() && !root)) return;
+    auto& idx = formationMemberIndex();
+    std::lock_guard<std::mutex> lock(idx.mutex);
+    auto detach = [&](const Singular* s) {
+        if (!s) return;
+        auto it = idx.byMember.find(s);
+        if (it == idx.byMember.end()) return;
+        it->second.erase(f);
+        if (it->second.empty()) idx.byMember.erase(it);
+    };
+    for (const Singular* s : members) detach(s);
+    detach(root);
+}
+
+void registerAllFormationMembers(Formation* f, const std::vector<Singular*>& members, const Singular* root) {
+    if (!f || (members.empty() && !root)) return;
+    auto& idx = formationMemberIndex();
+    std::lock_guard<std::mutex> lock(idx.mutex);
+    for (const Singular* s : members) {
+        if (s) idx.byMember[s].insert(f);
+    }
+    if (root) idx.byMember[root].insert(f);
+}
+} // namespace
 
 
 // Formation definition: bidirectional Singular Relation-graph with at least two Relations that look visually like a
@@ -73,6 +129,61 @@ Formation::Formation(const std::vector<Singular*>& members) {
     }
 }
 
+Formation::Formation(const Formation& o)
+    : Singular(o), members(o.members), relationMgr(o.relationMgr),
+      subformations(cloneSubformations(o.subformations, 0)),
+      pendingRelations(o.pendingRelations),
+      relationTypeTag(o.relationTypeTag), _root(o._root) {
+    registerAllFormationMembers(this, members, _root);
+}
+
+Formation& Formation::operator=(const Formation& o) {
+    if (this != &o) {
+        unregisterAllFormationMembers(this, members, _root);
+        Singular::operator=(o);
+        members = o.members;
+        relationMgr = o.relationMgr;
+        subformations = cloneSubformations(o.subformations, 0);
+        relationTypeTag = o.relationTypeTag;
+        _root = o._root;
+        pendingRelations = o.pendingRelations;
+        // _formationId intentionally kept: assignment replaces content,
+        // not identity.
+        registerAllFormationMembers(this, members, _root);
+    }
+    return *this;
+}
+
+Formation::~Formation() {
+    unregisterAllFormationMembers(this, members, _root);
+}
+
+void Formation::forgetBeingEverywhere(const Singular* being) {
+    if (!being) return;
+    bool removedAny = false;
+    {
+        auto& idx = formationMemberIndex();
+        std::lock_guard<std::mutex> lock(idx.mutex);
+        auto it = idx.byMember.find(being);
+        if (it == idx.byMember.end()) return;
+        for (Formation* f : it->second) {
+            if (!f) continue;
+            const auto oldSize = f->members.size();
+            f->members.erase(std::remove(f->members.begin(), f->members.end(), being),
+                             f->members.end());
+            if (f->members.size() != oldSize) removedAny = true;
+            if (f->_root == being) {
+                f->_root = nullptr;
+                removedAny = true;
+            }
+        }
+        idx.byMember.erase(it);
+    }
+    if (removedAny && Universe::isAlive()) {
+        Universe::instance().bumpStructuralRevision();
+    }
+}
+
 
 
 void Formation::addElement(const Singular& s) {
@@ -108,6 +219,7 @@ bool Formation::admitMember(Singular* s) {
     }
     if (hasMember(s)) return false;
     members.push_back(s);
+    registerFormationMember(this, s);
     return true;
 }
 
@@ -185,6 +297,7 @@ bool Formation::releaseMemberAt(Singular* s, int depth) {
         found = true;
     }
     if (_root == s) _root = nullptr;
+    unregisterFormationMember(this, s);
     relationMgr.removeInvolving(s);
     if (subformations.empty()) return found;
     if (depth + 1 >= kMaxFormationDepth) {
@@ -206,6 +319,7 @@ void Formation::removeMember(Singular* s) {
 }
 
 void Formation::clearMembers() {
+    unregisterAllFormationMembers(this, members, _root);
     members.clear();
     subformations.clear();
     _root = nullptr;
@@ -217,6 +331,7 @@ void Formation::clearRelations() {
 }
 
 void Formation::clear() {
+    unregisterAllFormationMembers(this, members, _root);
     members.clear();
     relationMgr = RelationManager{};
     subformations.clear();
@@ -469,6 +584,7 @@ Formation::Topology Formation::resolveTopology() {
     const std::vector<std::shared_ptr<Relation>> oldRelations = relationMgr.getAll();
     Singular* oldRoot = _root;
 
+    unregisterAllFormationMembers(this, members, _root);
     members.clear();
     relationMgr = RelationManager{};
     subformations.clear();
@@ -717,6 +833,7 @@ std::vector<std::shared_ptr<Formation>> Formation::cloneSubformations(
         copy->relationMgr = sub->relationMgr;
         copy->relationTypeTag = sub->relationTypeTag;
         copy->_root = sub->_root;
+        registerAllFormationMembers(copy.get(), copy->members, copy->_root);
         copy->subformations = cloneSubformations(sub->subformations, depth + 1);
         copies.push_back(std::move(copy));
     }

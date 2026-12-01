@@ -87,6 +87,7 @@ saves/identity/*.staged
 
 # Law Line atomic patch backups preserve Person-authored save bytes.
 scratch/backups/law-line/
+scratch/recovery/earthcall-backup-cleanup-2026-11-30/
 
 # Intercom navigation keeps source originals outside the live archive.
 scratch/backups/intercom-navigation/

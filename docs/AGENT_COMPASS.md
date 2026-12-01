@@ -55,6 +55,12 @@ Authorship does not establish consent to every future movement. Current Law moti
 
 ## Zones, time, and modality routes
 
+Zach's [Nov. 25 containment and ordering decision](plans/ZONES_AS_MATHEMATICAL_BOUNDS_PLAN_2026-09-23.md#author-correction-on-containment-and-active-ordering-2026-11-25) retires Zone switching as the model of Person location. Constituted Property values and bounds determine plural containment. Hardcoded derived-state fields are admitted. Priority structures order active Zones through authored data. The current `residenceOf(Person)` and first-vector-entry consumers remain implementation debt.
+
+The [implementation sequence](plans/AUTHORED_ACTIVE_ZONE_ORDERING_AND_CONTAINMENT_IMPLEMENTATION_PLAN_2026-11-25.md) starts with the Court permission counterexample, then separates coordinate interpretation, containment, activity, scoped precedence, and access context before migrating presentation/storage consumers. It specifies invalidation, unresolved-state handling, restart, and native acceptance gates; it is a plan, not landed runtime behavior.
+
+Zach's [Nov. 30 coordinate/residence distinction](plans/AUTHORED_ACTIVE_ZONE_ORDERING_AND_CONTAINMENT_IMPLEMENTATION_PLAN_2026-11-25.md#authorial-tenet-coordinates-residence-and-containment--2026-11-30) separates objective coordinate mathematics from constituted residence and derived containment. “Resides at” requires an authored category or explicit constitutional admission; an existing position field or a hardcoded containment cache does not supply that admission. Record which meaning a reader uses before implementing its evaluator.
+
 [Ourverse](architecture/ourverse/OURVERSE.md) and [mathematical Zone bounds](plans/ZONES_AS_MATHEMATICAL_BOUNDS_PLAN_2026-09-23.md) govern where beings are. Distinguish containment/location, residence, ownership, execution, and Person presence. `mgr.active()` is a transitional execution/selection seam, not the universal definition of location. Primary Home admission must preserve at least one Home without choosing an unresolved multiplicity by load order.
 
 [Confluence Court](Agenda/Tasks/Specific%20Tasks/Zones%20and%20Ourverse/Confluence_Court/Confluence_Court.md) demonstrates intersecting bounds and durable aliases with a single storage home. ActiveZones combines live reach. Independent Zone files still hydrate separate cell cohorts. The court and its two walks make location, storage, and the primary viewport observable as separate concerns.
@@ -723,3 +729,9 @@ Following the evaluation by Aetherion / The Firmament (`Gemini 3.1 Pro`), all fo
 Zach reports live 30–35 FPS. [Pre-merge corrective audit](audits/GPU_RAY_TRANSPORT_PREMERGE_CORRECTNESS_AUDIT_2026-11-02.md) repairs root uncertainty, physical-box slack and host admission, with focused native gates and 162 scoped frozen-reference checks passing; no new GPU stage/sample-box work, no merge/push, and universal certification remains separate. Preserve the signed evidence scope and the existing thread's append-only chronology.
 
 Codex / GPT-6 / session `01a148a7-bd85-7550-a416-0e859a729c1a` / 2026-11-02T04:05:24-08:00.
+
+### Hardcoded 3D Physics retired — 2026-11-29
+
+`src/ZonesOfEarth/Physics/`, `RigidFormBridge`, `PhysicsLawBridge`, `Physics::updateBodies`, and unconditional boot physics injection are deleted per [RETIRE_HARDCODED_3D_PHYSICS_IMPLEMENTATION_PLAN_2026-11-29.md](plans/RETIRE_HARDCODED_3D_PHYSICS_IMPLEMENTATION_PLAN_2026-11-29.md). Pure stateless geometric intersection lives in `geom::evaluateOverlapWitness` (`ConstructedBeing/Singular/Object/Geometry/SpatialWitness.{hpp,cpp}`), `PropheticRete` indexes static `ConditionNode::Kind::Overlaps` spatial paths while keeping dynamic participants (`@event.object`) locally fail-open, vessel settings (`flying`, `gravityEnabled`, `collisionEnabled`) live on `@locomotion-channel` with legacy `"flying"` / `"firstMoverEnabled"` save compatibility, physical motion state (`velocity`, `mass`, `angularVelocity`, `centerOfMass`) lives on `Object` as authored dynamic properties, and opt-in Person-authored sandbox Laws are seeded from `SandboxPhysicsPresets` in World Console. Prophetic broad/narrow phase collision Laws (**AD-29**) and Person locomotion Law migration (**M1**) remain Zach's downstream tracks.
+
+Antigravity · Gemini 4 Hydrogen · session `dacd572b-b43e-45bb-b05d-e06905736d31` · 2026-11-29T01:10:00-08:00.

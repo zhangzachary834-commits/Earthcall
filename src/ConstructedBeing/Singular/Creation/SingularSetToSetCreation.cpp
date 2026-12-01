@@ -23,7 +23,6 @@
 #include "ZonesOfEarth/AuthorsOfLaw/ConditionModel.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 #include "ZonesOfEarth/Zone/Zone.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
 #include "ZonesOfEarth/Ourverse/Ourverse.hpp"
@@ -175,7 +174,7 @@ bool idExists(const std::string& id) {
     if (id.empty()) return false;
     if (id.rfind("material.", 0) == 0 && materials.get(id)) return true;
     if (Singularity::Language::LanguageSystem::instance().findById(id)) return true;
-    if (LawManager* laws = Physics::getLawManager()) {
+    if (LawManager* laws = LawManager::live()) {
         if (laws->find(id)) return true;
     }
     for (Singular* being : Universe::instance().beings()) {
@@ -298,7 +297,7 @@ Result deriveLaw(const Request& request) {
         return {nullptr, "First Mover closures are substrate and cannot be synthesized as authored Law text"};
     }
 
-    LawManager* laws = Physics::getLawManager();
+    LawManager* laws = LawManager::live();
     if (!laws) return {nullptr, "no LawManager is bound"};
 
     std::vector<Singular*> authors = authorsFor(request);

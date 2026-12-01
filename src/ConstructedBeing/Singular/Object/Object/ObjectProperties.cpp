@@ -12,7 +12,6 @@
 #include "ConstructedBeing/Singular/Property/PropertyRef.hpp"
 #include "Singularity/Core/StringId.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ECA.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 
 #include <algorithm>
 
@@ -311,83 +310,6 @@ private:
 };
 
 // Motion state bridge: connects physics rigid form to property system
-class RigidFormBridge : public Property {
-public:
-    enum class Field { Velocity, Mass, AngularVelocity, CenterOfMass, MomentOfInertia };
-    RigidFormBridge(std::string name, Object* owner, Field field)
-        : _name(std::move(name)), _owner(owner), _field(field) {}
-
-    std::string name() const override { return _name; }
-    Earthcall::StringId nameId() const override { return Earthcall::StringInterner::intern(name()); }
-    std::string typeName() const override {
-        switch (_field) {
-            case Field::Velocity:
-            case Field::AngularVelocity:
-            case Field::CenterOfMass:
-                return "vec3";
-            case Field::Mass:
-            case Field::MomentOfInertia:
-                return "float";
-        }
-        return "float";
-    }
-    PropertyValue value() const override {
-        Physics::RigidForm& form = Physics::getFormFor(_owner);
-        switch (_field) {
-            case Field::Velocity:
-                return PropertyValue(form.velocity);
-            case Field::AngularVelocity:
-                return PropertyValue(form.angularVelocity);
-            case Field::CenterOfMass:
-                return PropertyValue(form.centerOfMassOffset);
-            case Field::Mass:
-                return PropertyValue(form.mass);
-            case Field::MomentOfInertia:
-                return PropertyValue(form.momentOfInertia);
-        }
-        return PropertyValue(0.0f);
-    }
-    bool setValue(const PropertyValue& v) override {
-        Physics::RigidForm& form = Physics::getFormFor(_owner);
-        if (_field == Field::Velocity) {
-            const auto* vec = std::get_if<glm::vec3>(&v);
-            if (!vec) return false;
-            form.velocity = *vec;
-            return true;
-        }
-        if (_field == Field::AngularVelocity) {
-            const auto* vec = std::get_if<glm::vec3>(&v);
-            if (!vec) return false;
-            form.angularVelocity = *vec;
-            return true;
-        }
-        if (_field == Field::CenterOfMass) {
-            const auto* vec = std::get_if<glm::vec3>(&v);
-            if (!vec) return false;
-            form.centerOfMassOffset = *vec;
-            return true;
-        }
-        if (_field == Field::Mass) {
-            double n = 0.0;
-            if (!propertyValueToNumber(v, n) || n <= 0.0) return false;   // massless
-            form.mass = static_cast<float>(n);                            // is a lie
-            return true;
-        }
-        if (_field == Field::MomentOfInertia) {
-            double n = 0.0;
-            if (!propertyValueToNumber(v, n) || n <= 0.0) return false;
-            form.momentOfInertia = static_cast<float>(n);
-            return true;
-        }
-        return false;
-    }
-
-private:
-    std::string _name;
-    Object* _owner;
-    Field _field;
-};
-
 // Face property bridge: makes an object's painted surface legible, face by
 // face (colour, layer structure, opacity, blend mode, texture size), so a law
 // can fade one face's layer or recolour one side. Pixels and stroke history
@@ -664,18 +586,6 @@ void Object::buildProperties() {
         "hovered", this, &Object::getIsHovered, nullptr));
     registerProperty(std::make_unique<ComputedProperty<Object, glm::vec3>>(
         "hoverPoint", this, &Object::getHoverPoint, nullptr));
-    // Motion state: the rigid form's truth, addressable — collision RESPONSE
-    // and rotational dynamics become authorable law-text.
-    registerProperty(std::make_unique<RigidFormBridge>(
-        "velocity", this, RigidFormBridge::Field::Velocity));
-    registerProperty(std::make_unique<RigidFormBridge>(
-        "mass", this, RigidFormBridge::Field::Mass));
-    registerProperty(std::make_unique<RigidFormBridge>(
-        "angularVelocity", this, RigidFormBridge::Field::AngularVelocity));
-    registerProperty(std::make_unique<RigidFormBridge>(
-        "centerOfMass", this, RigidFormBridge::Field::CenterOfMass));
-    registerProperty(std::make_unique<RigidFormBridge>(
-        "momentOfInertia", this, RigidFormBridge::Field::MomentOfInertia));
     // The object's tint (uniform across faces when written; face 0 when read).
     registerProperty(std::make_unique<ComputedProperty<Object, glm::vec3>>(
         "color", this, &Object::propColor, &Object::propSetColor));

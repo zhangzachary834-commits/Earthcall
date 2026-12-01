@@ -25,9 +25,6 @@
 #include "ConstructedBeing/Singular/Object/Creation/ObjectConcept.hpp"
 #include "ZonesOfEarth/Zone/Zone.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
-#include "ZonesOfEarth/Physics/DefaultPhysicsLaws.hpp"
-#include "ZonesOfEarth/Physics/AuthoredPhysicsLaws.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "Relation/Relation.hpp"
 #include "Singularity/TransferPolicy.hpp"
@@ -162,7 +159,7 @@ bool Engine::initLogic() {
     // it is the first thing that hits this. Allocating them here is the
     // minimum fix to make the engine boot at all -- not a redesign.
     if (!_lawManager) _lawManager = std::make_unique<LawManager>();
-    Physics::setLawManager(_lawManager.get());
+    LawManager::setLive(_lawManager.get());
     if (!_camera) _camera = std::make_unique<Camera>();
     if (!_mouseHandler) _mouseHandler = std::make_unique<MouseHandler>();
     if (!_keyboardHandler) _keyboardHandler = std::make_unique<KeyboardHandler>();
@@ -259,11 +256,6 @@ bool Engine::initLogic() {
     Singularity::Network::WebSocketServer::instance().start(8080);
 #endif
 
-    // Collisions feed the relation graph (recordCollision) as well as the
-    // ECA echo above; without this, PhysicsCollisionEvent had no listener
-    // and collision history never reached the relation registry.
-    Physics::setupPhysicsEventListeners();
-
     // Register core concepts like sound-emitters before laws are built
     ConceptRegistry::instance().registerCoreConcepts();
 
@@ -333,20 +325,6 @@ bool Engine::initLogic() {
 
     // Register first-mover AudioRecorder (microphone audio capture and streaming recording)
     Singularity::Audio::AudioRecorder::syncRegister(*_lawManager);
-
-    // Inject default physics laws (gravity and kinematics)
-    for (const auto& law : Physics::createDefaultPhysicsLaws()) {
-        law->setEnabled(!Physics::getLegacyEngineEnabled());
-        _lawManager->add(law);
-        // OnEvent laws need their triggers bound explicitly.
-        // physics-acoustics is OnEvent with eventType = "contact-began"
-        if (law->activation() == Law::Activation::OnEvent) {
-            _lawManager->bindTrigger(law->getIdentifier(), law->ecaLoop().eventType);
-        }
-    }
-
-    // Shared production/test boot contract: author before registering Laws.
-    if (_person) Physics::registerAuthoredRotationalLaws(*_lawManager, *_person);
 
     // Shape Generator 3D plus the rest of the Creator Console tools, as
     // first movers. The console remains the chrome; these are the named
@@ -725,7 +703,10 @@ bool Engine::initLogic() {
     _keyboardHandler->bindKey(GLFW_KEY_2, "perspective_second_person", [this]() { _currentPerspective = PerspectiveMode::SecondPerson; });
     _keyboardHandler->bindKey(GLFW_KEY_3, "perspective_third_person", [this]() { _currentPerspective = PerspectiveMode::ThirdPerson; });
     _keyboardHandler->bindKey(GLFW_KEY_F, "toggle_flight", [this]() {
-        Physics::toggleFlying();
+        if (!_lawManager) return;
+        if (auto* loco = Singularity::Input::LocomotionChannel::find(*_lawManager)) {
+            PropertyPath::parse("flying").setValue(*loco, PropertyValue(!loco->flying));
+        }
     });
     _keyboardHandler->bindKey(GLFW_KEY_C, "switch_to_character_zone", [this]() {
         const auto& zones = mgr.zones();
@@ -734,25 +715,6 @@ bool Engine::initLogic() {
                 mgr.switchTo(i);
                 break;
             }
-        }
-    });
-
-    // Debug toggles for gravity field visualization and law enable
-    _keyboardHandler->bindKey(GLFW_KEY_F6, "toggle_gravity_viz", [this]() {
-        bool v = Physics::getGravityVisualization();
-        Physics::setGravityVisualization(!v);
-    });
-    _keyboardHandler->bindKey(GLFW_KEY_F7, "toggle_gravity_field", [this]() {
-        // Toggle the first GravityField law if present; otherwise create one targeting all objects
-        const auto& lawsRef = Physics::getLaws();
-        Physics::PhysicsLaw* gf = nullptr;
-        for (auto& L : const_cast<std::vector<Physics::PhysicsLaw>&>(lawsRef)) {
-            if (L.type == Physics::LawType::GravityField) { gf = &L; break; }
-        }
-        if (gf) {
-            gf->enabled = !gf->enabled;
-        } else {
-            Physics::PhysicsLaw newLaw; newLaw.name = "Gravity Field"; newLaw.type = Physics::LawType::GravityField; newLaw.enabled = true; newLaw.target.allObjects = true; Physics::addLaw(newLaw);
         }
     });
     // Camera movement bindings (these are handled in the update loop for continuous movement)

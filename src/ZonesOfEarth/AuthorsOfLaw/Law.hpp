@@ -8,7 +8,6 @@
 #include "Relation/Relation.hpp"
 #include "Relation/RelationManager.hpp"
 #include "Relation/Traversal/SlowAdapter.hpp"
-#include "../Physics/Physics.hpp"
 #include "ConstructedBeing/Singular/Singular.hpp"
 #include "../Zone/Zone.hpp"
 #include "ECA.hpp"
@@ -911,6 +910,13 @@ public:
     // ------------------------------------------------------------------
     void connectToEventBus();
     bool isConnected() const { return _connected; }
+
+    // The running Engine binds the live LawManager so subsystems (Creation,
+    // Rendering, Law Authoring) can reach it without going through Physics.
+    // Self-clears in ~LawManager() so block-scoped managers in tests never dangle.
+    static LawManager* live();
+    static void setLive(LawManager* manager);
+
     // Releases the static Singular hooks this manager installed, if it is the
     // one that installed them. Without this, a block-scoped LawManager dies
     // before the beings declared above it and their destructors call back into

@@ -2024,8 +2024,15 @@ void LawManager::add(const std::shared_ptr<Law>& law) {
 // no owner of their own, and a LawManager is usually block-scoped in tests, so
 // somebody has to put them back.
 static LawManager* s_singularHookOwner = nullptr;
+static LawManager* s_liveLawManager = nullptr;
+
+LawManager* LawManager::live() { return s_liveLawManager; }
+void LawManager::setLive(LawManager* manager) { s_liveLawManager = manager; }
 
 LawManager::~LawManager() {
+    if (s_liveLawManager == this) {
+        s_liveLawManager = nullptr;
+    }
     // connectToEventBus() creates two callbacks that capture this. Revoke only
     // this manager's registrations before its storage disappears; other
     // subsystems' listeners remain untouched.
@@ -2768,7 +2775,8 @@ void LawManager::refreshVocabularyIndex() const {
         std::unordered_set<std::vector<Singular*>*> carried;
         for (Property* prop : being->listProperties()) {
             if (!prop) continue;
-            const std::string_view propName = prop->name();
+            const std::string propNameStr = prop->name();
+            const std::string_view propName = propNameStr;
             auto hit = vectorMap.find(propName);
             if (hit != vectorMap.end()) carried.insert(hit->second);
             // The dotted-child rule: a being carrying `shape.fillet` carries `shape`.

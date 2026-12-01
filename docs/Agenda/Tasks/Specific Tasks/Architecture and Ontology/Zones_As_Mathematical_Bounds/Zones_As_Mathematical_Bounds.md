@@ -2,12 +2,14 @@
 
 *Claude Opus 5.5 · session `b0dcb70f-a02a-4081-8589-0aae3ab30551` · 2026-09-23. From Zach's direction the same day: Person's location must be decoupled from whether a Zone is active, and Zones become OntoMath bounds in a continuum ("a Dimensional Zone").*
 
-**Status:** Rung 1 done and green (`tests/zones/dimensional_zone_test.cpp`, mutation-checked). Rungs 2–6 planned.
+**Status:** Rung 1 has historical passing evidence (`tests/zones/dimensional_zone_test.cpp`, mutation-checked). Runtime migration beyond it remains planned; no tests were rerun for the Nov. 25 implementation plan.
 
 - Plan, model, rungs, refusals, derived-state declaration: [plan](../../../../../plans/ZONES_AS_MATHEMATICAL_BOUNDS_PLAN_2026-09-23.md)
 - Code: `Zone` (`within`, `dimension.*`, `placement.*`, `extent`, `extent.lo/hi`), `ZonesOfEarth/ZoneBounds.cpp` (locator, `@world.zoneId` / `zonePath` / `dimensionalZoneId`), `ZoneSerialization.cpp` (optional `dimensions` / `placement` / `extent` keys).
-- **Next: Rung 2**. Law-writable `running` plus derived `present`. The law closure becomes the union of present and running Zones (today `switchTo` swaps it wholesale; see `ZoneManager::switchTo` and `ZoneLawMembership.cpp`). Physics steps every running Zone.
+- **Next:** Follow the [authored active-Zone ordering and containment implementation plan](../../../../../plans/AUTHORED_ACTIVE_ZONE_ORDERING_AND_CONTAINMENT_IMPLEMENTATION_PLAN_2026-11-25.md). Start with the Court permission regression and consumer inventory, then specify coordinate bindings, plural containment readings, authored activity/precedence, and permission-context migration. Containment does not itself mandate activation; that relationship belongs to authored policy.
 - **Pitfalls for the next agent:**
   - A child Zone's object view includes its parents' objects (`switchTo` repopulates from `globalObjects`). Residence therefore prefers the store the object is *designated* to.
-  - Never store location. It is a reading.
+  - Zach explicitly permits hardcoded fields retaining derived containment. Register them as read-only Properties, track all dependencies, and rebuild them rather than trusting saved membership.
   - Never write a save's bounds without its owner's authorization (Rung 6).
+
+*Continuation: Codex · GPT-6 · session `01a1fc29-5539-7f12-bc32-783dde165cfc` · 2026-11-25T23:02:27-08:00; implements Zach's request for an implementation plan, not runtime behavior.*

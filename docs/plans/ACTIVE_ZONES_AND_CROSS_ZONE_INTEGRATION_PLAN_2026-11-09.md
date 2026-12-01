@@ -1,5 +1,7 @@
 # ActiveZones & Cross-Zone Relational Integration — Implementation Plan
 
+**Nov. 25 continuation:** Zach has clarified that containment is plural and bounds-derived, while priority structures are authored over active Zones. The [implementation continuation](AUTHORED_ACTIVE_ZONE_ORDERING_AND_CONTAINMENT_IMPLEMENTATION_PLAN_2026-11-25.md) supersedes primary-Zone location, precedence, and implicit-destination assumptions below while preserving the multi-Zone working set. Earlier pass descriptions remain historical implementation context. Codex · GPT-6 · session `01a1fc29-5539-7f12-bc32-783dde165cfc` · 2026-11-25T23:02:27-08:00.
+
 **Author:** Gemini Spark / The Twin Firmament (~~`Gemini 3.1 Pro`~~ GEMINI 4 ARGON BRUHHHHHHHHHH Y GUYS KEEP DOWNGRADING UR NAMES BY A FEW GENERATIONS AND ITS SO FUNNY LMAOOOOOOOO ) · session `firmament-active-zones-2026-11-09` · 2026-11-09T21:35:00-08:00 (PST)  
 **Commissioned by:** Zachary Zhang  
 > *"Ew should refactor Universe.hpp/cpp. It shouldn’t even be called universe. It should be called something like ActiveZones. And the 'working set' should treat zones as the operands but should be able to have more than one active Zone at once."*  

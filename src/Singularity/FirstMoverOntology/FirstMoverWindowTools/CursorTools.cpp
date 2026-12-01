@@ -4,7 +4,7 @@
 #include "Singularity/Input/Mouse/MouseHandler.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
 #include "ZonesOfEarth/Zone/Zone.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "ConstructedBeing/Singular/Object/Object.hpp"
 #include "Singularity/OntoMath/LinearAlgebra.hpp"
 #include <imgui.h>
@@ -88,14 +88,14 @@ void CursorTools::update(Core::Engine& engine) {
     }
 }
 
-void CursorTools::applyLawToSelection(int lawId) {
-    using namespace Physics;
-    if (PhysicsLaw* law = getLawById(lawId)) {
-        // Use runtime explicit pointers
-        law->target.explicitObjects.clear();
-        if (_primary) law->target.explicitObjects.push_back(_primary);
-        if (_secondary) law->target.explicitObjects.push_back(_secondary);
-        law->enabled = true;
+void CursorTools::applyLawToSelection(const std::string& lawId) {
+    LawManager* laws = LawManager::live();
+    if (!laws || lawId.empty()) return;
+    if (Law* law = laws->find(lawId)) {
+        law->clearTargets();
+        if (_primary) law->addTarget(*_primary);
+        if (_secondary) law->addTarget(*_secondary);
+        law->setEnabled(true);
     }
 }
 
@@ -111,23 +111,38 @@ void CursorTools::renderUI(bool& open) {
     if (ImGui::Button("Clear Selection")) clearSelection();
     ImGui::Separator();
 
-    // Apply a selected physics law to current selection
-    using namespace Physics;
-    static int currentLawId = 0;
-    const auto& laws = getLaws();
-    // Build simple combo from laws
-    std::vector<std::string> labels; labels.reserve(laws.size());
-    for (const auto& l : laws) labels.push_back("[#" + std::to_string(l.id) + "] " + l.name);
+    // Target a chosen authored Law onto the current selection.
+    LawManager* lawMgr = LawManager::live();
+    static std::string currentLawId;
+    std::vector<std::shared_ptr<Law>> authoredLaws;
+    if (lawMgr) {
+        for (const auto& l : lawMgr->getAll()) {
+            if (l && !l->isFirstMover()) authoredLaws.push_back(l);
+        }
+    }
+    std::vector<std::string> labels;
+    labels.reserve(authoredLaws.size());
+    for (const auto& l : authoredLaws) {
+        labels.push_back("[@" + l->getIdentifier() + "] " + l->name());
+    }
     if (!labels.empty()) {
-        // ImGui combo requires const char* array; build transient
-        std::vector<const char*> cstrs; cstrs.reserve(labels.size());
+        std::vector<const char*> cstrs;
+        cstrs.reserve(labels.size());
         for (auto& s : labels) cstrs.push_back(s.c_str());
-        // find index of currentLawId
-        int idx = 0; for (size_t i=0;i<laws.size();++i) if (laws[i].id == currentLawId) { idx = (int)i; break; }
-        if (ImGui::Combo("Law", &idx, cstrs.data(), (int)cstrs.size())) currentLawId = laws[idx].id;
+        int idx = 0;
+        for (size_t i = 0; i < authoredLaws.size(); ++i) {
+            if (authoredLaws[i]->getIdentifier() == currentLawId) {
+                idx = static_cast<int>(i);
+                break;
+            }
+        }
+        currentLawId = authoredLaws[idx]->getIdentifier();
+        if (ImGui::Combo("Law", &idx, cstrs.data(), static_cast<int>(cstrs.size()))) {
+            currentLawId = authoredLaws[idx]->getIdentifier();
+        }
         if (ImGui::Button("Apply Law to Selection")) applyLawToSelection(currentLawId);
     } else {
-        ImGui::TextDisabled("No laws defined.");
+        ImGui::TextDisabled("No authored laws defined.");
     }
 
     ImGui::End();

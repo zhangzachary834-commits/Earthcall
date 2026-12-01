@@ -1,9 +1,10 @@
-// Default physics laws are first movers — engine bootstrap, not a second
-// register of "authored physics" sitting above the First Mover block.
+// Sandbox contact acoustics laws — opt-in Person-authored Laws, not engine-boot First Movers.
 
+#include "Person/Body/Body.hpp"
+#include "Person/Person.hpp"
+#include "Person/Soul/Soul.hpp"
+#include "Singularity/FirstMoverOntology/FirstMoverWindowTools/CreatorConsole/SandboxPhysicsPresets.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
-#include "ZonesOfEarth/Physics/DefaultPhysicsLaws.hpp"
-#include "json.hpp"
 
 #include <cstdio>
 #include <set>
@@ -22,18 +23,28 @@ void check(bool ok, const std::string& what) {
     std::printf("  ok: %s\n", what.c_str());
 }
 
+bool mentionsSoundEmitterGuard(const ConditionNode& node) {
+    if (node.kind == ConditionNode::Kind::Compare &&
+        node.path.toString() == "acoustic.isSoundEmitter") {
+        return true;
+    }
+    for (const auto& child : node.children) {
+        if (mentionsSoundEmitterGuard(child)) return true;
+    }
+    return false;
+}
+
 } // namespace
 
 int main() {
-    std::printf("Running default physics first-mover test...\n");
+    std::printf("Running SandboxPhysicsPresets acoustics laws test...\n");
 
-    const auto laws = Physics::createDefaultPhysicsLaws();
-    check(!laws.empty(), "the factory seeds at least one law");
+    Soul soul("AcousticsAuthor");
+    Body body("humanoid", "default");
+    Person author(std::move(soul), std::move(body), "default");
 
+    const auto laws = SandboxPhysicsPresets::createAcousticsLaws(author);
     const char* expected[] = {
-        "physics-gravity",
-        "physics-collision",
-        "physics-kinematics",
         "physics-acoustics",
         "physics-acoustics-envelope",
         "physics-acoustics-vibrato",
@@ -41,14 +52,34 @@ int main() {
         "physics-acoustics-decay",
     };
     check(laws.size() == sizeof(expected) / sizeof(expected[0]),
-          "the factory's census is the known bootstrap suite");
+          "the acoustics preset seeds all 5 contact-acoustic laws");
 
     std::set<std::string> ids;
     for (const auto& law : laws) {
         check(law != nullptr, "every seeded law exists");
         if (!law) continue;
-        check(law->isFirstMover(),
-              std::string(law->name()) + " is a first mover");
+        check(!law->isFirstMover(),
+              law->getIdentifier() + " is an ordinary authored Law (not FirstMover)");
+        check(law->isAuthored(),
+              law->getIdentifier() + " carries Person authorship");
+        if (law->hasActionModel() && law->actionModel()->kind == ActionNode::Kind::Map) {
+            OntoMath::TypeEnv env;
+            for (const auto& [var, path] : law->actionModel()->bindings) {
+                (void)path;
+                env.emplace(var, OntoMath::MathType(OntoMath::ValueKind::Scalar));
+            }
+            for (const auto& piece : law->actionModel()->mapFunction.pieces) {
+                if (piece.mathNode) {
+                    std::string err;
+                    check(piece.mathNode->checkTypes(env, err),
+                          law->getIdentifier() + " Piecewise MathNode typechecks: " + err);
+                }
+            }
+        }
+        if (law->getIdentifier() == "physics-acoustics-decay") {
+            check(law->hasConditionModel() && mentionsSoundEmitterGuard(*law->conditionModel()),
+                  "physics-acoustics-decay retains acoustic.isSoundEmitter guard on Destroy");
+        }
         ids.insert(law->getIdentifier());
     }
     for (const char* id : expected) {
@@ -56,16 +87,13 @@ int main() {
     }
 
     LawManager mgr;
-    for (const auto& law : laws) mgr.add(law);
-    const nlohmann::json saved = mgr.toJson();
-    bool serialized = false;
-    if (saved.contains("laws")) {
-        for (const auto& lj : saved["laws"]) {
-            const std::string id = lj.value("id", std::string());
-            if (ids.count(id)) serialized = true;
-        }
-    }
-    check(!serialized, "bootstrap physics is not written into the world save");
+    const std::size_t added = SandboxPhysicsPresets::seedAcousticsLaws(mgr, author);
+    check(added == 5, "seedAcousticsLaws adds 5 laws");
+    check(SandboxPhysicsPresets::seedAcousticsLaws(mgr, author) == 0,
+          "seedAcousticsLaws is idempotent");
+    check(mgr.triggersOf("physics-acoustics").size() == 1 &&
+              mgr.triggersOf("physics-acoustics").front() == "contact-began",
+          "physics-acoustics binds contact-began trigger");
 
     std::printf(g_failures == 0 ? "default_physics_laws_test: ALL OK\n"
                                 : "default_physics_laws_test: FAILURES\n");

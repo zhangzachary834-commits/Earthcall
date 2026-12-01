@@ -12,7 +12,7 @@
 #include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ActionModel.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ConditionModel.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
+#include "Singularity/Input/Locomotion/LocomotionChannel.hpp"
 #include "Singularity/OntoMath/ScalarForm.hpp"
 #include "Singularity/OntoMath/CurveModel.hpp"
 #include "ConstructedBeing/Singular/Object/Object.hpp"
@@ -149,6 +149,14 @@ static nlohmann::json buildWorldSnapshotJson() {
 
     // Player & Camera Status
     ::Core::Engine& eng = ::Core::Engine::instance();
+    LawManager* lm = eng.getLawManager();
+    bool vesselFlying = false;
+    if (lm) {
+        if (auto* loco = Singularity::Input::LocomotionChannel::find(*lm)) {
+            vesselFlying = loco->flying;
+        }
+    }
+
     Person* p = eng.getPerson();
     if (p) {
         nlohmann::json pj;
@@ -165,12 +173,11 @@ static nlohmann::json buildWorldSnapshotJson() {
             pj["yaw"] = glm::degrees(std::atan2(camFront.z, camFront.x));
             pj["pitch"] = glm::degrees(std::asin(std::clamp(camFront.y, -1.0f, 1.0f)));
         }
-        pj["flying"] = Physics::getFlying();
+        pj["flying"] = vesselFlying;
         root["player"] = pj;
     }
 
     // Laws with full ECA Node Graph inspection
-    LawManager* lm = eng.getLawManager();
     if (lm) {
         nlohmann::json lawsList = nlohmann::json::array();
         for (const auto& lawPtr : lm->getAll()) {
@@ -218,11 +225,11 @@ static nlohmann::json buildWorldSnapshotJson() {
         root["laws"] = lawsList;
     }
 
-    // Physics
+    // Vessel / Legacy Physics Telemetry
     nlohmann::json phys;
-    phys["flying"] = Physics::getFlying();
-    phys["gravity_viz"] = Physics::getGravityVisualization();
-    phys["legacy_engine"] = Physics::getLegacyEngineEnabled();
+    phys["flying"] = vesselFlying;
+    phys["gravity_viz"] = false;
+    phys["legacy_engine"] = false;
     root["physics"] = phys;
 
     return root;
@@ -1624,11 +1631,13 @@ struct WebSocketServer::Impl {
                            "settings with no durable resource a mover can be scoped to yet")) {
                     return;
                 }
-                if (j.contains("flying")) {
-                    Physics::setFlying(j["flying"].get<bool>());
-                }
-                if (j.contains("gravity_viz")) {
-                    Physics::setGravityVisualization(j["gravity_viz"].get<bool>());
+                if (j.contains("flying") && j["flying"].is_boolean()) {
+                    if (auto* lm = ::Core::Engine::instance().getLawManager()) {
+                        if (auto* loco = Singularity::Input::LocomotionChannel::find(*lm)) {
+                            PropertyPath::parse("flying").setValue(
+                                *loco, PropertyValue(j["flying"].get<bool>()));
+                        }
+                    }
                 }
                 broadcast(buildWorldSnapshotJson().dump());
                 return;

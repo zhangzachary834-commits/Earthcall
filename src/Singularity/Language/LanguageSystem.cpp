@@ -3,6 +3,7 @@
 #include "Singularity/Language/LanguageSystem.hpp"
 #include "Singularity/Core/EventBus.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "Singularity/Language/SyntacticParser.hpp"
 #include "Singularity/Core/Logger.hpp"
 #include <algorithm>
@@ -27,8 +28,17 @@ LanguageSystem& LanguageSystem::instance() {
 void LanguageSystem::detachFromAllZones(Lexeme* lexeme) {
     if (!lexeme) return;
     for (auto& z : mgr.zones()) {
-        z->removeFromFormation(lexeme);
+        if (z) z->removeFromFormation(lexeme);
     }
+    if (ZoneManager* live = ZoneManager::live(); live && live != &mgr) {
+        for (auto& z : live->zones()) {
+            if (z) z->removeFromFormation(lexeme);
+        }
+    }
+    for (Zone* z : Universe::instance().zones()) {
+        if (z) z->removeFromFormation(lexeme);
+    }
+    Universe::instance().bumpStructuralRevision();
 }
 
 void LanguageSystem::rebindSymbolIndex(const std::string& symbol) {

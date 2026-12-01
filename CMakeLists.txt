@@ -474,7 +474,16 @@ if(NOT EMSCRIPTEN)
         else()
             list(APPEND ALL_ACTIVE_TEST_TARGETS ${TEST_NAME})
         endif()
-        if (${TEST_NAME} STREQUAL "law_line_zone_test")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${TEST_SOURCE}")
+        file(STRINGS "${TEST_SOURCE}" SAVE_GUARD_USAGE REGEX "TestSupport::RealSaveTreeGuard")
+        if (UNIX AND SAVE_GUARD_USAGE)
+            # Assertions and killed tests do not unwind C++ destructors.
+            # The parent owns recovery at the same paths legacy fixtures use.
+            find_program(EARTHCALL_GUARD_PYTHON NAMES python3 python REQUIRED)
+            add_test(NAME ${TEST_NAME} COMMAND ${EARTHCALL_GUARD_PYTHON}
+                ${CMAKE_SOURCE_DIR}/tests/support/run_guarded_test.py $<TARGET_FILE:${TEST_NAME}>)
+            set_tests_properties(${TEST_NAME} PROPERTIES TIMEOUT 330)
+        elseif (${TEST_NAME} STREQUAL "law_line_zone_test")
             # The app home is live; saves/ is frozen. Layer the current authored
             # seed into an isolated fixture so new Metalaws are actually tested.
             find_program(EARTHCALL_LAW_LINE_PYTHON NAMES python3 python REQUIRED)
@@ -544,13 +553,25 @@ if(NOT EMSCRIPTEN)
         endif()
     endforeach()
 
+    if (UNIX)
+        add_test(NAME save_tree_guard_supervision_test COMMAND ${EARTHCALL_GUARD_PYTHON}
+            ${CMAKE_SOURCE_DIR}/tests/support/test_save_tree_guard.py)
+        set_tests_properties(save_tree_guard_supervision_test PROPERTIES TIMEOUT 60)
+    endif()
+
     # `cmake --build build --target lag` — the frame-cost probe on its own.
     # It is in the ordinary ctest run too, but it is the one test that takes
     # tens of seconds and prints a report worth reading, so it gets a name you
     # can ask for directly. Add --rebaseline by hand when re-recording
     # tests/singularity/frame_lag_baseline.txt.
+    if (UNIX)
+        set(EARTHCALL_LAG_COMMAND ${EARTHCALL_GUARD_PYTHON}
+            ${CMAKE_SOURCE_DIR}/tests/support/run_guarded_test.py $<TARGET_FILE:frame_lag_test>)
+    else()
+        set(EARTHCALL_LAG_COMMAND frame_lag_test)
+    endif()
     add_custom_target(lag
-        COMMAND frame_lag_test
+        COMMAND ${EARTHCALL_LAG_COMMAND}
         DEPENDS frame_lag_test
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         USES_TERMINAL

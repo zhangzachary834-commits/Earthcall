@@ -5,7 +5,6 @@
 #include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/SecondNatureLawAuthoring.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 #include "ZonesOfEarth/Zone/Zone.hpp"
 #include "Singularity/TransferPolicy.hpp"
 
@@ -47,7 +46,7 @@ int main() {
     for (const auto& [name, tier] : policy.gates())
         if (tier != TransferPolicy::Tier::Kernel) policy.setOpen(name, true);
     LawManager laws;
-    Physics::setLawManager(&laws);
+    LawManager::setLive(&laws);
 
     Object author;
     author.setObjectID("forge-author");
@@ -162,7 +161,7 @@ int main() {
     assert(readString(request, SecondNatureLawAuthoring::kStatusProperty) ==
            "refused: prototype requires a selected target");
 
-    Physics::setLawManager(nullptr);
+    LawManager::setLive(nullptr);
     Universe::instance().setProvider({});
 
     std::cout << "second_nature_law_authoring_test: all checks passed\n";

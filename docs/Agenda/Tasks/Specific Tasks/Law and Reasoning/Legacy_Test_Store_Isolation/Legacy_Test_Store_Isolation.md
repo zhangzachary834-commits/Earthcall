@@ -24,3 +24,13 @@ Move legacy real-store tests toward faithful, bounded isolated fixtures: `person
 **Zach's hypothesis (2026-10-20): "The tests i think fail on promotion laws."** Not yet tested. The promotion laws are `law-chess-promo-btn-*` (publish on a HUD click), `law-chess-promo-apply-*` and `law-chess-promote-white/black` (on `turn-changed`/`move-committed`, a pawn on rank 7/0, setting `@state.chess.promoActive`). Next step: read `@state.chess.promoActive` and `selectionActive` before the d4 click, and the event-agenda rounds of that tick.
 
 **Store side effect, witnessed:** each run of these tests rewrites the tracked `saves/worlds/chess_app.ecform` and rotates an `.ecmatter` sidecar in the checkout running it. I restored the tracked files from `HEAD` afterwards. This is the isolation half of this task.
+
+## 2026-11-30 — bounded crash recovery and temporary-backup cleanup
+
+Zach requested cleanup of the 13 temporary `earthcall-save-backup-*` copies and a bounded fix. Their 26.95 GiB footprint included repeated `backups/before-load.ecform` snapshots. The destructor-only guard cannot recover after an assertion abort or process kill; this is the same gap recorded above. The exact termination reason of each historical run is not recoverable from the available logs.
+
+The guard now publishes its complete snapshot before permitting mutation; a POSIX parent runner restores after child failure and cleans incomplete construction. CTest detects the guard callers, and `lag` uses the same runner. Direct POSIX calls refuse before mutation; wrapper interruption is tested, while supervisor SIGKILL/power loss remain explicit recovery limits. A global runner lock prevents simultaneous snapshot amplification, and unresolved recovery blocks the next run. Windows behavior is unchanged. This repairs the crash boundary while retaining legacy absolute paths; faithful fixture isolation and the chess capture baseline remain open.
+
+The 13 original temporary directories were removed after content comparison and SHA-256 verified compression of unique recovery files. See [the audit](../../../../../audits/TEST_SAVE_BACKUP_LEAK_2026-11-30.md) for the archive, measurements, tests and remaining limits. No native interaction or Person acceptance is required for this test-infrastructure change.
+
+Codex / GPT-6 / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` / 2026-11-30, America/Los_Angeles.

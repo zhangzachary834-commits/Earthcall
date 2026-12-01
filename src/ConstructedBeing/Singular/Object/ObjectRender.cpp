@@ -12,7 +12,7 @@
 extern MaterialManager materials;
 #include "Singularity/OntoMath/ScalarForm.hpp"
 #include "Singularity/OntoMath/LinearAlgebra.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "Singularity/Screen/ScreenChannel.hpp"
 #include "Singularity/FirstMoverOntology/FirstMoverWindowTools/Menu/stb_easy_font.h"   // draw2DObject's labels
 #include <string>
@@ -769,7 +769,7 @@ void Object::drawSmoothModel() const {
         // override that substrate default, but the channel's absence is not a
         // reason to silently demote WebGPU to a tessellated approximation.
         analytic = r.rendersImplicitExactly();
-        if (auto* laws = Physics::getLawManager()) {
+        if (auto* laws = LawManager::live()) {
             if (auto* sc = Singularity::Screen::ScreenChannel::find(*laws)) {
                 PropertyValue v;
                 if (sc->getDynamicProperty("rendersImplicitExactly", v)) {
@@ -808,7 +808,7 @@ void Object::drawComplexModel() const {
         // override that substrate default, but the channel's absence is not a
         // reason to silently demote WebGPU to a tessellated approximation.
         analytic = r.rendersImplicitExactly();
-        if (auto* laws = Physics::getLawManager()) {
+        if (auto* laws = LawManager::live()) {
             if (auto* sc = Singularity::Screen::ScreenChannel::find(*laws)) {
                 PropertyValue v;
                 if (sc->getDynamicProperty("rendersImplicitExactly", v)) {
@@ -874,7 +874,7 @@ void Object::drawFieldModel() const {
         // override that substrate default, but the channel's absence is not a
         // reason to silently demote WebGPU to a tessellated approximation.
         analytic = r.rendersImplicitExactly();
-        if (auto* laws = Physics::getLawManager()) {
+        if (auto* laws = LawManager::live()) {
             if (auto* sc = Singularity::Screen::ScreenChannel::find(*laws)) {
                 PropertyValue v;
                 if (sc->getDynamicProperty("rendersImplicitExactly", v)) {

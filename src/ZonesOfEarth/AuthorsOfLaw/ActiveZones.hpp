@@ -216,9 +216,15 @@ public:
 
     uint64_t structuralRevision() const { return _structuralRevision; }
     void bumpStructuralRevision() { ++_structuralRevision; }
+    static bool isAlive() { return instanceAlive(); }
 
 private:
-    ActiveZones() = default;
+    static bool& instanceAlive() {
+        static bool alive = false;
+        return alive;
+    }
+    ActiveZones() { instanceAlive() = true; }
+    ~ActiveZones() { instanceAlive() = false; }
     ActiveZones(const ActiveZones&) = delete;
     ActiveZones& operator=(const ActiveZones&) = delete;
 

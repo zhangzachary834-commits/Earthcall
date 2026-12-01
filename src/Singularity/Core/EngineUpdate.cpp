@@ -13,7 +13,6 @@
 #include "Singularity/OntoMath/LinearAlgebra.hpp"
 #include "../../Person/Person.hpp"
 #include "../../ZonesOfEarth/ZoneManager.hpp"
-#include "../../ZonesOfEarth/Physics/Physics.hpp"
 #include "../../ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "../../ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include <imgui.h>
@@ -179,10 +178,9 @@ namespace Core {
 
         // Vessel movement — Input first mover, not Person.
         const bool canMove = _mouseHandler->isCursorLocked() && !_mainMenu.isOpen() && !anyTextInputActive;
-        const bool flying  = Physics::getFlying();
         auto tLoco0 = clock::now();
         if (auto* locomotion = Singularity::Input::LocomotionChannel::find(*_lawManager)) {
-            locomotion->step(*_person, *_camera, _window, mgr, dt, flying, canMove);
+            locomotion->step(*_person, *_camera, _window, mgr, dt, canMove);
         }
         auto tLoco1 = clock::now();
         g_frameTimings.locomotion_ms = getMs(tLoco0, tLoco1);
