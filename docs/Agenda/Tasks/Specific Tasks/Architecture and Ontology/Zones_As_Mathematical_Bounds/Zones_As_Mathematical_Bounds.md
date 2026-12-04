@@ -2,7 +2,7 @@
 
 *Claude Opus 5.5 · session `b0dcb70f-a02a-4081-8589-0aae3ab30551` · 2026-09-23. From Zach's direction the same day: Person's location must be decoupled from whether a Zone is active, and Zones become OntoMath bounds in a continuum ("a Dimensional Zone").*
 
-**Status:** Rung 1 has historical passing evidence (`tests/zones/dimensional_zone_test.cpp`, mutation-checked). Runtime migration beyond it remains planned; no tests were rerun for the Nov. 25 implementation plan.
+**Status:** Rung 1 was rerun on December 1; the [continuation checkpoint](../../../../../audits/AUTHORED_ZONE_ORDERING_PHASE0_AND_GRAPH_SUBSTRATE_2026-12-01.md) adds a durable Court permission characterization, consumer inventory, and generic transitive-graph query with independent/codec witnesses. The new containment, activity and permission-context runtime remains unimplemented.
 
 - Plan, model, rungs, refusals, derived-state declaration: [plan](../../../../../plans/ZONES_AS_MATHEMATICAL_BOUNDS_PLAN_2026-09-23.md)
 - Code: `Zone` (`within`, `dimension.*`, `placement.*`, `extent`, `extent.lo/hi`), `ZonesOfEarth/ZoneBounds.cpp` (locator, `@world.zoneId` / `zonePath` / `dimensionalZoneId`), `ZoneSerialization.cpp` (optional `dimensions` / `placement` / `extent` keys).

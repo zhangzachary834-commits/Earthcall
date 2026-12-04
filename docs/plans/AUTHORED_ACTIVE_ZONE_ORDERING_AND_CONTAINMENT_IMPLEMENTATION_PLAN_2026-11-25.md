@@ -2,7 +2,7 @@
 
 **Main-checkout documentation import, 2026-11-30:** This document was brought over from `/Users/zacharyzhang/.codex/worktrees/active-zone-ordering/Earthcall`. Its implementation files and dated execution evidence remain associated with that checkout; this documentation transfer does not import code, scripts, tests, or saves, or certify the current main checkout. Run any historical reproduction commands from the stated source checkout.
 
-**Status:** Proposed implementation; no runtime migration is claimed by this document.
+**Status:** [Court characterization and generic graph substrate implemented](../audits/AUTHORED_ZONE_ORDERING_PHASE0_AND_GRAPH_SUBSTRATE_2026-12-01.md); the containment, authored policy and permission-context runtime migration remains proposed.
 **Commissioned by:** Zachary Zhang, following his correction that priority structures must be authorable over active Zones, and that Person containment follows constituted Properties and bounds rather than Zone switching.
 **Recorded by:** Codex · GPT-6 · session `01a1fc29-5539-7f12-bc32-783dde165cfc` · 2026-11-25T23:02:27-08:00.
 **Source baseline:** default-based checkout at `b41232934`, with the Nov. 25 architectural correction already in the working tree. Source inspection and document checks only in this pass.
@@ -44,6 +44,20 @@ Paths below are relative to the repository root; symbols, not old line numbers, 
 This is a starting map, not an exhaustive caller inventory. Phase 0 must search all source, tests, authored Law fixtures, and codecs for `switchTo`, `active()`, `currentIndex`, `primaryZone`, and the three legacy world readings.
 
 ## 3. Representation and evaluation
+
+### Author correction: the authored shape of jurisdiction precedes conflict — 2026-12-03
+
+Zach moves the question upstream: first establish **the shape of jurisdiction the Person intends to author**. A declaration may govern a path, a set of paths, an access route, a presentation/configuration, or the state defined through them. Identifying one effective target does not erase these authored distinctions. The supported representation must preserve their expressibility rather than decide in C++ that every permission is route-independent.
+
+Zach's first example is an intentional distinction: “you cannot view ___ through ___, but viewing it through other ways is fine.” Court-denied and Copper-allowed can fulfill that authored constitution. Different access decisions for the same underlying referent do not by themselves establish either a conflict or a bypass. The existing Court witness establishes presentation-sensitive inference; it does not establish which scope its author intended. Whether the implementation faithfully expresses an authored route condition is a further verification question.
+
+His second example concerns incompatible definitions: one path/configuration defines a state, and another defines a mutually exclusive state of that same governed thing under overlapping applicability. His third concerns exclusivity: one path/set exclusively defines a state, while a different path/set makes an incompatible exclusive claim. Those are conflicts where the claims actually overlap and cannot hold together. Distinct states, disjoint conditions or different occurrences must not be conflated. These last scope checks elaborate Zach's examples; no new hardcoded jurisdiction category or conflict-resolution policy is admitted here.
+
+The implementation sequence is therefore: preserve each authored declaration and its scope/conditions, establish its governed state or act and the relevant path/referent equivalences, determine whether applicable claims are jointly satisfiable, and only then invoke the existing authority/covenant/conflict machinery where a contradiction exists. Missing scope information is unresolved applicability, not proof of conflict. Compatible contributions remain compatible even if no ordering distinguishes them. Unsupported cases remain explicitly unresolved rather than being declared compatible by an incomplete analysis; this correction installs no general-purpose satisfiability solver.
+
+Verification must include both an explicitly route-sensitive read (different permitted outcomes are intended) and an explicitly referent-wide restriction (a different route cannot evade its declared scope). State/effect and exclusivity witnesses must identify the same governed thing and overlapping context before claiming contradiction. This supersedes blanket “all aliases/focus changes must have the same permission result” readings of the earlier plan and the December 1 checkpoint's proposed compatibility question. It preserves the independence of bounds-derived Person containment from presentation selection.
+
+*Human origin: Zach's correction in this chat. Recorded by Codex / GPT-6 / session `01a2343a-a903-7b91-9fee-700d248442dd` / 2026-12-03T14:56:22-08:00. Authoring/verification contract correction; no production policy or inhabited save changed.*
 
 ### Authorial tenet: coordinates, residence, and containment — 2026-11-30
 
@@ -87,7 +101,7 @@ Compute edge differences between resolved membership snapshots. Enter/exit means
 
 At an operation boundary, restrict the applicable structure to active, eligible Zone endpoints, then derive its partial order. Preserve incomparable candidates. A topological traversal may compute the order; an incidental traversal order must never select a winner among incomparable candidates. Cycles, dangling references, conflicting applicable structures, and insufficient scope produce a diagnostic, not an ID-based winner. Validate incrementally where possible; bounded traversal and generation-keyed reuse are substrate mechanisms, while priorities and scope remain authored.
 
-Do not impose one universal total order on rendering, creation, execution, and Property access. Nor does ordering alone grant an operation: TransferPolicy tiers, Law authority, Person consent, and jurisdiction still apply. A request to read through another alias or qualified path cannot manufacture a different authorization context for the same act.
+Do not impose one universal total order on rendering, creation, execution, and Property access. Nor does ordering alone grant an operation: TransferPolicy tiers, Law authority, Person consent, and jurisdiction still apply. Whether two aliases or qualified routes denote equivalent acts for authorization follows the authored scope. A referent-wide restriction survives alternate routes; an explicitly route-sensitive permission may distinguish them. Determine compatible versus contradictory claims before asking an order to resolve a conflict.
 
 The [Second Person framework §3](../architecture/ourverse/SECOND_PERSON_FRAMEWORK.md#3-axis-three-horizontal-law-conflict) already specifies jurisdiction, authored covenant, then loud mutual refusal for unresolved equal-authority conflicting writes. Preserve that contract; this plan does not invent a global deny-wins policy for every access operation. Incomparable operations may proceed together when their effects are proved independent. A consumer requiring a unique winner or destination must surface unresolved ambiguity before mutation.
 
@@ -103,14 +117,15 @@ Each phase has a reviewable result and an exit gate. Use the [Law migration ladd
 
 ### Phase 0 — Preserve the counterexample and classify consumers
 
-- Add the audited Court denial/presentation-reorder counterexample as a durable regression witness. A temporary characterization of current behavior must be explicitly marked as debt; convert it to the desired invariant when Phase 4 lands.
+- Preserve the audited Court denial/presentation-reorder observation as a durable characterization; establish intended scope before classifying it as a bypass, then add separate route-sensitive and referent-wide contract witnesses for Phase 4.
 - Inventory every legacy selection consumer and classify it using §1. Include remote endpoints, save selection, tests, Law text, renderer, picking, audio, physics, and creation.
 - Record baseline focused test results from this checkout. Use isolated data roots and preserve the Court's existing shared-cell/provenance checks.
-- **Exit:** reproducible permission hazard; caller inventory with migration owner/phase; existing failures distinguished from new regressions. No claim that the new contract is implemented.
+- **Exit:** reproducible presentation-sensitive context inference, with authored scope still to establish; caller inventory with migration owner/phase; existing failures distinguished from new regressions. No claim that the new contract is implemented.
 
 ### Phase 1 — Freeze the authoring contract and expose inputs
 
 - Specify concrete Property paths, existing bearer/Formations/Relation vocabulary, lifetime behavior, serialization shape, and authority checks for coordinate bindings, activity requests, and ordering structures.
+- Specify how authored declarations preserve path/configuration scope, state-definition and exclusivity commitments; establish their applicability and compatibility before routing any conflict to resolution, following Zach's December 3 correction.
 - Register the relevant existing hidden/derived state and establish decision-observation events before displacing policy. Keep `ActiveZones` itself non-Singular.
 - Resolve the evaluation/permission dependency in §3.4 and expose unresolved outcomes. Author an isolated Court fixture with explicit coordinate bindings and a scoped ordering example; do not mutate inhabited saves.
 - **Exit:** readable authored fixture plus schema/codec and admission tests; no new domain class/enum or second permission system. Any remaining human semantic choice is named specifically rather than guessed.
@@ -133,10 +148,10 @@ Each phase has a reviewable result and an exit gate. Use the [Law migration ladd
 ### Phase 4 — Close the permission-context hole
 
 - Replace first-match `resolveZoneForBeing` in the production access route. Retain all applicable candidates until the authored scope/order resolves the operation; remove view-bag membership as implied authority.
-- Define and test compatibility for existing scoped policy records and contexts. Prove that reordered views, qualified aliases, and forged explicit context cannot bypass an applicable rule.
+- Define and test compatibility for existing scoped policy records and contexts using Zach's December 3 scope correction. Preserve intentionally route-sensitive outcomes; prove that reordered views, qualified aliases, and forged explicit context cannot evade a restriction whose authored scope still applies.
 - Include source and destination checks for Copy, FollowPath's Read, and Read/Write/Share/BorrowWeak/TransferUnique/Derive. Keep Kernel/body guards intact. AddProperty/RemoveProperty mediation and actor/accounting gaps remain explicitly tracked; this phase alone does not establish universal memory AAA.
 - Register a readable decision diagnostic containing operation, participating Zones, governing Laws/order evidence, and refusal reason, subject to existing read authority. Distinguish it from a durable security audit log.
-- **Exit:** the actual Court parent-scoped denial cannot disappear under presentation or enumeration changes; authored policy changes can change the result; unresolved context cannot become an unmatched-open allow.
+- **Exit:** the Court fixtures distinguish intentional route restriction from referent-wide restriction and incompatible/exclusive state claims; irrelevant enumeration changes cannot alter authored meaning, and unresolved applicability cannot become an unmatched-open allow or a proved conflict.
 
 ### Phase 5 — Migrate execution, presentation, creation, and storage callers
 
@@ -177,10 +192,11 @@ Publish only complete snapshots. Dependency-triggered recomputation must have a 
 |---|---|
 | Person in Court overlap, then copper-only, then neither child | Correct plural membership and exactly the resolved transition edges |
 | Non-spatial bound on a registered scalar Property | Membership follows that Property with no 3D movement |
-| Focus, mount order, load order, and active enumeration permutations | Unchanged containment and applicable access decision for unchanged authored context |
+| Focus, mount order, load order, and active enumeration permutations | Containment stays unchanged; permission changes only where the altered route/configuration is an authored input |
 | Authored scoped precedence reversed, disabled, restored | Relevant operation follows authored change; membership stays unchanged |
 | Incomparable contenders and cyclic ordering | No accidental winner; independent effects proceed only when proven independent; ambiguous writes refuse transparently |
-| Same cell through parent/child qualified paths and shared/weak aliases | Alias choice does not evade applicable authority; weak writes remain refused |
+| Same cell through parent/child qualified paths and shared/weak aliases | Explicit route-sensitive and referent-wide scopes each retain their intended meaning; weak writes remain refused |
+| Different route permissions, incompatible state definitions, and competing exclusive definitions | Route difference alone is not conflict; overlapping incompatible claims on the same governed state/act are identified before resolution |
 | Property/bounds/axis/frame edit, authority revocation, Zone unload in one tick | No stale membership or permission; no dangling endpoint or duplicate edge |
 | Denied/missing coordinate read, malformed bound, unrelated root, incomplete discovery | Explicit unresolved status; no residence-chain fallback |
 | Shared Law/object across two active Zones | One intended execution/update/interaction per canonical operand; dependency holds remain correct |

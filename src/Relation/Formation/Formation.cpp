@@ -366,6 +366,109 @@ bool Formation::reachesDirected(const std::string& from, const std::string& to,
     return false;
 }
 
+bool Formation::directedMaximalMembers(const std::string& relationType,
+                                      const std::vector<Singular*>& eligible,
+                                      std::vector<Singular*>& maximal,
+                                      std::string& unresolved) const {
+    // Zach asks for authored ordering; World Forger's Nov. 30 addendum gives
+    // the reverse-topological recurrence. This is only its graph arithmetic.
+    // Never turn the incidental traversal/output order into a tie breaker.
+    // Permit callers to replace their eligibility vector with the result.
+    std::vector<Singular*> aliasedInput;
+    const auto* input = &eligible;
+    if (&eligible == &maximal) {
+        aliasedInput = eligible;
+        input = &aliasedInput;
+    }
+    maximal.clear();
+    unresolved.clear();
+    const auto refuse = [&](const char* cause) {
+        maximal.clear();
+        unresolved = cause;
+        return false;
+    };
+    if (relationType.empty()) return refuse("missing-relation-kind");
+    for (const auto& pending : pendingRelations) {
+        if (!pending || pending->type == relationType)
+            return refuse("pending-relation-endpoints");
+    }
+
+    std::vector<Singular*> vertices;
+    std::unordered_map<const Singular*, size_t> slots;
+    std::unordered_map<std::string, const Singular*> identifiers;
+    for (Singular* member : members) {
+        if (!member) return refuse("missing-member");
+        if (slots.count(member)) continue;
+        const auto id = member->getIdentifier();
+        if (id.empty()) return refuse("missing-member-identifier");
+        const auto [identity, inserted] = identifiers.emplace(id, member);
+        if (!inserted && identity->second != member)
+            return refuse("ambiguous-member-identifier");
+        slots.emplace(member, vertices.size());
+        vertices.push_back(member);
+    }
+
+    std::vector<unsigned char> selected(vertices.size(), 0);
+    for (Singular* member : *input) {
+        const auto found = slots.find(member);
+        if (found == slots.end()) return refuse("eligible-not-member");
+        selected[found->second] = 1;
+    }
+    // Compact adjacency: one offset range per vertex and one contiguous
+    // target array, rather than an allocation for every nonempty vertex.
+    std::vector<size_t> offsets(vertices.size() + 1, 0);
+    std::vector<size_t> indegree(vertices.size(), 0);
+    for (const auto& edge : relationMgr.getAll()) {
+        if (!edge) return refuse("missing-relation");
+        if (edge->type != relationType) continue;
+        if (!edge->directed) return refuse("undirected-order-edge");
+        if (!edge->hasEndpoints()) return refuse("unresolved-relation-endpoints");
+        const auto from = slots.find(edge->a());
+        const auto to = slots.find(edge->b());
+        if (from == slots.end() || to == slots.end())
+            return refuse("relation-endpoint-not-member");
+        ++offsets[from->second + 1];
+        ++indegree[to->second];
+    }
+    for (size_t i = 1; i < offsets.size(); ++i) offsets[i] += offsets[i - 1];
+    std::vector<size_t> outgoing(offsets.back());
+    auto nextOffset = offsets;
+    for (const auto& edge : relationMgr.getAll()) {
+        if (edge->type != relationType) continue;
+        outgoing[nextOffset[slots.at(edge->a())]++] = slots.at(edge->b());
+    }
+
+    // Kahn traversal is bounded by the supplied graph, without recursion or
+    // a new policy budget. Validate the WHOLE graph before eligibility masks
+    // can exclude an inactive intermediary or conceal a cycle.
+    std::vector<size_t> topology;
+    topology.reserve(vertices.size());
+    for (size_t i = 0; i < vertices.size(); ++i)
+        if (indegree[i] == 0) topology.push_back(i);
+    for (size_t cursor = 0; cursor < topology.size(); ++cursor) {
+        const auto vertex = topology[cursor];
+        for (size_t e = offsets[vertex]; e < offsets[vertex + 1]; ++e) {
+            const auto next = outgoing[e];
+            if (--indegree[next] == 0) topology.push_back(next);
+        }
+    }
+    if (topology.size() != vertices.size()) return refuse("directed-cycle");
+
+    std::vector<unsigned char> higher(vertices.size(), 0);
+    for (auto it = topology.rbegin(); it != topology.rend(); ++it) {
+        for (size_t e = offsets[*it]; e < offsets[*it + 1]; ++e) {
+            const auto next = outgoing[e];
+            if (selected[next] || higher[next]) {
+                higher[*it] = 1;
+                break;
+            }
+        }
+    }
+    for (size_t i = 0; i < vertices.size(); ++i)
+        if (selected[i] && !higher[i]) maximal.push_back(vertices[i]);
+    return true;
+}
+
 bool Formation::mayAdmitRelation(const std::shared_ptr<Relation>& r) const {
     if (!r || !r->hasEndpoints()) return false;
     if (r->a() == r->b()) return false;

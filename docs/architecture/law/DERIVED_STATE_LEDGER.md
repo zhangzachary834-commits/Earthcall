@@ -49,6 +49,14 @@ red the moment the map stops noticing the world's shape move.
 
 ## 1. The ledger
 
+### Request-local directed graph maxima (2026-12-01)
+
+| Structure | Derived from | Invalidated / renewed by | Guarded by |
+|---|---|---|---|
+| `Formation::directedMaximalMembers` output | Direct retained members/identities, selected Relation kind and directed edges/endpoints, relevant pending edges, explicit eligibility | Recomputed on every call; no retained topology, permission, activity or scoped-precedence cache | `formation_partial_order_test`: independent closure oracle, real storage codec, cycle edit/removal, identity ambiguity, eligibility permutations and endpoint lifetime |
+
+This is graph arithmetic, not the planned effective scoped Zone order. Definition admission, currentness, disclosure and authority remain caller obligations. [Checkpoint and continuation](../../audits/AUTHORED_ZONE_ORDERING_PHASE0_AND_GRAPH_SUBSTRATE_2026-12-01.md). Codex / GPT-6 / session `01a2343a-a903-7b91-9fee-700d248442dd` / 2026-12-01 17:03 PST.
+
 ### Property ValueCell observer back-edges, durable alias topology & compiled paths (2026-11-04 / 2026-11-05)
 
 Zach's Property memory micromastery and alias-deafness resolution (Rungs 0–5): multiple Property paths (`Shared`, `Unique`, `Weak`) may bind to an underlying `ValueCell`. Changes through any bound path fan out notifications across all live observers to close the Rete alias-deafness gap. Shared alias topologies persist durably across save/load via `SingularPersistence`, while reactive derived edges and compiled paths remain disposable runtime caches.

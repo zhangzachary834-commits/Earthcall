@@ -144,6 +144,60 @@ void admitAuthor(TestSupport::BootedEngineHarness& app) {
     Universe::instance().setClock(0.0, 1.0 / 60.0);
 }
 
+// Phase 0 characterization, not an authorial verdict. Zach's Dec. 3 correction
+// requires establishing the authored shape of jurisdiction before calling
+// differing route outcomes a conflict or bypass. Phase 4 needs separate
+// intentionally route-sensitive and referent-wide restriction witnesses.
+// Keep the observed inference here; do not unconditionally change child Ok
+// expectations to AccessDenied without specifying the fixture's authored scope.
+// See AUTHORED_ACTIVE_ZONE_ORDERING_AND_CONTAINMENT_IMPLEMENTATION_PLAN_2026-11-25.md.
+void checkSelectionScopedReadCharacterization(TestSupport::BootedEngineHarness& app) {
+    auto& manager = app.zones;
+    auto& root = *manager.zones()[index(manager, courtId)];
+    auto& common = object(root, commonLens);
+    auto& policy = TransferPolicy::instance();
+    const auto cell = common.getPropertyCell(levelPath);
+    const auto position = common.getPosition();
+    // Prepare both inherited views before testing every qualified spelling.
+    assert(manager.switchTo(index(manager, copperId)));
+    assert(manager.switchTo(index(manager, indigoId)));
+    assert(manager.switchTo(index(manager, courtId)));
+
+    PolicyRule deny;
+    deny.pathPattern = levelPath;
+    deny.targetBearer = &common;
+    deny.targetZoneId = courtId;
+    deny.op = AccessOp::Read;
+    deny.allow = false;
+    policy.addPolicyRule(deny);
+
+    for (const auto& [focus, expected] : {
+             std::pair{courtId, PropertyPath::PathResult::AccessDenied},
+             {copperId, PropertyPath::PathResult::Ok},
+             {indigoId, PropertyPath::PathResult::Ok},
+             {courtId, PropertyPath::PathResult::AccessDenied}}) {
+        assert(manager.switchTo(index(manager, focus)));
+        assert(manager.residenceOf(common) == &root);
+        assert(common.getPropertyCell(levelPath) == cell);
+        assert(common.getPosition() == position);
+        assert(located(manager, common, *manager.zones()[index(manager, copperId)]));
+        assert(located(manager, common, *manager.zones()[index(manager, indigoId)]));
+
+        // These roots resolve to the same bearer. This alone does not require
+        // identical permissions under a future explicitly route-sensitive Law.
+        for (const auto& spelling : {std::string(levelPath),
+                 std::string("@") + courtId + "." + commonLens + "." + levelPath,
+                 std::string("@") + copperId + "." + commonLens + "." + levelPath,
+                 std::string("@") + indigoId + "." + commonLens + "." + levelPath}) {
+            PropertyValue value;
+            assert(PropertyPath::parse(spelling).getValue(common, value) == expected);
+        }
+    }
+    policy.removeRulesForBearer(&common);
+    (void)read(common, levelPath);
+    std::cout << "CHARACTERIZATION: Court-scoped read changes under child focus; intended scope remains to be authored.\n";
+}
+
 } // namespace
 
 int main() {
@@ -173,6 +227,7 @@ int main() {
         checkLenses(west, east, common, 1.0);
         click(app, east);
         checkLenses(west, east, common, 0.0);
+        checkSelectionScopedReadCharacterization(app);
         assert(manager.mountZone(copperId) && manager.mountZone(indigoId));
         assert(manager.activeZones().size() == 3);
         assert(manager.residenceOf(common) == &root);
