@@ -14,3 +14,15 @@ December 1 [groundwork checkpoint](../../../audits/AUTHORED_ZONE_ORDERING_PHASE0
 - [ ] Save the authored settings, restart, and verify the same intended ordering and correctly recomputed containment, with both side lenses still controlling the one shared lamp.
 
 *Codex · GPT-6 · session `01a1fc29-5539-7f12-bc32-783dde165cfc` · 2026-11-25T23:02:27-08:00; future acceptance criteria commissioned by Zach's architecture and planning request.*
+
+
+## Early digital home across cooperating Zones
+
+**Proposed acceptance walk, 2026-12-05; not a claim that the integration is installed or ready.** Zach asked what remains for an early working digital home spanning the existing chess worlds, art editors, shape tools and technical Zones while authority development continues. This narrows the existing [inhabitation programme](../Specific%20Tasks/Zones%20and%20Ourverse/Make_the_Earth_Inhabitable/Make_the_Earth_Inhabitable.md) to a connected first set; preserve all original artifacts and behaviors. Implementation/native checks precede this Person walk.
+
+- [ ] From the chosen existing Home, find and open the participating chess, art and shape activities; change presentation and return without unintended loss of work, stuck input or a previous application's display taking over. Background activity follows the authored participation choices.
+- [ ] Make one explicit cross-Zone relationship useful: inspect the same chess study record from both presentations, and edit an artwork or shared palette used by another participating activity. Confirm which operation shares, copies or derives, and that unrelated games/artworks remain unchanged. A shared study snapshot does not imply two controllers of one complete chess game.
+- [ ] Create and place a shape/artifact through the delivered controls, revisit it from its other authored view, then save, quit the entire process, reopen and continue editing the same work. Confirm shared references and relevant Laws still function, including artwork stored on the Person.
+- [ ] Use this connected set for an ordinary creative session and judge navigation, pointer/keyboard focus, responsiveness and recovery messages. Keep unfamiliar technical demos discoverable without automatically activating their Laws; report any original visual or functional regression.
+
+*Codex / GPT-6-Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-05T03:13:30-08:00. Read-only source/document/data-home inventory for the assessment; no runtime trial, production change, installation or live-save edit.*
