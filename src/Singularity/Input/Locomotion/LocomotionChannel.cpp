@@ -8,7 +8,6 @@
 #include "Singularity/Core/EventBus.hpp"
 #include "Singularity/Screen/Camera.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ECA.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
 
 #include <GLFW/glfw3.h>
@@ -22,6 +21,14 @@ namespace Singularity {
 namespace Input {
 
 LocomotionChannel::LocomotionChannel() = default;
+
+LocomotionChannel::~LocomotionChannel() {
+    if (_routingSubscription) {
+        ::Core::EventBus::instance().unsubscribe(_routingSubscription);
+        _routingSubscription = {};
+    }
+    _routingInstalled = false;
+}
 
 void LocomotionChannel::syncRegister(LawManager& laws) {
     if (find(laws)) return;
@@ -46,6 +53,10 @@ void LocomotionChannel::buildProperties() {
     registerProperty(std::make_unique<PropertyRef<LocomotionChannel, bool>>(
         "flying", this, &LocomotionChannel::flying));
     registerProperty(std::make_unique<PropertyRef<LocomotionChannel, bool>>(
+        "gravityEnabled", this, &LocomotionChannel::gravityEnabled));
+    registerProperty(std::make_unique<PropertyRef<LocomotionChannel, bool>>(
+        "collisionEnabled", this, &LocomotionChannel::collisionEnabled));
+    registerProperty(std::make_unique<PropertyRef<LocomotionChannel, bool>>(
         "canMove", this, &LocomotionChannel::canMove));
     registerProperty(std::make_unique<PropertyRef<LocomotionChannel, float>>(
         "speed", this, &LocomotionChannel::speed));
@@ -53,15 +64,15 @@ void LocomotionChannel::buildProperties() {
 
 void LocomotionChannel::tickAutomations(Person& person, float dt) {
     for (auto* part : person.getBody().parts) {
-        if (!part || !part->hasAutomations()) continue;
-        part->setAutomationRest(part->localTransform());
-        part->advanceAutomations(dt);
+        if (!part || !part->getPrimaryObject()->hasAutomations()) continue;
+        part->getPrimaryObject()->setAutomationRest(part->localTransform());
+        part->getPrimaryObject()->advanceAutomations(dt);
     }
 }
 
 void LocomotionChannel::stopClips(Person& person) {
     for (auto* part : person.getBody().parts) {
-        if (part) part->clearAutomations();
+        if (part) part->getPrimaryObject()->clearAutomations();
     }
     _idleActive = false;
     _walkActive = false;
@@ -99,8 +110,8 @@ void LocomotionChannel::playIdle(Person& person) {
                 continue;
         }
 
-        part->addAutomation(clip);
-        part->setAutomationRest(part->localTransform());
+        part->getPrimaryObject()->addAutomation(clip);
+        part->getPrimaryObject()->setAutomationRest(part->localTransform());
     }
 }
 
@@ -143,14 +154,14 @@ void LocomotionChannel::playWalk(Person& person, float travelSpeed) {
                     continue;
             }
 
-            part->addAutomation(clip);
-            part->setAutomationRest(part->localTransform());
+            part->getPrimaryObject()->addAutomation(clip);
+            part->getPrimaryObject()->setAutomationRest(part->localTransform());
         }
     }
 
     for (auto* part : person.getBody().parts) {
         if (!part) continue;
-        for (auto& clip : part->automationState().clips) {
+        for (auto& clip : part->getPrimaryObject()->automationState().clips) {
             if (clip.name == "walk") clip.speed = tempo;
         }
     }
@@ -168,9 +179,10 @@ void LocomotionChannel::setLocomotion(Person& person, bool isMoving, float trave
 void LocomotionChannel::installRouting() {
     if (_routingInstalled) return;
     _routingInstalled = true;
-    Core::EventBus::instance().subscribe<LocomotionChanged>([this](const LocomotionChanged& e) {
-        if (e.person) setLocomotion(*e.person, e.moving, e.speed);
-    });
+    _routingSubscription =
+        ::Core::EventBus::instance().subscribe<LocomotionChanged>([this](const LocomotionChanged& e) {
+            if (e.person) setLocomotion(*e.person, e.moving, e.speed);
+        });
 }
 
 // Order each frame:
@@ -182,7 +194,7 @@ void LocomotionChannel::installRouting() {
 //
 // Vertical contact is owned solely here; collisions never push the player up.
 void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow* window,
-                             ZoneManager& mgr, float dt, bool flyingNow, bool canMoveNow) {
+                             ZoneManager& mgr, float dt, bool canMoveNow) {
     // First movers are the bootstrap, not a lock. A Person (or a metalaw)
     // writes enabled := false to set this one down; authored locomotion
     // can then own the vessel. Refuse out loud by doing nothing — do not
@@ -198,7 +210,6 @@ void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow*
         return;
     }
     _wasActuating = true;
-    flying  = flyingNow;
     canMove = canMoveNow;
 
     const auto& objects = mgr.active().getOwnedObjects();
@@ -218,11 +229,11 @@ void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow*
     const bool groundedLast = _wasGrounded;
 
     float actualSpeed = camera.speed;
+    // A hitch (a shader compile, a save) must not become one long stride
+    // through a wall: steps are per second down to 4 FPS, then capped.
+    const float stepDt = std::min(dt, 0.25f);
     if (glfwGetKey(window, GLFW_KEY_V) == GLFW_PRESS) actualSpeed *= 2.5f;
     if (glfwGetKey(window, GLFW_KEY_LEFT_ALT) == GLFW_PRESS) actualSpeed *= 0.3f;
-
-    const bool collisionEnabled = Physics::isCollisionEnabled();
-    const bool gravityEnabled = Physics::isGravityEnabled();
 
     if (canMove) {
         glm::vec3 forwardXZ = glm::normalize(glm::vec3(camera.front.x, 0.0f, camera.front.z));
@@ -234,7 +245,9 @@ void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow*
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) move -= forwardXZ;
         if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) move += rightXZ;
         if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) move -= rightXZ;
-        if (glm::length(move) > 1e-4f) camera.pos += glm::normalize(move) * actualSpeed;
+        // Speed is units per second (Zach, 2026-10-19: the per-frame step was a
+        // legacy quirk that made walking faster at higher frame rates).
+        if (glm::length(move) > 1e-4f) camera.pos += glm::normalize(move) * actualSpeed * stepDt;
     }
 
     if (collisionEnabled) {
@@ -248,7 +261,14 @@ void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow*
             for (float h : { 0.0f, eyeH }) {
                 glm::vec3 sample = camera.pos + off - glm::vec3(0.0f, h, 0.0f);
                 glm::vec3 before = sample;
-                Physics::enforceCollisions(sample, objects);
+                for (const auto& obj : objects) {
+                    if (!obj) continue;
+                    obj->updateCollisionZone(obj->getTransform());
+                    glm::vec3 correction(0.0f);
+                    if (obj->computePointPenetration(sample, correction)) {
+                        sample += correction;
+                    }
+                }
                 glm::vec3 d = sample - before;
                 d.y = 0.0f;
                 camera.pos += d;
@@ -280,7 +300,7 @@ void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow*
         float vy = 0.0f;
         if (jumpKeyDown) vy += actualSpeed;
         if (canMove && glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) vy -= actualSpeed;
-        camera.pos.y += vy;
+        camera.pos.y += vy * stepDt;
         person.velocity().y = 0.0f;
         grounded = false;
     } else {
@@ -289,7 +309,7 @@ void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow*
         if (jumpKeyDown && !_jumpKeyDownLast && grounded) {
             person.velocity().y = JUMP_SPEED;
             grounded = false;
-            Core::EventBus::instance().publish(ECA::Event{"jump-started", &person, nullptr, std::time(nullptr)});
+            ::Core::EventBus::instance().publish(ECA::Event{"jump-started", &person, nullptr, std::time(nullptr)});
         }
         if (gravityEnabled) {
             person.velocity().y -= GRAVITY * dt;
@@ -310,7 +330,7 @@ void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow*
         grounded = false;
     }
     if (grounded && !groundedLast) {
-        Core::EventBus::instance().publish(ECA::Event{"landed", &person, nullptr, std::time(nullptr)});
+        ::Core::EventBus::instance().publish(ECA::Event{"landed", &person, nullptr, std::time(nullptr)});
     }
     _wasGrounded = grounded;
 
@@ -319,11 +339,11 @@ void LocomotionChannel::step(Person& person, ::Core::Camera& camera, GLFWwindow*
     const float distance = glm::length(horizDelta);
     moving = distance > 1e-5f;
     speed  = (moving && dt > 1e-5f) ? distance / dt : 0.0f;
-    Core::EventBus::instance().publish(LocomotionChanged{&person, moving, speed});
+    ::Core::EventBus::instance().publish(LocomotionChanged{&person, moving, speed});
     if (moving && !_wasMoving) {
-        Core::EventBus::instance().publish(ECA::Event{"locomotion-started", &person, nullptr, std::time(nullptr)});
+        ::Core::EventBus::instance().publish(ECA::Event{"locomotion-started", &person, nullptr, std::time(nullptr)});
     } else if (!moving && _wasMoving) {
-        Core::EventBus::instance().publish(ECA::Event{"locomotion-stopped", &person, nullptr, std::time(nullptr)});
+        ::Core::EventBus::instance().publish(ECA::Event{"locomotion-stopped", &person, nullptr, std::time(nullptr)});
     }
     _wasMoving = moving;
 

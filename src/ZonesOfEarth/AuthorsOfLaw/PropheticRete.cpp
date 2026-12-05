@@ -384,7 +384,16 @@ void analyzeAction(const ActionNode& node, LawFacts& out) {
         // event mints a fact of a type this walk never sees. None of that is
         // enumerable from a path walk, and pretending otherwise is how a
         // filter derived from this index would start dropping real changes.
-        case ActionNode::Kind::Create:      structural("Create mints a being"); break;
+        case ActionNode::Kind::Create:
+            structural("Create mints a being");
+            if (!node.path.empty()) {
+                // A whole prototype codec reads state beyond one leaf. Until
+                // the codec can enumerate that footprint, unknown must stay
+                // conservative; it must never turn a creation Law deaf.
+                out.opaqueReads = true;
+                out.notes.push_back("opaque read: Create derives a whole Singular prototype");
+            }
+            break;
         case ActionNode::Kind::Spawn:       structural("Spawn instantiates a concept"); break;
         case ActionNode::Kind::Synthesize:  structural("Synthesize composes creation"); break;
         case ActionNode::Kind::Destroy:     structural("Destroy unmakes a being"); break;
@@ -675,6 +684,41 @@ Interval zoneWindow(const ConditionNode& node) {
 
 DemandMap walkCondition(const ConditionNode& node, LawFacts& out, bool insideQuantifier);
 
+// Registered Object spatial paths read by geom::evaluateOverlapWitness().
+// Roots ("shape", "field", "patch", ...) let Index::anyConditionReads() hear
+// any sub-leaf write (e.g. shape.r, field.blend, patch.ctrl.0), while explicit
+// leaf paths feed the relevance graph without poisoning unrelated properties.
+const std::vector<const char*>& overlapSpatialPaths() {
+    static const std::vector<const char*> paths = {
+        "position", "rotation", "transform", "center",
+        "x2D", "y2D",
+        "shape.kind", "shape.r", "shape.ry", "shape.rz", "shape.halfH",
+        "shape.majorR", "shape.minorR", "shape.paraboloidA",
+        "shape.ovoidAsym", "shape.fillet", "shape.width2D", "shape.height2D",
+        "field.extent", "field.op", "field.prim", "field.dims",
+        "field.offset", "field.p0", "field.p1", "field.blend", "field.expr",
+        "patch.degreeU", "patch.degreeV", "patch.controlCount"
+    };
+    return paths;
+}
+
+const std::vector<const char*>& overlapSpatialRoots() {
+    static const std::vector<const char*> roots = {
+        "position", "rotation", "transform", "center",
+        "x2D", "y2D", "shape", "field", "patch"
+    };
+    return roots;
+}
+
+bool isDynamicOverlapParticipant(const std::string& otherId) {
+    return otherId.empty() || otherId == "@event.object" || otherId == "@event.subject";
+}
+
+std::string qualifiedOverlapParticipantPrefix(const std::string& otherId) {
+    if (otherId.empty()) return {};
+    return otherId[0] == '@' ? otherId : ("@" + otherId);
+}
+
 // Record every demand in a map as a read on the law, then hand it back.
 void fileDemands(const DemandMap& demands, LawFacts& out, bool insideQuantifier,
                  const std::string& branchId) {
@@ -777,14 +821,30 @@ DemandMap walkCondition(const ConditionNode& node, LawFacts& out, bool insideQua
             break;
         }
 
-        // Geometric contact and graph membership are answered by the engine
-        // against state this walk cannot name — a collision reads whatever
-        // the collision test reads. Marking the law's reads opaque is what
-        // keeps a filter derived from this index from starving it.
-        case ConditionNode::Kind::Overlaps:
-            out.opaqueReads = true;
-            note("opaque read: Overlaps consults the collision test");
+        // Overlaps consults the neutral geometric witness (`geom::evaluateOverlapWitness`).
+        // Record the known spatial dependencies on the subject (and static
+        // participant when resolvable) so unrelated properties are no longer
+        // poisoned globally; keep local fail-open when the second participant
+        // is dynamic/unresolved (e.g. `@event.object`).
+        case ConditionNode::Kind::Overlaps: {
+            for (const char* root : overlapSpatialRoots()) {
+                out.readRoots.insert(root);
+            }
+            for (const char* p : overlapSpatialPaths()) {
+                collectPathNames(PropertyPath::parse(p), out.readNames);
+                demands[p] = Range::top();
+            }
+            if (isDynamicOverlapParticipant(node.otherId)) {
+                out.opaqueReads = true;
+                note("opaque read: Overlaps dynamic or unresolved participant");
+            } else {
+                const std::string prefix = qualifiedOverlapParticipantPrefix(node.otherId);
+                for (const char* p : overlapSpatialPaths()) {
+                    demands[prefix + "." + p] = Range::top();
+                }
+            }
             break;
+        }
         // A TYPED Related is legible, and must be: marking it opaque made the
         // whole index incomplete, which turned LawManager::propheticHears off
         // for EVERY property write in the world. One category-scoped law
@@ -880,6 +940,18 @@ void collectBranchReads(const ConditionNode& node, LawFacts& out,
                 emit(path, Range::top());
             }
             break;
+        case ConditionNode::Kind::Overlaps: {
+            for (const char* p : overlapSpatialPaths()) {
+                emit(PropertyPath::parse(p), Range::top());
+            }
+            if (!isDynamicOverlapParticipant(node.otherId)) {
+                const std::string prefix = qualifiedOverlapParticipantPrefix(node.otherId);
+                for (const char* p : overlapSpatialPaths()) {
+                    emit(PropertyPath::parse(prefix + "." + p), Range::top());
+                }
+            }
+            break;
+        }
         case ConditionNode::Kind::ForAny:
         case ConditionNode::Kind::ForAll:
             for (const auto& child : node.children) {

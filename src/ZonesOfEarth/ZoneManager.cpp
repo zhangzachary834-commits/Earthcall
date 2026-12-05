@@ -1,5 +1,6 @@
 #include "ZoneManager.hpp"
 #include "Identity/FirstMoverRegister.hpp"
+#include "Identity/PersonPresence.hpp"
 #include "HomesOfEarth/Home.hpp"
 #include "Identity/IdentityLedger.hpp"
 #include "Relation/Relation.hpp"
@@ -10,7 +11,6 @@
 #include "Singularity/Storage/Serialization.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/LawAuditLogger.hpp"
 #include "Singularity/Core/Logger.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 #include "ConstructedBeing/Material/Material.hpp"
 #include "ConstructedBeing/Material/MaterialManager.hpp"
 #include "ConstructedBeing/Singular/Object/Creation/ObjectConcept.hpp"
@@ -21,6 +21,7 @@
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "Singularity/Screen/Camera.hpp"
 #include "Singularity/Input/Mouse/MouseHandler.hpp"
+#include "Singularity/Input/Locomotion/LocomotionChannel.hpp"
 #include "Singularity/FirstMoverOntology/FirstMoverWindowTools/Tool.hpp"
 #include "Person/Person.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
@@ -52,6 +53,440 @@ extern CategoryManager categories;
 void ZoneManager::addZone(std::shared_ptr<Zone> zone)
 {
     _zones.push_back(std::move(zone));
+    ActiveZones::instance().bumpStructuralRevision();
+    syncActiveZonesOperands();
+}
+
+bool ZoneManager::lawInUse(const std::string& lawId) const {
+    if (_activeZoneLawIds.count(lawId) != 0) return true;
+    for (const auto& [holder, ids] : _heldZoneLawIds) {
+        if (ids.count(lawId) != 0) return true;
+    }
+    return false;
+}
+
+bool ZoneManager::heldByAnyone(const std::string& lawId, const std::string& exceptHolder) const {
+    for (const auto& [holder, ids] : _heldZoneLawIds) {
+        if (holder != exceptHolder && ids.count(lawId) != 0) return true;
+    }
+    return false;
+}
+
+bool ZoneManager::holdZoneClosure(const std::string& holder, size_t index) {
+    if (holder.empty() || index >= _zones.size() || !_zones[index]) return false;
+    std::vector<PreparedZoneLaw> prepared;
+    std::unordered_set<std::string> requested;
+    nlohmann::json heldIdentity;
+    if (!prepareZoneLawClosure(index, prepared, requested, &heldIdentity)) return false;
+    std::vector<std::shared_ptr<Material>> sharedMaterials;
+    if (!prepareZoneMaterialClosure(index, heldIdentity, sharedMaterials)) return false;
+    for (const auto& material : sharedMaterials) materials.add(material);
+
+    if (_lawManager) {
+        for (auto& incoming : prepared) {
+            if (lawInUse(incoming.id) && _lawManager->find(incoming.id)) continue;   // shared
+            _lawManager->add(incoming.law);
+            for (const auto& trigger : incoming.triggers) {
+                _lawManager->bindTrigger(incoming.id, trigger);
+            }
+        }
+    }
+    const std::unordered_set<std::string> previous = _heldZoneLawIds[holder];
+    _heldZoneLawIds[holder] = std::move(requested);
+    _heldZoneOf[holder] = _zones[index]->getIdentifier();
+    if (_lawManager) {
+        for (const auto& id : previous) {
+            if (_heldZoneLawIds[holder].count(id) != 0) continue;
+            if (_activeZoneLawIds.count(id) != 0 || heldByAnyone(id, holder)) continue;
+            _lawManager->remove(id);
+        }
+    }
+    applyFormationRelations(*_zones[index], heldIdentity);
+    syncActiveZonesOperands();
+    return true;
+}
+
+void ZoneManager::releaseZoneClosure(const std::string& holder) {
+    auto it = _heldZoneLawIds.find(holder);
+    if (it == _heldZoneLawIds.end()) return;
+    const std::unordered_set<std::string> ids = std::move(it->second);
+    _heldZoneLawIds.erase(it);
+    _heldZoneOf.erase(holder);
+    if (_lawManager) {
+        for (const auto& id : ids) {
+            if (_activeZoneLawIds.count(id) != 0 || heldByAnyone(id)) continue;
+            _lawManager->remove(id);
+        }
+    }
+    syncActiveZonesOperands();
+}
+
+std::string ZoneManager::heldZone(const std::string& holder) const {
+    auto it = _heldZoneOf.find(holder);
+    return it == _heldZoneOf.end() ? std::string{} : it->second;
+}
+
+bool ZoneManager::mountZone(const std::string& zoneId) {
+    size_t idx = findZoneIndex(zoneId);
+    if (idx == static_cast<size_t>(-1)) {
+        return false;
+    }
+    return holdZoneClosure("mount:" + zoneId, idx);
+}
+
+void ZoneManager::unmountZone(const std::string& zoneId) {
+    releaseZoneClosure("mount:" + zoneId);
+}
+
+std::vector<Zone*> ZoneManager::activeZones() const {
+    std::vector<Zone*> result;
+    std::unordered_set<Zone*> seen;
+    if (!_zones.empty() && _currentIndex < _zones.size() && _zones[_currentIndex]) {
+        Zone* prim = _zones[_currentIndex].get();
+        result.push_back(prim);
+        seen.insert(prim);
+    }
+    for (const auto& kv : _heldZoneOf) {
+        Zone* z = findZone(kv.second);
+        if (z && seen.insert(z).second) {
+            result.push_back(z);
+        }
+    }
+    return result;
+}
+
+size_t ZoneManager::findZoneIndex(const std::string& nameOrId) const {
+    const auto lower = [](std::string v) {
+        for (auto& c : v) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return v;
+    };
+    size_t found = static_cast<size_t>(-1);
+    for (size_t i = 0; i < _zones.size(); ++i) {
+        if (_zones[i] && (_zones[i]->getIdentifier() == nameOrId || _zones[i]->name() == nameOrId)) {
+            if (found != static_cast<size_t>(-1)) return static_cast<size_t>(-1);   // ambiguous
+            found = i;
+        }
+    }
+    if (found != static_cast<size_t>(-1)) return found;
+    const std::string want = lower(nameOrId);
+    for (size_t i = 0; i < _zones.size(); ++i) {
+        if (_zones[i] && (lower(_zones[i]->getIdentifier()) == want || lower(_zones[i]->name()) == want)) {
+            if (found != static_cast<size_t>(-1)) return static_cast<size_t>(-1);
+            found = i;
+        }
+    }
+    return found;
+}
+
+// The authored Law closure a Zone names, resolved completely BEFORE any live
+// state changes: every root read, every author resolved (a First Mover only
+// while it stands), every trigger checked. Shared by the Person's presence
+// (switchTo) and every other presence that holds a Zone (holdZoneClosure, the
+// Terminal line's location -- Terminal_Zones.md, Zach 2026-09-30). One
+// preflight, so a held Zone can never be looser than a walked-into one.
+bool ZoneManager::prepareZoneLawClosure(size_t index,
+                                        std::vector<PreparedZoneLaw>& prepared,
+                                        std::unordered_set<std::string>& requestedLawIds,
+                                        nlohmann::json* identityOut) {
+    if (index >= _zones.size()) return false;
+
+    const auto& targetZone = _zones[index];
+    if (!targetZone) {
+        std::cerr << "[zones] REFUSED activation: target Zone is null. "
+                     "Current Zone remains active.\n";
+        return false;
+    }
+    nlohmann::json identity;
+    identity = targetZone->isHome()
+        ? SaveSystem::readHomeIdentity(targetZone->getIdentifier())
+        : SaveSystem::readZoneIdentity(targetZone->getIdentifier());
+    if (identityOut) *identityOut = identity;
+    const nlohmann::json lawRefs = identity.is_object()
+        ? identity.value("lawRefs", nlohmann::json::array())
+        : nlohmann::json::array();
+    if (!lawRefs.is_array()) {
+        std::cerr << "[zones] REFUSED activation of '"
+                  << targetZone->getIdentifier()
+                  << "': lawRefs is not an array. Current Zone remains active.\n";
+        return false;
+    }
+    if (!lawRefs.empty() && !_lawManager) {
+        std::cerr << "[zones] REFUSED activation: Zone names authored Laws but no "
+                     "LawManager is bound. Current Zone remains active.\n";
+        return false;
+    }
+
+    const auto resolveReference = [&](const std::string& id,
+                                      bool preferPerson) -> Singular* {
+        if (id.empty()) return nullptr;
+
+        const auto appendUnique = [](std::vector<Singular*>& candidates, Singular* being) {
+            if (being && std::find(candidates.begin(), candidates.end(), being) == candidates.end()) {
+                candidates.push_back(being);
+            }
+        };
+        const auto identifierMatches = [&](Singular* being) {
+            if (!being) return false;
+            if (auto* person = dynamic_cast<Person*>(being)) {
+                return Identity::personAnswersTo(*person, id);   // ledger bridge once keyed
+            }
+            return being->getIdentifier() == id;
+        };
+
+        // Authorship can name a Person or a declared model-author Object.
+        // Prefer an actual Person when one answers the identifier so a
+        // legacy Object with the same slug can never impersonate them.
+        if (preferPerson) {
+            std::vector<Singular*> people;
+            for (Singular* being : Universe::instance().beings()) {
+                if (dynamic_cast<Person*>(being) && identifierMatches(being)) {
+                    appendUnique(people, being);
+                }
+            }
+            if (people.size() == 1) return people.front();
+            if (people.size() > 1) return nullptr;
+
+            // A recognized First Mover by cryptographic id (a Law an MCP
+            // mover authored). Only a mover that stands NOW resolves.
+            if (Singular* mover = Identity::FirstMoverRegister::instance().authorFor(id)) {
+                return mover;
+            }
+        }
+
+        // The Law roots named by targetZone->lawRefs belong to the closure
+        // being preflighted. Resolve unqualified references in that closure
+        // first. Forked Zones intentionally preserve author-marker identity
+        // (for example SynthesisStudio and its Living fork both carry the
+        // same historical model-author marker); a sibling copy must not make
+        // the target Zone's own referent ambiguous.
+        std::vector<Singular*> local;
+        if (identifierMatches(targetZone.get())) appendUnique(local, targetZone.get());
+        for (const auto& object : targetZone->getOwnedObjects()) {
+            if (identifierMatches(object.get())) appendUnique(local, object.get());
+        }
+        if (local.size() == 1) return local.front();
+        if (local.size() > 1) return nullptr;
+
+        // Shared/global beings are the next lexical scope. When authorship
+        // already checked Persons above, do not let the same Person appear a
+        // second time in this fallback scope.
+        std::vector<Singular*> shared;
+        for (Singular* being : Universe::instance().beings()) {
+            if (preferPerson && dynamic_cast<Person*>(being)) continue;
+            if (identifierMatches(being)) appendUnique(shared, being);
+        }
+        if (shared.size() == 1) return shared.front();
+        if (shared.size() > 1) return nullptr;
+
+        // Compatibility fallback for older cross-Zone references. Keep the
+        // old reach, but only after the target closure and shared Universe
+        // fail to answer; genuinely ambiguous sibling identifiers still fail
+        // closed instead of picking one arbitrarily.
+        std::vector<Singular*> siblings;
+        for (const auto& zone : _zones) {
+            if (!zone || zone.get() == targetZone.get()) continue;
+            if (identifierMatches(zone.get())) appendUnique(siblings, zone.get());
+            for (const auto& object : zone->getOwnedObjects()) {
+                if (identifierMatches(object.get())) appendUnique(siblings, object.get());
+            }
+        }
+        return siblings.size() == 1 ? siblings.front() : nullptr;
+    };
+
+    try {
+        for (const auto& refJson : lawRefs) {
+            if (!refJson.is_string()) throw std::runtime_error("lawRef is not a string");
+            const std::string ref = refJson.get<std::string>();
+            // Retired by an authored act this session, not yet saved away.
+            if (isLawRetiredFrom(targetZone->getIdentifier(), ref)) continue;
+            if (ref.empty() || !requestedLawIds.insert(ref).second) {
+                throw std::runtime_error("empty or duplicate lawRef '" + ref + "'");
+            }
+            const nlohmann::json root = SaveSystem::readLawIdentity(ref);
+            if (!root.is_object()) {
+                throw std::runtime_error("missing Law root '" + ref + "'");
+            }
+            if (root.value("identifier", std::string{}) != ref ||
+                !root.contains("law") || !root["law"].is_object()) {
+                throw std::runtime_error("Law root identity mismatch for '" + ref + "'");
+            }
+            auto law = Law::fromJson(root["law"]);
+            if (!law || law->getIdentifier() != ref) {
+                throw std::runtime_error("serialized Law id mismatch for '" + ref + "'");
+            }
+
+            const auto& lawJson = root["law"];
+            if (!lawJson.contains("authors") || !lawJson["authors"].is_array() ||
+                lawJson["authors"].empty()) {
+                throw std::runtime_error("Law '" + ref + "' has no recorded author");
+            }
+            for (const auto& authorJson : lawJson["authors"]) {
+                if (!authorJson.is_string()) {
+                    throw std::runtime_error("Law '" + ref + "' has a non-string author ref");
+                }
+                // Authorship is a Formation of Singular beings, not a Person-only slot.
+                // Declared model-author Objects remain Objects; never forge a Person
+                // identity merely to make a shared Law root load.
+                Singular* author = resolveReference(authorJson.get<std::string>(), true);
+                if (!author) {
+                    const auto moverId = Identity::SingularId::parse(authorJson.get<std::string>());
+                    auto& reg = Identity::FirstMoverRegister::instance();
+                    if (moverId.canAuthenticate() && reg.find(moverId)) {
+                        throw std::runtime_error("Law '" + ref + "' names First Mover author " +
+                                                 moverId.abbreviated() + " who does not stand: " +
+                                                 reg.explainStanding(moverId));
+                    }
+                    throw std::runtime_error("Law '" + ref + "' cannot resolve author '" +
+                                             authorJson.get<std::string>() + "'");
+                }
+                law->addAuthor(*author);
+            }
+            if (lawJson.contains("targets")) {
+                if (!lawJson["targets"].is_array()) {
+                    throw std::runtime_error("Law '" + ref + "' targets is not an array");
+                }
+                for (const auto& targetJson : lawJson["targets"]) {
+                    if (!targetJson.is_string()) {
+                        throw std::runtime_error("Law '" + ref + "' has a non-string target ref");
+                    }
+                    Singular* target = resolveReference(targetJson.get<std::string>(), false);
+                    if (!target) {
+                        throw std::runtime_error("Law '" + ref + "' cannot resolve target '" +
+                                                 targetJson.get<std::string>() + "'");
+                    }
+                    law->addTarget(*target);
+                }
+            }
+
+            std::vector<std::string> triggers;
+            const auto triggerJson = root.value("triggers", nlohmann::json::array());
+            if (!triggerJson.is_array()) {
+                throw std::runtime_error("Law '" + ref + "' triggers is not an array");
+            }
+            for (const auto& trigger : triggerJson) {
+                if (!trigger.is_string() || trigger.get<std::string>().empty()) {
+                    throw std::runtime_error("Law '" + ref + "' has an invalid trigger");
+                }
+                triggers.push_back(trigger.get<std::string>());
+            }
+            // A DISABLED Law is a source, not an actor: nothing wakes it, so
+            // lacking a trigger is not a defect. The Law Line's preset
+            // "my event-triggered law" is exactly such a Law — OnEvent, no
+            // trigger, the event left open for the sentence to name.
+            if (law->activation() == Law::Activation::OnEvent && triggers.empty() &&
+                law->isEnabled()) {
+                throw std::runtime_error("OnEvent Law '" + ref + "' names no trigger");
+            }
+
+            Law* existing = _lawManager ? _lawManager->find(ref) : nullptr;
+            if (existing && !lawInUse(ref)) {
+                throw std::runtime_error("Law id collision for '" + ref + "'");
+            }
+            prepared.push_back(PreparedZoneLaw{ref, std::move(law), std::move(triggers)});
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "[zones] REFUSED activation of '"
+                  << targetZone->getIdentifier()
+                  << "': " << e.what() << ". Current Zone and Laws remain active.\n";
+        return false;
+    }
+    return true;
+}
+
+bool ZoneManager::prepareZoneMaterialClosure(size_t index, const nlohmann::json& identity,
+                                             std::vector<std::shared_ptr<Material>>& sharedRoots) {
+    if (index >= _zones.size() || !_zones[index]) return false;
+    const std::string zoneId = _zones[index]->getIdentifier();
+    if (!identity.is_object()) return true;   // no stored identity: nothing to close over
+
+    const auto stemOf = [](const std::string& id) {
+        static const std::string prefix = "material.";
+        return id.rfind(prefix, 0) == 0 ? id.substr(prefix.size()) : id;
+    };
+
+    try {
+        std::unordered_set<std::string> resolvable{"default"};
+        std::unordered_set<std::string> namedRefs;
+
+        if (identity.contains("materials")) {
+            if (!identity["materials"].is_array()) {
+                throw std::runtime_error("materials is not an array");
+            }
+            for (const auto& entry : identity["materials"]) {
+                if (entry.is_object()) resolvable.insert(Material::fromJson(entry).name());
+            }
+        }
+
+        if (identity.contains("materialRefs")) {
+            if (!identity["materialRefs"].is_array()) {
+                throw std::runtime_error("materialRefs is not an array");
+            }
+            for (const auto& refJson : identity["materialRefs"]) {
+                if (!refJson.is_string() || refJson.get<std::string>().empty()) {
+                    throw std::runtime_error("materialRef is not a non-empty string");
+                }
+                const std::string ref = refJson.get<std::string>();
+                const std::string stem = stemOf(ref);
+                // An embedded copy of the same Material beside its shared ref is
+                // legal residue (the root wins; the next Save Zone drops the
+                // copy). Naming the same ref twice is not.
+                if (!namedRefs.insert(stem).second) {
+                    throw std::runtime_error("duplicate materialRef '" + ref + "'");
+                }
+                resolvable.insert(stem);
+                const nlohmann::json root = SaveSystem::readMaterialIdentity(ref);
+                if (!root.is_object()) {
+                    throw std::runtime_error("missing Material root '" + ref + "'");
+                }
+                if (stemOf(root.value("identifier", std::string{})) != stem ||
+                    !root.contains("material") || !root["material"].is_object()) {
+                    throw std::runtime_error("Material root identity mismatch for '" + ref + "'");
+                }
+                auto material = std::make_shared<Material>(Material::fromJson(root["material"]));
+                if (material->name() != stem) {
+                    throw std::runtime_error("serialized Material id mismatch for '" + ref + "'");
+                }
+                sharedRoots.push_back(std::move(material));
+            }
+        }
+
+        const nlohmann::json* objects = nullptr;
+        if (identity.contains("world") && identity["world"].is_object() &&
+            identity["world"].contains("objects") && identity["world"]["objects"].is_array()) {
+            objects = &identity["world"]["objects"];
+        } else if (identity.contains("objects") && identity["objects"].is_array()) {
+            objects = &identity["objects"];
+        }
+        if (objects) {
+            std::vector<std::string> unresolved;
+            std::unordered_set<std::string> seen;
+            for (const auto& object : *objects) {
+                if (!object.is_object()) continue;
+                const std::string mid = object.value("materialId", std::string{});
+                if (mid.empty()) continue;
+                const std::string stem = stemOf(mid);
+                if (resolvable.count(stem) == 0 && seen.insert(stem).second) {
+                    unresolved.push_back(mid);
+                }
+            }
+            if (!unresolved.empty()) {
+                std::string list;
+                for (size_t i = 0; i < unresolved.size() && i < 5; ++i) {
+                    list += (i ? ", '" : "'") + unresolved[i] + "'";
+                }
+                throw std::runtime_error(std::to_string(unresolved.size()) +
+                                         " Material(s) are named by Objects but defined nowhere in "
+                                         "the Zone's closure (" + list +
+                                         (unresolved.size() > 5 ? ", ..." : "") + ")");
+            }
+        }
+    } catch (const std::exception& e) {
+        sharedRoots.clear();
+        std::cerr << "[zones] REFUSED activation of '" << zoneId << "': " << e.what()
+                  << ". Current Zone and Laws remain active.\n";
+        return false;
+    }
+    return true;
 }
 
 bool ZoneManager::switchTo(size_t index)
@@ -60,213 +495,14 @@ bool ZoneManager::switchTo(size_t index)
         // Resolve the complete authored Law closure before changing any live
         // state. A missing/malformed root, absent author/target, or identifier
         // collision leaves the current Zone and Law register untouched.
-        struct PreparedLaw {
-            std::string id;
-            std::shared_ptr<Law> law;
-            std::vector<std::string> triggers;
-        };
-        std::vector<PreparedLaw> prepared;
+        std::vector<PreparedZoneLaw> prepared;
         std::unordered_set<std::string> requestedLawIds;
-
-        const auto& targetZone = _zones[index];
-        if (!targetZone) {
-            std::cerr << "[zones] REFUSED activation: target Zone is null. "
-                         "Current Zone remains active.\n";
-            return false;
-        }
         nlohmann::json identity;
-        identity = targetZone->isHome()
-            ? SaveSystem::readHomeIdentity(targetZone->getIdentifier())
-            : SaveSystem::readZoneIdentity(targetZone->getIdentifier());
-        const nlohmann::json lawRefs = identity.is_object()
-            ? identity.value("lawRefs", nlohmann::json::array())
-            : nlohmann::json::array();
-        if (!lawRefs.is_array()) {
-            std::cerr << "[zones] REFUSED activation of '"
-                      << targetZone->getIdentifier()
-                      << "': lawRefs is not an array. Current Zone remains active.\n";
-            return false;
-        }
-        if (!lawRefs.empty() && !_lawManager) {
-            std::cerr << "[zones] REFUSED activation: Zone names authored Laws but no "
-                         "LawManager is bound. Current Zone remains active.\n";
-            return false;
-        }
-
-        const auto resolveReference = [&](const std::string& id,
-                                          bool preferPerson) -> Singular* {
-            if (id.empty()) return nullptr;
-
-            const auto appendUnique = [](std::vector<Singular*>& candidates, Singular* being) {
-                if (being && std::find(candidates.begin(), candidates.end(), being) == candidates.end()) {
-                    candidates.push_back(being);
-                }
-            };
-            const auto identifierMatches = [&](Singular* being) {
-                if (!being) return false;
-                if (auto* person = dynamic_cast<Person*>(being)) {
-                    return person->matchesIdentifier(id);
-                }
-                return being->getIdentifier() == id;
-            };
-
-            // Authorship can name a Person or a declared model-author Object.
-            // Prefer an actual Person when one answers the identifier so a
-            // legacy Object with the same slug can never impersonate them.
-            if (preferPerson) {
-                std::vector<Singular*> people;
-                for (Singular* being : Universe::instance().beings()) {
-                    if (dynamic_cast<Person*>(being) && identifierMatches(being)) {
-                        appendUnique(people, being);
-                    }
-                }
-                if (people.size() == 1) return people.front();
-                if (people.size() > 1) return nullptr;
-
-                // A recognized First Mover by cryptographic id (a Law an MCP
-                // mover authored). Only a mover that stands NOW resolves.
-                if (Singular* mover = Identity::FirstMoverRegister::instance().authorFor(id)) {
-                    return mover;
-                }
-            }
-
-            // The Law roots named by targetZone->lawRefs belong to the closure
-            // being preflighted. Resolve unqualified references in that closure
-            // first. Forked Zones intentionally preserve author-marker identity
-            // (for example SynthesisStudio and its Living fork both carry the
-            // same historical model-author marker); a sibling copy must not make
-            // the target Zone's own referent ambiguous.
-            std::vector<Singular*> local;
-            if (identifierMatches(targetZone.get())) appendUnique(local, targetZone.get());
-            for (const auto& object : targetZone->getOwnedObjects()) {
-                if (identifierMatches(object.get())) appendUnique(local, object.get());
-            }
-            if (local.size() == 1) return local.front();
-            if (local.size() > 1) return nullptr;
-
-            // Shared/global beings are the next lexical scope. When authorship
-            // already checked Persons above, do not let the same Person appear a
-            // second time in this fallback scope.
-            std::vector<Singular*> shared;
-            for (Singular* being : Universe::instance().beings()) {
-                if (preferPerson && dynamic_cast<Person*>(being)) continue;
-                if (identifierMatches(being)) appendUnique(shared, being);
-            }
-            if (shared.size() == 1) return shared.front();
-            if (shared.size() > 1) return nullptr;
-
-            // Compatibility fallback for older cross-Zone references. Keep the
-            // old reach, but only after the target closure and shared Universe
-            // fail to answer; genuinely ambiguous sibling identifiers still fail
-            // closed instead of picking one arbitrarily.
-            std::vector<Singular*> siblings;
-            for (const auto& zone : _zones) {
-                if (!zone || zone.get() == targetZone.get()) continue;
-                if (identifierMatches(zone.get())) appendUnique(siblings, zone.get());
-                for (const auto& object : zone->getOwnedObjects()) {
-                    if (identifierMatches(object.get())) appendUnique(siblings, object.get());
-                }
-            }
-            return siblings.size() == 1 ? siblings.front() : nullptr;
-        };
-
-        try {
-            for (const auto& refJson : lawRefs) {
-                if (!refJson.is_string()) throw std::runtime_error("lawRef is not a string");
-                const std::string ref = refJson.get<std::string>();
-                // Retired by an authored act this session, not yet saved away.
-                if (isLawRetiredFrom(targetZone->getIdentifier(), ref)) continue;
-                if (ref.empty() || !requestedLawIds.insert(ref).second) {
-                    throw std::runtime_error("empty or duplicate lawRef '" + ref + "'");
-                }
-                const nlohmann::json root = SaveSystem::readLawIdentity(ref);
-                if (!root.is_object()) {
-                    throw std::runtime_error("missing Law root '" + ref + "'");
-                }
-                if (root.value("identifier", std::string{}) != ref ||
-                    !root.contains("law") || !root["law"].is_object()) {
-                    throw std::runtime_error("Law root identity mismatch for '" + ref + "'");
-                }
-                auto law = Law::fromJson(root["law"]);
-                if (!law || law->getIdentifier() != ref) {
-                    throw std::runtime_error("serialized Law id mismatch for '" + ref + "'");
-                }
-
-                const auto& lawJson = root["law"];
-                if (!lawJson.contains("authors") || !lawJson["authors"].is_array() ||
-                    lawJson["authors"].empty()) {
-                    throw std::runtime_error("Law '" + ref + "' has no recorded author");
-                }
-                for (const auto& authorJson : lawJson["authors"]) {
-                    if (!authorJson.is_string()) {
-                        throw std::runtime_error("Law '" + ref + "' has a non-string author ref");
-                    }
-                    // Authorship is a Formation of Singular beings, not a Person-only slot.
-                    // Declared model-author Objects remain Objects; never forge a Person
-                    // identity merely to make a shared Law root load.
-                    Singular* author = resolveReference(authorJson.get<std::string>(), true);
-                    if (!author) {
-                        const auto moverId = Identity::SingularId::parse(authorJson.get<std::string>());
-                        auto& reg = Identity::FirstMoverRegister::instance();
-                        if (moverId.canAuthenticate() && reg.find(moverId)) {
-                            throw std::runtime_error("Law '" + ref + "' names First Mover author " +
-                                                     moverId.abbreviated() + " who does not stand: " +
-                                                     reg.explainStanding(moverId));
-                        }
-                        throw std::runtime_error("Law '" + ref + "' cannot resolve author '" +
-                                                 authorJson.get<std::string>() + "'");
-                    }
-                    law->addAuthor(*author);
-                }
-                if (lawJson.contains("targets")) {
-                    if (!lawJson["targets"].is_array()) {
-                        throw std::runtime_error("Law '" + ref + "' targets is not an array");
-                    }
-                    for (const auto& targetJson : lawJson["targets"]) {
-                        if (!targetJson.is_string()) {
-                            throw std::runtime_error("Law '" + ref + "' has a non-string target ref");
-                        }
-                        Singular* target = resolveReference(targetJson.get<std::string>(), false);
-                        if (!target) {
-                            throw std::runtime_error("Law '" + ref + "' cannot resolve target '" +
-                                                     targetJson.get<std::string>() + "'");
-                        }
-                        law->addTarget(*target);
-                    }
-                }
-
-                std::vector<std::string> triggers;
-                const auto triggerJson = root.value("triggers", nlohmann::json::array());
-                if (!triggerJson.is_array()) {
-                    throw std::runtime_error("Law '" + ref + "' triggers is not an array");
-                }
-                for (const auto& trigger : triggerJson) {
-                    if (!trigger.is_string() || trigger.get<std::string>().empty()) {
-                        throw std::runtime_error("Law '" + ref + "' has an invalid trigger");
-                    }
-                    triggers.push_back(trigger.get<std::string>());
-                }
-                // A DISABLED Law is a source, not an actor: nothing wakes it, so
-                // lacking a trigger is not a defect. The Law Line's preset
-                // "my event-triggered law" is exactly such a Law — OnEvent, no
-                // trigger, the event left open for the sentence to name.
-                if (law->activation() == Law::Activation::OnEvent && triggers.empty() &&
-                    law->isEnabled()) {
-                    throw std::runtime_error("OnEvent Law '" + ref + "' names no trigger");
-                }
-
-                Law* existing = _lawManager ? _lawManager->find(ref) : nullptr;
-                if (existing && _activeZoneLawIds.count(ref) == 0) {
-                    throw std::runtime_error("Law id collision for '" + ref + "'");
-                }
-                prepared.push_back(PreparedLaw{ref, std::move(law), std::move(triggers)});
-            }
-        } catch (const std::exception& e) {
-            std::cerr << "[zones] REFUSED activation of '"
-                      << targetZone->getIdentifier()
-                      << "': " << e.what() << ". Current Zone and Laws remain active.\n";
-            return false;
-        }
+        if (!prepareZoneLawClosure(index, prepared, requestedLawIds, &identity)) return false;
+        std::vector<std::shared_ptr<Material>> sharedMaterials;
+        if (!prepareZoneMaterialClosure(index, identity, sharedMaterials)) return false;
+        for (const auto& material : sharedMaterials) materials.add(material);
+        const auto& targetZone = _zones[index];
 
         if (!_zones.empty() && _currentIndex < _zones.size() && _currentIndex != index) {
             Core::EventBus::instance().publish(
@@ -275,11 +511,12 @@ bool ZoneManager::switchTo(size_t index)
 
         if (_lawManager) {
             for (const auto& id : _activeZoneLawIds) {
-                if (requestedLawIds.count(id) == 0) _lawManager->remove(id);
+                if (requestedLawIds.count(id) != 0) continue;
+                if (heldByAnyone(id)) continue;   // another presence still holds it
+                _lawManager->remove(id);
             }
             for (auto& incoming : prepared) {
-                if (_activeZoneLawIds.count(incoming.id) != 0 &&
-                    _lawManager->find(incoming.id)) {
+                if (lawInUse(incoming.id) && _lawManager->find(incoming.id)) {
                     continue;
                 }
                 _lawManager->add(incoming.law);
@@ -349,6 +586,7 @@ bool ZoneManager::switchTo(size_t index)
         // The zone is a being: laws hear arrival (subject: the zone itself).
         Core::EventBus::instance().publish(
             ECA::Event{"zone-entered", _zones[_currentIndex].get(), nullptr, std::time(nullptr)});
+        syncActiveZonesOperands();
         return true;
     }
     std::cerr << "⚠️ Invalid zone index!" << std::endl;
@@ -387,10 +625,41 @@ namespace {
 ZoneManager* g_liveZones = nullptr;
 } // namespace
 
+void ZoneManager::syncActiveZonesOperands() {
+    if (g_liveZones && this != g_liveZones) return;
+
+    std::vector<Zone*> activeList;
+    std::unordered_set<Zone*> seen;
+
+    if (!_zones.empty() && _currentIndex < _zones.size() && _zones[_currentIndex]) {
+        Zone* prim = _zones[_currentIndex].get();
+        activeList.push_back(prim);
+        seen.insert(prim);
+    }
+
+    for (const auto& kv : _heldZoneOf) {
+        const std::string& zoneId = kv.second;
+        Zone* z = findZone(zoneId);
+        if (z && seen.insert(z).second) {
+            activeList.push_back(z);
+        }
+    }
+
+    ActiveZones::instance().setActiveZones(std::move(activeList));
+}
+
 void ZoneManager::bindLive() {
     g_liveZones = this;
     // Where a being IS, as law-readable facts (ZoneBounds.cpp).
     installZoneReadings();
+    syncActiveZonesOperands();
+}
+
+void ZoneManager::unbindLive() {
+    if (g_liveZones == this) {
+        g_liveZones = nullptr;
+        ActiveZones::instance().clearActiveZones();
+    }
 }
 
 ZoneManager* ZoneManager::live() { return g_liveZones; }
@@ -730,7 +999,10 @@ std::shared_ptr<Zone> ZoneManager::authorZone(const std::string& identifier,
         obj->addZoneDesignation(zone->getIdentifier());
         globalObjects.push_back(obj);
     }
-    persistZones();
+    // Only the new Zone changed. persistZones() re-encoded every Zone (1.6 GB
+    // for the Cathedral alone) on the calling thread -- a multi-minute freeze
+    // for creating one empty Zone (found 2026-10-01).
+    persistZone(_zones.size() - 1);
     Core::EventBus::instance().publish(
         ECA::Event{"zone-authored", zone.get(), nullptr, std::time(nullptr)});
     return zone;
@@ -754,7 +1026,11 @@ std::string ZoneManager::getSaveDirectory() const {
 // ------------------------------------------------------------------
 namespace {
 void logIo(const std::string& line) {
-    std::ofstream log("saves/earthcall-io.log", std::ios::app);
+    const std::filesystem::path saveRoot = SaveSystem::rootPath();
+    std::error_code ec;
+    std::filesystem::create_directories(saveRoot, ec);
+    if (ec) return;
+    std::ofstream log(saveRoot / "earthcall-io.log", std::ios::app);
     if (!log) return;
     std::time_t now = std::time(nullptr);
     char stamp[32];
@@ -1155,6 +1431,7 @@ void ZoneManager::hydrateFromZoneStore() {
             globalObjects.push_back(obj);
         }
     }
+    syncActiveZonesOperands();
 }
 
 bool ZoneManager::forkZone(const std::string& sourceId, const std::string& newId) {
@@ -1291,39 +1568,15 @@ nlohmann::json ZoneManager::buildSaveJson(const SaveContext& ctx) const {
 
     j["currentColor"] = {ctx.currentColor[0], ctx.currentColor[1], ctx.currentColor[2]};
 
-    // Save physics laws
-    {
-        json lawsJ = json::array();
-        for (const auto& law : Physics::getLaws()) {
-            json lj;
-            lj["id"] = law.id; lj["name"] = law.name;
-            lj["type"] = static_cast<int>(law.type); lj["enabled"] = law.enabled;
-            lj["strength"] = law.strength; lj["damping"] = law.damping;
-            lj["direction"] = {law.direction.x, law.direction.y, law.direction.z};
-            const auto& t = law.target;
-            json tj;
-            tj["allObjects"] = t.allObjects;
-            tj["limitByGeometry"] = t.limitByGeometry;
-            tj["limitBySpatialKind"] = t.limitBySpatialKind;
-            tj["limitByObjectType"] = t.limitByObjectType;
-            tj["limitByAttribute"] = t.limitByAttribute;
-            tj["limitByTag"] = t.limitByTag;
-            tj["limitByExplicitList"] = t.limitByExplicitList;
-            tj["geometryTypes"] = json::array();
-            for (auto g : t.geometryTypes) tj["geometryTypes"].push_back(static_cast<int>(g));
-            tj["spatialKinds"] = json::array();
-            for (auto kind : t.spatialKinds) tj["spatialKinds"].push_back(static_cast<int>(kind));
-            tj["objectTypes"] = t.objectTypes;
-            tj["attributeKey"] = t.attributeKey;
-            tj["attributeValue"] = t.attributeValue;
-            tj["tag"] = t.tag;
-            tj["objectIdentifiers"] = t.objectIdentifiers;
-            lj["target"] = tj;
-            lawsJ.push_back(lj);
+    // Legacy physicsLaws field retained as empty array for schema compatibility.
+    j["physicsLaws"] = json::array();
+    bool vesselFlying = false;
+    if (ctx.lawManager) {
+        if (auto* loco = Singularity::Input::LocomotionChannel::find(*ctx.lawManager)) {
+            vesselFlying = loco->flying;
         }
-        j["physicsLaws"] = lawsJ;
     }
-    j["flying"] = Physics::getFlying();
+    j["flying"] = vesselFlying;
 
     // Authored register
     j["authoredLaws"] = ctx.lawManager->toJson();
@@ -1452,13 +1705,10 @@ std::string commitMatterGeneration(const std::filesystem::path& ecformPath,
     std::string previousGenerationId;
     std::error_code rootEc;
     if (std::filesystem::exists(ecformPath, rootEc) && !rootEc) {
-        std::ifstream in(ecformPath);
-        if (in.is_open()) {
-            nlohmann::json prior = nlohmann::json::parse(in, nullptr, false);
-            if (!prior.is_discarded() && prior.contains("matterGeneration")) {
-                previousGenerationId =
-                    prior["matterGeneration"].value("snapshotId", std::string{});
-            }
+        nlohmann::json prior = SaveSystem::readSaveData(ecformPath.string());
+        if (prior.is_object() && prior.contains("matterGeneration")) {
+            previousGenerationId =
+                prior["matterGeneration"].value("snapshotId", std::string{});
         }
     }
 
@@ -1789,10 +2039,6 @@ void ZoneManager::loadState(const std::string& filename, SaveContext& ctx) {
             logIo("PRESERVE unsaved -> " + actualEcform);
         }
 
-        // Reset physics registries
-        Physics::resetRigidBodies();
-        Physics::clearBonds();
-
         size_t currentZoneIdx = j.value("currentZone", 0);
         std::string currentZoneId = j.value("currentZoneId", std::string{});
         const bool snapshotRestore = isBeforeLoadSnapshot(filename);
@@ -1849,7 +2095,7 @@ void ZoneManager::loadState(const std::string& filename, SaveContext& ctx) {
                 // exactly as the store-hit branch below keeps the store's.
                 // applyFormationRelations is idempotent by type + endpoint ids,
                 // so re-running it adds only what is genuinely missing.
-                applyZoneJson(*live, zj, /*replaceObjects=*/snapshotRestore);
+                applyZoneJson(*live, zj, /*replaceObjects=*/snapshotRestore, /*restoreExistingLexemes=*/snapshotRestore);
                 // Tried and reverted (2026-09-07): re-running from_json on an
                 // object that is already live corrupts it. from_json is only
                 // safe on a just-constructed Object — a live one may already
@@ -1894,7 +2140,7 @@ void ZoneManager::loadState(const std::string& filename, SaveContext& ctx) {
                 }
             }
             if (!zj.is_object()) return;
-            auto z = makeZoneFromJson(zj);
+            auto z = makeZoneFromJson(zj, /*restoreExistingLexemes=*/snapshotRestore);
             addZone(z);
             if (!snapshotRestore && !isObservationZone(*z)) {
                 // A session's embedded zones[] can equally name a Home
@@ -1929,7 +2175,7 @@ void ZoneManager::loadState(const std::string& filename, SaveContext& ctx) {
                 else if (ref.is_object()) id = ref.value("identifier", std::string{});
                 if (id.empty() || findLive(id)) continue;
                 nlohmann::json identity = SaveSystem::readZoneIdentity(id);
-                if (identity.is_object()) addZone(makeZoneFromJson(identity));
+                if (identity.is_object()) addZone(makeZoneFromJson(identity, /*restoreExistingLexemes=*/snapshotRestore));
             }
         }
 
@@ -2051,57 +2297,21 @@ void ZoneManager::loadState(const std::string& filename, SaveContext& ctx) {
             ctx.currentColor[2] = j["currentColor"][2];
         }
 
-        Physics::setFlying(j.value("flying", false));
-
-        // Load physics laws
-        stage("physics-laws", [&] {
-        if (j.contains("physicsLaws")) {
-            std::vector<int> ids;
-            for (const auto& law : Physics::getLaws()) ids.push_back(law.id);
-            for (int id : ids) Physics::removeLaw(id);
-            for (const auto& lj : j["physicsLaws"]) {
-                Physics::PhysicsLaw law;
-                law.name = lj.value("name", std::string("Law"));
-                law.type = static_cast<Physics::LawType>(lj.value("type", 0));
-                law.enabled = lj.value("enabled", true);
-                law.strength = lj.value("strength", 9.81f);
-                law.damping = lj.value("damping", 0.1f);
-                auto dir = lj.value("direction", std::vector<float>{0, -1, 0});
-                if (dir.size() == 3) law.direction = glm::vec3(dir[0], dir[1], dir[2]);
-                const auto& tj = lj["target"];
-                law.target.allObjects = tj.value("allObjects", true);
-                law.target.limitByGeometry = tj.value("limitByGeometry", false);
-                law.target.limitBySpatialKind = tj.value("limitBySpatialKind", false);
-                law.target.limitByObjectType = tj.value("limitByObjectType", false);
-                law.target.limitByAttribute = tj.value("limitByAttribute", false);
-                law.target.limitByTag = tj.value("limitByTag", false);
-                law.target.limitByExplicitList = tj.value("limitByExplicitList", false);
-                law.target.geometryTypes.clear();
-                if (tj.contains("geometryTypes")) {
-                    for (const auto& gi : tj["geometryTypes"])
-                        law.target.geometryTypes.push_back(static_cast<Object::ShapeKind>(gi.get<int>()));
-                }
-                law.target.spatialKinds.clear();
-                if (tj.contains("spatialKinds")) {
-                    for (const auto& ki : tj["spatialKinds"])
-                        law.target.spatialKinds.push_back(static_cast<Object::SpatialKind>(ki.get<int>()));
-                }
-                law.target.objectTypes.clear();
-                if (tj.contains("objectTypes")) {
-                    for (const auto& s : tj["objectTypes"])
-                        law.target.objectTypes.push_back(s.get<std::string>());
-                }
-                law.target.attributeKey = tj.value("attributeKey", std::string(""));
-                law.target.attributeValue = tj.value("attributeValue", std::string(""));
-                law.target.tag = tj.value("tag", std::string(""));
-                law.target.objectIdentifiers.clear();
-                if (tj.contains("objectIdentifiers")) {
-                    for (const auto& s : tj["objectIdentifiers"])
-                        law.target.objectIdentifiers.push_back(s.get<std::string>());
-                }
-                Physics::addLaw(law);
+        if (ctx.lawManager) {
+            if (auto* loco = Singularity::Input::LocomotionChannel::find(*ctx.lawManager)) {
+                PropertyPath::parse("flying").setValue(*loco, PropertyValue(j.value("flying", false)));
+                PropertyPath::parse("gravityEnabled").setValue(*loco, PropertyValue(true));
+                PropertyPath::parse("collisionEnabled").setValue(*loco, PropertyValue(true));
             }
         }
+
+        // Legacy hardcoded physicsLaws array is retired; keep schema validation
+        // so corrupt saves still surface in load reports while older world
+        // snapshots (e.g. donut chaos.json) hydrate cleanly.
+        stage("physics-laws", [&] {
+            if (j.contains("physicsLaws") && !j["physicsLaws"].is_array()) {
+                throw std::runtime_error("physicsLaws is not an array");
+            }
         });
 
         // The authored register
@@ -2193,6 +2403,20 @@ void ZoneManager::loadState(const std::string& filename, SaveContext& ctx) {
                     }
                 }
                 ctx.lawManager->loadFromJson(effective);
+                if (effective.contains("firstMoverEnabled") &&
+                    effective["firstMoverEnabled"].is_object()) {
+                    if (auto* loco = Singularity::Input::LocomotionChannel::find(*ctx.lawManager)) {
+                        const auto& fme = effective["firstMoverEnabled"];
+                        if (fme.contains("physics-gravity") && fme["physics-gravity"].is_boolean()) {
+                            PropertyPath::parse("gravityEnabled").setValue(
+                                *loco, PropertyValue(fme["physics-gravity"].get<bool>()));
+                        }
+                        if (fme.contains("physics-collision") && fme["physics-collision"].is_boolean()) {
+                            PropertyPath::parse("collisionEnabled").setValue(
+                                *loco, PropertyValue(fme["physics-collision"].get<bool>()));
+                        }
+                    }
+                }
             }
 
             // Zone graphs hydrate before authored Laws because Objects and
@@ -2512,7 +2736,7 @@ void ZoneManager::loadTestObservation(const std::string& filename, SaveContext& 
         for (const auto& obj : zone->getOwnedObjects()) {
             if (obj) retiring.insert(obj.get());
         }
-        zone->getOwnedObjectsMutable().clear();
+        zone->clearOwnedObjects();
         globalObjects.erase(
             std::remove_if(globalObjects.begin(), globalObjects.end(),
                            [&](const std::shared_ptr<Object>& obj) {

@@ -8,7 +8,6 @@
 #include "../../ConstructedBeing/Singular/Lexeme/Lexeme.hpp"
 #include "Singularity/Core/EventBus.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ECA.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 #include <iostream>
 #include <cstdio>
 #include <algorithm>
@@ -35,6 +34,8 @@ static const char* scopeToString(Scope scope) {
 std::string Zone::scopeName() const { return scopeToString(_scope); }
 
 void Zone::buildProperties() {
+    registerProperty(std::make_unique<ComputedProperty<Zone, std::shared_ptr<PropertyList>>>(
+        "storedSingulars", this, &Zone::propStoredSingulars));
     registerProperty(std::make_unique<ComputedProperty<Zone, std::string>>(
         "name", this, &Zone::propName));
     // Read-only: identity is set once at construction (or by
@@ -329,6 +330,7 @@ void Zone::syncFormationMembers(const std::vector<Singular*>& extraMembers) {
 
     admit(_spatialRootObject.get());
     for (const auto& field : _additionalSpatialFields) admit(field.get());
+    for (const auto& being : _storedSingulars) admit(being.get());
     for (const auto& up : _objects) admit(up.get());
     for (auto* member : extraMembers) admit(member);
     for (const auto& lexeme : Singularity::Language::LanguageSystem::instance().getAll()) {
@@ -370,13 +372,14 @@ Zone::Zone(const Zone& other)
     : _name(other._name), _identifier(other._identifier), _scope(other._scope), _qualities(other._qualities), _deletable(other._deletable),
       _joys(other._joys), _ownerId(other._ownerId), _formation(),
       _spatialRootObject(std::make_shared<geom::FieldNode>(other._name + "_spatialRoot")),
-      _lastUpdateTiming(other._lastUpdateTiming)
+      _lastUpdateTiming(other._lastUpdateTiming), _storedSingulars(other._storedSingulars)
 {
     _spatialField = _spatialRootObject->field;
     _spatialVectorField = _spatialRootObject->vectorField;
 
     _formation.addMember(_spatialRootObject.get());
     copyBoundsFrom(other);
+    for (const auto& being : _storedSingulars) _formation.addMember(being.get());
     for (const auto& field : other._additionalSpatialFields) {
         if (!field) continue;
         auto clone = geom::FieldNode::fromJson(field->toJson());
@@ -402,6 +405,7 @@ Zone& Zone::operator=(const Zone& other)
     std::swap(_formation, tmp._formation);
     std::swap(_spatialRootObject, tmp._spatialRootObject);
     std::swap(_additionalSpatialFields, tmp._additionalSpatialFields);
+    std::swap(_storedSingulars, tmp._storedSingulars);
     std::swap(_spatialField, tmp._spatialField);
     std::swap(_spatialVectorField, tmp._spatialVectorField);
     std::swap(_lastUpdateTiming, tmp._lastUpdateTiming);
@@ -454,8 +458,47 @@ void Zone::clearAdditionalSpatialFields() {
 }
 
 void Zone::addObject(std::shared_ptr<Object> obj) {
+    if (obj) _formation.addMember(obj.get());
     Universe::instance().bumpStructuralRevision();
     _objects.push_back(std::move(obj));
+}
+
+bool Zone::retainSingular(std::shared_ptr<Singular> being) {
+    if (!being || being.get() == this) return false;
+    for (const auto& existing : _storedSingulars) {
+        if (existing.get() == being.get()) return true;
+        if (existing && existing->getIdentifier() == being->getIdentifier()) return false;
+    }
+    _formation.addMember(being.get());
+    _storedSingulars.push_back(std::move(being));
+    Universe::instance().bumpStructuralRevision();
+    notifyPropertyChanged(this, "storedSingulars");
+    return true;
+}
+
+void Zone::clearStoredSingulars() {
+    if (_storedSingulars.empty()) return;
+    for (const auto& being : _storedSingulars) _formation.releaseMember(being.get());
+    _storedSingulars.clear();
+    Universe::instance().bumpStructuralRevision();
+    notifyPropertyChanged(this, "storedSingulars");
+}
+
+void Zone::clearOwnedObjects() {
+    if (_objects.empty()) return;
+    for (const auto& obj : _objects) {
+        if (obj) _formation.releaseMember(obj.get());
+    }
+    _objects.clear();
+    Universe::instance().bumpStructuralRevision();
+}
+
+std::shared_ptr<PropertyList> Zone::propStoredSingulars() const {
+    auto out = std::make_shared<PropertyList>();
+    for (const auto& being : _storedSingulars) {
+        if (being) out->elements.emplace_back(being->getIdentifier());
+    }
+    return out;
 }
 
 bool Zone::removeObject(Object* obj) {
@@ -463,6 +506,8 @@ bool Zone::removeObject(Object* obj) {
     auto it = std::find_if(_objects.begin(), _objects.end(),
                            [obj](const std::shared_ptr<Object>& p) { return p.get() == obj; });
     if (it == _objects.end()) return false;
+
+    _formation.removeMember(obj);
 
     // The world's SHAPE just changed, so anything derived from "who exists and
     // what do they carry" is now stale. addObject has always said so; this did
@@ -485,6 +530,22 @@ bool Zone::removeObject(Object* obj) {
     return true;
 }
 
+bool Zone::containsBeing(const Singular& being) const {
+    if (&being == this) return true;
+    if (_spatialRootObject && &being == _spatialRootObject.get()) return true;
+    if (_formation.hasMember(&being)) return true;
+    for (const auto& obj : _objects) {
+        if (obj && obj.get() == &being) return true;
+    }
+    for (const auto& stored : _storedSingulars) {
+        if (stored && stored.get() == &being) return true;
+    }
+    for (const auto& field : _additionalSpatialFields) {
+        if (field && field.get() == &being) return true;
+    }
+    return false;
+}
+
 bool Zone::removeObjectById(const std::string& identifier) {
     for (const auto& obj : _objects) {
         if (obj && obj->getIdentifier() == identifier) return removeObject(obj.get());
@@ -496,47 +557,7 @@ void Zone::update(float dt, UpdateTiming* out) {
     using ClockT = std::chrono::high_resolution_clock;
     const auto tStart = ClockT::now();
 
-    const auto tGround0 = ClockT::now();
-    // The floor is the object a First Mover TAGGED as the floor, or the y=0
-    // plane. There is no fall-back to "whatever is at index 1".
-    // Zach: BRUHHHHHHHHH THIS WAS SUPPOSED TO BE A TEMPORARY DEVELOPER TOOL NOT A BLACK BOXXXXXX
-    float groundY = 0.0f;
-    if (Physics::getLegacyEngineEnabled() && Physics::hasAnyActivePhysics(nullptr)) {
-        // It shouldn't recheck every tick just to find the ground.
-        for (const auto& obj : _objects) {
-            if (!obj || !obj->hasAttribute("baseline")) continue;
-            if (obj->getAttribute("baseline") != std::string("ground")) continue;
-            const glm::mat4& gT = obj->getTransform();
-            if (obj->hasField()) {
-                // A FIELD has no single top surface. `origin.y + 0.5 * scaleY` is the
-                // top face of a unit box, which is right for the cube placeholder
-                // this line was written for and badly wrong for terrain: the Perlin
-                // floor sits at y = -2 with unit scale, so it produced a FLAT plane
-                // at y = -1.5 across the entire world, and Physics::integrate's
-                // "never allow below ground" clamp then refused to let anything --
-                // a Person flying, a dropped cube -- descend past it, while the
-                // valleys it was standing over reach y = -42. Bugs.md #15 ("after a
-                // certain point I can't fly down anymore") and half of #12 ("an
-                // invisible rectangular platform hovering way above the valleys").
-                //
-                // The shape of terrain is the mesh collision's job. What this clamp
-                // is FOR is the floor of the world -- so take the lowest point the
-                // ground being reaches, and let everything above it be decided by
-                // the surface a Person can actually see.
-                obj->updateCollisionZone(gT);
-                float lowest = obj->collisionZone.corners[0].y;
-                for (int i = 1; i < 8; ++i)
-                    lowest = std::min(lowest, obj->collisionZone.corners[i].y);
-                groundY = lowest;
-            } else {
-                float scaleY = glm::length(glm::vec3(gT[1]));
-                groundY = gT[3][1] + 0.5f * scaleY;
-            }
-            break;
-        }
-    }
-    const auto tGround1 = ClockT::now();
-    _lastUpdateTiming.groundScanMs = std::chrono::duration<double, std::milli>(tGround1 - tGround0).count();
+    _lastUpdateTiming.groundScanMs = 0.0;
 
     const float FIXED_DT = 1.0f / 60.0f;
     const int MAX_STEPS_PER_FRAME = 3;
@@ -573,23 +594,13 @@ void Zone::update(float dt, UpdateTiming* out) {
         _lastUpdateTiming.rotationMs += std::chrono::duration<double, std::milli>(tRot1 - tRot0).count();
 
         const auto tAuto0 = ClockT::now();
-        if (Physics::getLegacyEngineEnabled()) {
-            for (const auto& up : _objects) {
-                if (up && up->hasAutomations()) {
-                    up->updateAutomations(stepDt);
-                }
+        for (const auto& up : _objects) {
+            if (up && up->hasAutomations()) {
+                up->updateAutomations(stepDt);
             }
         }
         const auto tAuto1 = ClockT::now();
         _lastUpdateTiming.automationMs += std::chrono::duration<double, std::milli>(tAuto1 - tAuto0).count();
-
-        const auto tPhys0 = ClockT::now();
-        if (Physics::getLegacyEngineEnabled() && Physics::hasAnyActivePhysics(nullptr)) {
-            for (const auto& up : _objects) if (up) Physics::getFormFor(up.get());
-            Physics::updateBodies(_objects, stepDt, 9.81f, 0.1f, groundY);
-        }
-        const auto tPhys1 = ClockT::now();
-        _lastUpdateTiming.physicsMs += std::chrono::duration<double, std::milli>(tPhys1 - tPhys0).count();
     }
 
     const auto tEnd = ClockT::now();
@@ -600,4 +611,6 @@ void Zone::update(float dt, UpdateTiming* out) {
     }
 }
 
-Zone::~Zone() {}
+Zone::~Zone() {
+    ActiveZones::instance().deactivateZone(this);
+}
