@@ -5,7 +5,9 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { execFileSync, spawnSync } = require("child_process");
+const { execFileSync, spawnSync, spawn } = require("child_process");
+
+const fixtureRoots = [];
 
 function fixturePolicy(root, commandMode = "auto_except_review", fileMode = "auto_sandbox") {
   fs.mkdirSync(path.join(root, "config"), { recursive: true });
@@ -19,6 +21,7 @@ function fixturePolicy(root, commandMode = "auto_except_review", fileMode = "aut
 
 function fixtureRepo(commandMode, fileMode) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "earthcall-sandbox-fixture-"));
+  fixtureRoots.push(root);
   fs.mkdirSync(path.join(root, "src"));
   fs.mkdirSync(path.join(root, "scripts"));
   fs.writeFileSync(path.join(root, "src", "hello.txt"), "hello\n");
@@ -33,6 +36,204 @@ function fixtureRepo(commandMode, fileMode) {
 const state = fs.mkdtempSync(path.join(os.tmpdir(), "earthcall-mcp-state-"));
 process.env.EARTHCALL_MCP_STATE_DIR = state;
 const sandbox = require("../../src/Singularity/Foreign/mcp/earthcall-sandbox.js");
+test.after(() => {
+  fs.rmSync(state, { recursive: true, force: true });
+  for (const root of fixtureRoots) fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("all Gemini chats reopen one persistent workspace without resetting edits or baseline", () => {
+  const repo = fixtureRepo();
+  const first = sandbox.createSession(repo, "Gemini A");
+  const meta = sandbox.loadSession(first.id);
+  const manifestBefore = fs.readFileSync(path.join(path.dirname(meta.workspace), "manifest.json"));
+  sandbox.writeSandboxFile(repo, first.id, "src/hello.txt", "Gemini A's work\n");
+  fs.writeFileSync(path.join(repo, "src/hello.txt"), "later checkout edit\n");
+  const second = sandbox.createSession(repo, "Gemini B");
+  const third = sandbox.createSession(fs.realpathSync(repo), "Gemini C");
+  assert.equal(first.reused, false);
+  assert.equal(second.reused, true);
+  assert.equal(second.workspace_mode, "shared");
+  assert.equal(second.id, first.id);
+  assert.equal(third.id, first.id);
+  assert.equal(second.label, "Gemini A");
+  assert.equal(fs.readFileSync(path.join(meta.workspace, "src/hello.txt"), "utf8"), "Gemini A's work\n");
+  assert.deepEqual(fs.readFileSync(path.join(path.dirname(meta.workspace), "manifest.json")), manifestBefore);
+  assert.equal(fs.readFileSync(path.join(repo, "src/hello.txt"), "utf8"), "later checkout edit\n");
+});
+
+test("shared workspace survives a new broker process and canonical path aliases", (t) => {
+  const repo = fixtureRepo();
+  const first = sandbox.createSession(repo);
+  const alias = path.join(os.tmpdir(), `earthcall-repo-alias-${first.id}`);
+  fs.symlinkSync(repo, alias);
+  t.after(() => fs.unlinkSync(alias));
+  const modulePath = require.resolve("../../src/Singularity/Foreign/mcp/earthcall-sandbox.js");
+  const result = execFileSync(process.execPath, ["-e", "console.log(JSON.stringify(require(process.argv[1]).createSession(process.argv[2], 'new process')))", modulePath, alias], { encoding: "utf8" });
+  assert.equal(JSON.parse(result).id, first.id);
+  assert.equal(JSON.parse(result).reused, true);
+});
+
+test("different checkouts retain distinct shared workspaces", () => {
+  assert.notEqual(sandbox.createSession(fixtureRepo()).id, sandbox.createSession(fixtureRepo()).id);
+});
+
+test("ordinary session cleanup cannot delete shared edits", () => {
+  const repo = fixtureRepo();
+  const created = sandbox.createSession(repo);
+  sandbox.writeSandboxFile(repo, created.id, "src/hello.txt", "keep everyone's work\n");
+  assert.throws(() => sandbox.deleteSession(created.id), /shared Gemini workspace/);
+  assert.match(sandbox.readSandboxFile(created.id, "src/hello.txt").content, /keep everyone's work/);
+});
+
+test("local adoption reuses a legacy workspace without copying or changing its baseline", () => {
+  const repo = fixtureRepo();
+  // Model the old on-disk session format, including its independent ID.
+  const id = require("node:crypto").randomBytes(12).toString("hex");
+  const root = path.join(state, "sandboxes", id);
+  fs.mkdirSync(path.join(root, "workspace"), { recursive: true });
+  fs.writeFileSync(path.join(root, "workspace", "unique.txt"), "unimported Gemini work\n");
+  fs.writeFileSync(path.join(root, "manifest.json"), "{}");
+  const meta = JSON.stringify({ id, source_root: fs.realpathSync(repo), label: "legacy", created_at: new Date().toISOString() });
+  fs.writeFileSync(path.join(root, "session.json"), meta);
+  assert.equal(sandbox.selectSharedSession(repo, id).id, id);
+  assert.equal(sandbox.createSession(repo, "next chat").id, id);
+  assert.equal(fs.readFileSync(path.join(root, "session.json"), "utf8"), meta);
+  assert.equal(fs.readFileSync(path.join(root, "manifest.json"), "utf8"), "{}");
+  assert.equal(fs.readFileSync(path.join(root, "workspace", "unique.txt"), "utf8"), "unimported Gemini work\n");
+  assert.throws(() => sandbox.deleteSession(id), /shared Gemini workspace/);
+  assert.throws(() => sandbox.selectSharedSession(fixtureRepo(), id), /different checkout/);
+});
+
+test("shared selection refuses silent replacement", () => {
+  const repo = fixtureRepo();
+  sandbox.createSession(repo);
+  assert.throws(() => sandbox.selectSharedSession(repo, "a".repeat(24)), /already selected/);
+});
+
+test("copy errors clean only the new partial workspace and allow a safe retry", () => {
+  const repo = fixtureRepo();
+  const before = fs.readdirSync(path.join(state, "sandboxes")).sort();
+  const original = fs.copyFileSync;
+  try {
+    fs.copyFileSync = () => { throw new Error("simulated copy failure"); };
+    assert.throws(() => sandbox.createSession(repo), /simulated copy failure/);
+  } finally { fs.copyFileSync = original; }
+  assert.deepEqual(fs.readdirSync(path.join(state, "sandboxes")).sort(), before);
+  assert.equal(sandbox.getSharedSession(repo), null);
+  assert.equal(sandbox.createSession(repo).reused, false);
+});
+
+test("missing shared metadata refuses instead of creating another copy or deleting recovery", () => {
+  const repo = fixtureRepo();
+  const created = sandbox.createSession(repo);
+  const root = path.dirname(sandbox.loadSession(created.id).workspace);
+  fs.unlinkSync(path.join(root, "session.json"));
+  const before = fs.readdirSync(path.join(state, "sandboxes")).sort();
+  assert.throws(() => sandbox.createSession(repo), /Unknown sandbox/);
+  assert.throws(() => sandbox.deleteSession(created.id), /Incomplete sandbox/);
+  assert.deepEqual(fs.readdirSync(path.join(state, "sandboxes")).sort(), before);
+  assert.equal(fs.readFileSync(path.join(root, "workspace", "src/hello.txt"), "utf8"), "hello\n");
+});
+
+test("generated builds and nested agent worktrees are excluded without hiding authored files", () => {
+  const repo = fixtureRepo();
+  for (const rel of [".claude/worktrees/old", ".codex/worktrees/old", "build_release", "build-custom", "scratch/recovery/retained", ".claude/commands", "src/worktrees"]) {
+    fs.mkdirSync(path.join(repo, rel), { recursive: true });
+    fs.writeFileSync(path.join(repo, rel, "file.txt"), rel);
+  }
+  fs.writeFileSync(path.join(repo, "build-custom", "CMakeCache.txt"), "generated");
+  const created = sandbox.createSession(repo);
+  const { workspace } = sandbox.loadSession(created.id);
+  for (const rel of [".claude/worktrees", ".codex/worktrees", "build_release", "build-custom", "scratch/recovery"]) {
+    assert.equal(fs.existsSync(path.join(workspace, rel)), false, rel);
+  }
+  assert.equal(fs.existsSync(path.join(workspace, ".claude/commands/file.txt")), true);
+  assert.equal(fs.existsSync(path.join(workspace, "src/worktrees/file.txt")), true);
+});
+
+test("two broker processes do not create two workspaces for the same checkout", async () => {
+  const repo = fixtureRepo();
+  const modulePath = require.resolve("../../src/Singularity/Foreign/mcp/earthcall-sandbox.js");
+  const worker = `const fs=require('fs'),copy=fs.copyFileSync;fs.copyFileSync=(...a)=>{Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,50);return copy(...a)};try{console.log(JSON.stringify(require(process.argv[1]).createSession(process.argv[2])))}catch(e){console.log(JSON.stringify({error:e.message}))}`;
+  function run() {
+    return new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, ["-e", worker, modulePath, repo]);
+      let output = "";
+      child.stdout.on("data", (data) => { output += data; });
+      child.on("error", reject);
+      child.on("close", (code) => code ? reject(new Error(`worker exit ${code}`)) : resolve(JSON.parse(output)));
+    });
+  }
+  const results = await Promise.all([run(), run()]);
+  const created = results.find((result) => result.id);
+  assert.ok(created);
+  for (const result of results) {
+    if (result.error) assert.match(result.error, /being initialized/);
+    else assert.equal(result.id, created.id);
+  }
+  assert.equal(sandbox.createSession(repo).id, created.id);
+  const matching = fs.readdirSync(path.join(state, "sandboxes")).filter((id) => {
+    const file = path.join(state, "sandboxes", id, "session.json");
+    return fs.existsSync(file) && JSON.parse(fs.readFileSync(file)).source_root === fs.realpathSync(repo);
+  });
+  assert.deepEqual(matching, [created.id]);
+});
+
+test("independent MCP clients share edits and cannot discard the shared workspace", { timeout: 15000 }, async (t) => {
+  const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
+  const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
+  const repo = fixtureRepo();
+  const token = require("node:crypto").randomBytes(24).toString("hex");
+  const child = spawn(process.execPath, [path.resolve(__dirname, "../../scripts/mcp-gemini-server.js")], {
+    env: { ...process.env, EARTHCALL_MCP_ROOT: repo, EARTHCALL_MCP_HOST: "127.0.0.1", EARTHCALL_MCP_PORT: "0", EARTHCALL_MCP_TOKEN: token },
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill("SIGTERM");
+      await new Promise((resolve) => child.once("close", resolve));
+    }
+  });
+  const port = await new Promise((resolve, reject) => {
+    let logs = "";
+    const timer = setTimeout(() => reject(new Error("MCP fixture did not listen")), 5000);
+    child.stderr.on("data", (data) => {
+      logs += data;
+      const match = logs.match(/listening at http:\/\/127\.0\.0\.1:(\d+)\/mcp/);
+      if (match) { clearTimeout(timer); resolve(match[1]); }
+    });
+    child.on("error", (error) => { clearTimeout(timer); reject(error); });
+    child.on("exit", (code) => { clearTimeout(timer); reject(new Error(`MCP fixture exited ${code}: ${logs.slice(-1500)}`)); });
+  });
+  async function connect(name) {
+    const client = new Client({ name, version: "1.0" });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp?token=${token}`)));
+    return client;
+  }
+  async function call(client, name, args) {
+    const result = await client.callTool({ name, arguments: args });
+    return { ...result, value: JSON.parse(result.content[0].text) };
+  }
+  const first = await connect("Gemini A");
+  t.after(() => first.close());
+  const opened = await call(first, "earthcall_sandbox_create", { label: "Gemini A" });
+  assert.equal(opened.isError, undefined);
+  await call(first, "earthcall_sandbox_write_file", { session_id: opened.value.id, path: "src/hello.txt", content: "A's work survives the chat\n" });
+  await first.close();
+  const second = await connect("Gemini B");
+  t.after(() => second.close());
+  const reopened = await call(second, "earthcall_sandbox_create", { label: "Gemini B" });
+  assert.equal(reopened.value.id, opened.value.id);
+  assert.equal(reopened.value.reused, true);
+  const read = await call(second, "earthcall_sandbox_read_file", { session_id: reopened.value.id, path: "src/hello.txt" });
+  assert.match(read.value.content, /A's work survives the chat/);
+  const discard = await call(second, "earthcall_sandbox_discard", { session_id: reopened.value.id });
+  assert.equal(discard.isError, true);
+  assert.match(discard.value.error, /shared Gemini workspace/);
+  assert.equal(fs.readFileSync(path.join(repo, "src/hello.txt"), "utf8"), "hello\n");
+  const health = await fetch(`http://127.0.0.1:${port}/healthz`).then((response) => response.json());
+  assert.equal(health.sandbox.workspace_mode, "shared");
+});
 
 test("sandbox session copies working tree but excludes build/git style directories", () => {
   const repo = fixtureRepo();
@@ -139,7 +340,7 @@ function importFixture(t) {
   fs.appendFileSync(path.join(repo, "src/hello.txt"), "Zach's pre-existing edit\n");
   const { id } = sandbox.createSession(repo, "test handoff");
   const { workspace } = sandbox.loadSession(id);
-  t.after(() => sandbox.deleteSession(id));
+  t.after(() => sandbox.deleteSession(id, { allowShared: true }));
   function cli(...args) {
     return spawnSync(process.execPath, [importScript, ...args], {
       cwd: repo, encoding: "utf8", env: process.env,
@@ -147,6 +348,21 @@ function importFixture(t) {
   }
   return { repo, workspace, id, git, cli };
 }
+
+test("local shared commands and companion listing refer to the same persistent workspace", (t) => {
+  const { id, cli, workspace } = importFixture(t);
+  fs.writeFileSync(path.join(workspace, "src/hello.txt"), "both chats see this\n");
+  const opened = cli("--json", "shared");
+  assert.equal(opened.status, 0, opened.stderr);
+  assert.equal(JSON.parse(opened.stdout).id, id);
+  assert.equal(JSON.parse(opened.stdout).reused, true);
+  const selected = cli("--json", "use-shared", id);
+  assert.equal(selected.status, 0, selected.stderr);
+  const listed = cli("--json", "list");
+  assert.equal(listed.status, 0, listed.stderr);
+  assert.equal(JSON.parse(listed.stdout).find((session) => session.id === id).shared, true);
+  assert.equal(fs.readFileSync(path.join(workspace, "src/hello.txt"), "utf8"), "both chats see this\n");
+});
 
 test("local import previews and transfers only sandbox changes without staging", (t) => {
   const { repo, workspace, id, git, cli } = importFixture(t);

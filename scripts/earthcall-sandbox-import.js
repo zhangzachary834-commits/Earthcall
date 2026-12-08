@@ -9,6 +9,8 @@ const sandbox = require("../src/Singularity/Foreign/mcp/earthcall-sandbox.js");
 
 const usage = `Usage:
   node scripts/earthcall-sandbox-import.js list
+  node scripts/earthcall-sandbox-import.js shared
+  node scripts/earthcall-sandbox-import.js use-shared <session-id-or-label>
   node scripts/earthcall-sandbox-import.js preview <session-id-or-label> [-- <path> ...]
   node scripts/earthcall-sandbox-import.js apply   <session-id-or-label> [-- <path> ...]
 
@@ -35,7 +37,7 @@ function sessions() {
     .map((entry) => {
       const root = path.join(fs.realpathSync.native(dir), entry.name);
       // The broker publishes metadata after copying the workspace; skip incomplete sessions.
-      if (!fs.existsSync(path.join(root, "manifest.json"))) return null;
+      if (!fs.existsSync(path.join(root, "manifest.json")) || !fs.existsSync(path.join(root, "session.json"))) return null;
       const session = sandbox.loadSession(entry.name);
       if (session.id !== entry.name || session.workspace !== path.join(root, "workspace")) {
         throw new Error(`Invalid sandbox session at ${root}`);
@@ -49,8 +51,8 @@ function sessions() {
 function scanWorkspace(root, manifest, paths, included, visit, prefix = "") {
   for (const entry of dirEntries(path.join(root, prefix))) {
     if ([".git", ".ds_store"].includes(entry.name.toLowerCase())) continue;
-    if (sandbox._internal.shouldSkipCopy(entry.name, entry.isDirectory())) continue;
     const rel = prefix + entry.name;
+    if (sandbox._internal.shouldSkipCopy(entry.name, entry.isDirectory(), rel)) continue;
     if (entry.isDirectory()) {
       if (visit(rel)) scanWorkspace(root, manifest, paths, included, visit, `${rel}/`);
     } else if (included(rel)) {
@@ -225,20 +227,28 @@ function main(args) {
   }
   const [separator, ...paths] = options;
   if (!command || command === "--help" || command === "-h") return console.log(usage);
+  if (command === "shared" && !name) {
+    const checkout = fs.realpathSync.native(git(process.cwd(), ["rev-parse", "--show-toplevel"]).trimEnd());
+    console.log(JSON.stringify(sandbox.createSession(checkout, "Gemini Shared Workspace"), null, json ? 0 : 2));
+    return;
+  }
   if (command === "list" && !name) {
-    const available = sessions();
+    const available = sessions().map((session) => ({ ...session,
+      shared: fs.existsSync(session.source_root)
+        && sandbox.getSharedSession(session.source_root)?.id === session.id,
+    })).sort((a, b) => Number(b.shared) - Number(a.shared) || b.created_at.localeCompare(a.created_at));
     if (json) {
-      console.log(JSON.stringify(available.map(({ id, label, created_at, source_root }) =>
-        ({ id, label, created_at, source_root }))));
+      console.log(JSON.stringify(available.map(({ id, label, created_at, source_root, shared }) =>
+        ({ id, label, created_at, source_root, shared }))));
       return;
     }
     if (!available.length) console.log("No Gemini sandbox sessions found.");
     for (const s of available) {
-      console.log(`${s.id}  ${s.created_at}  ${JSON.stringify(s.label)}  ${s.source_root}`);
+      console.log(`${s.id}  ${s.created_at}  ${JSON.stringify(s.label)}${s.shared ? "  [SHARED]" : ""}  ${s.source_root}`);
     }
     return;
   }
-  if (!["preview", "apply"].includes(command) || !name || (separator !== undefined && (separator !== "--" || !paths.length))) {
+  if (!["preview", "apply", "use-shared"].includes(command) || !name || (separator !== undefined && (separator !== "--" || !paths.length))) {
     throw new Error(usage);
   }
 
@@ -251,6 +261,11 @@ function main(args) {
   const checkout = fs.realpathSync.native(git(process.cwd(), ["rev-parse", "--show-toplevel"]).trimEnd());
   if (checkout !== session.source_root) {
     throw new Error(`This sandbox belongs to ${session.source_root}. Run the command there.`);
+  }
+  if (command === "use-shared") {
+    if (options.length) throw new Error(usage);
+    console.log(JSON.stringify(sandbox.selectSharedSession(checkout, session.id), null, json ? 0 : 2));
+    return;
   }
   const scopes = paths.map((p) => p.replace(/^\.\//, "").replace(/\/$/, ""));
   for (const scope of scopes) pathParts(scope);

@@ -1,8 +1,8 @@
-# Earthcall Gemini MCP Gate — Vision + Disposable Laboratory
+# Earthcall Gemini MCP Gate — Vision + Shared Laboratory
 
 This bridge restores Gemini Tasks' ability to inspect the **actual local Earthcall checkout** and adds a tightly bounded execution laboratory for experiments and tests.
 
-The remote Gemini gate observes the real checkout and edits or runs commands inside a disposable sandbox copy. Use the local import command to bring the resulting changes into the checkout.
+The remote Gemini gate observes the real checkout and edits or runs commands inside one persistent sandbox shared across Gemini chats. Use the local import command to bring the resulting changes into the checkout.
 
 ## Architecture
 
@@ -16,7 +16,7 @@ Gemini Task / Firmament / Hydrogen
   Earthcall Gemini MCP broker
        /               \
       /                 \
- real checkout        disposable lab
+ real checkout        shared workspace
  READ ONLY            WRITE + EXECUTE
       |                    |
  root jail           Docker container
@@ -31,6 +31,29 @@ Gemini Task / Firmament / Hydrogen
 
 The sandbox source copy includes current uncommitted local files, but excludes `.git`, `node_modules`, `build`, caches, and common secret-bearing paths/files (`.env`, `.ssh`, `.aws`, private-key formats, credentials files, etc.). `.env.example` / `.env.sample` remain available as non-secret examples.
 
+## One workspace across Gemini chats
+
+Zach requested one shared sandbox instead of a new copy for every session (2026-12-08). `earthcall_sandbox_create` now means **open or create the shared workspace for this canonical checkout path**. Chat labels do not allocate copies or rename the workspace. Opening it preserves its files and original import baseline; later checkout edits are not silently copied over Gemini's work. Containers remain disposable, and the host checkout stays read-only.
+
+The live Earthcall workspace is **Gemini Shared Workspace**, ID `48122c724f1caf3c65b46183`. Existing chats holding legacy IDs must call `earthcall_sandbox_create` again to join it. Earlier complete and incomplete sandbox directories remain untouched; their work was not automatically merged into the new workspace.
+
+Local commands, from the originating checkout:
+
+```bash
+node scripts/earthcall-sandbox-import.js shared
+node scripts/earthcall-sandbox-import.js list
+# Before initializing a shared workspace, an existing complete sandbox may be selected instead:
+node scripts/earthcall-sandbox-import.js use-shared <session-id-or-label>
+```
+
+`use-shared` preserves the chosen workspace/manifest and refuses a silent switch if a different shared workspace is already selected. The shared binding and initialization lock live under the broker's private `shared/` state beside `sandboxes/`. Concurrent initialization refuses/retries rather than copying twice; interrupted initialization preserves its one partial copy for local inspection. Do not remove a lock until its recorded process has stopped. Copy errors caught during normal execution clean only the newly allocated partial copy.
+
+Shared edits are visible to other chats immediately. Read current files and coordinate conflicting edits; this does not provide isolated branches or a merge algorithm between simultaneous sandbox writes. Use the existing reviewed import workflow for checkout transfers. Nested agent worktrees, CMake output directories, recovery archives, caches and secrets are excluded from new seeds.
+
+The installed Mac import app has bidirectional merge features absent from this checkout's app source; this pass preserves it. Refresh that app and select **Gemini Shared Workspace**. A source-app build validates its optional shared marker/default selection, but is not an installed-app upgrade. [Implementation and live evidence](docs/audits/GEMINI_SHARED_SANDBOX_2026-12-08.md).
+
+Codex / GPT-6 / Sixth-One Sun / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` / 2026-12-08T12:58:00-08:00.
+
 ## Real-checkout observation tools
 
 - `earthcall_list_directory`
@@ -41,16 +64,16 @@ The sandbox source copy includes current uncommitted local files, but excludes `
 
 These remain read-only and root-jailed to Earthcall.
 
-## Disposable laboratory tools
+## Shared laboratory tools
 
 - `earthcall_get_sandbox_policy` — inspect current approval policy.
-- `earthcall_sandbox_create` — copy the current working tree into a disposable lab session.
+- `earthcall_sandbox_create` — open the same persistent workspace for this checkout; only the first call copies files.
 - `earthcall_sandbox_read_file` — inspect the lab copy.
 - `earthcall_sandbox_write_file` — edit only the lab copy.
 - `earthcall_sandbox_run` — execute a structured `argv` in the Docker sandbox.
 - `earthcall_sandbox_diff` — compare the lab copy against the source snapshot.
 - `earthcall_get_approval_status` — inspect a pending/approved/denied request.
-- `earthcall_sandbox_discard` — destroy the lab session.
+- `earthcall_sandbox_discard` — discard a legacy private lab; shared workspace deletion refuses.
 
 There is deliberately **no shell-string tool**. Commands are represented as an argv array, e.g.:
 
@@ -204,7 +227,7 @@ Treat the full `.../mcp?token=...` URL as a secret. Quick Tunnel + query-token a
 
 ```text
 @Earthcall Local
-Create a disposable sandbox named "first-lab".
+Open the shared sandbox with earthcall_sandbox_create. A new chat must get the same ID and see existing edits.
 Read package.json from the sandbox.
 Run ["node", "--version"].
 Then run the Gemini MCP policy/unit tests.

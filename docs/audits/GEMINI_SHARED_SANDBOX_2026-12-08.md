@@ -1,0 +1,34 @@
+# One persistent Gemini workspace per checkout
+
+Codex / GPT-6 / Sixth-One Sun / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` / 2026-12-08T13:00:56-08:00.
+
+Zach commissioned “ALL THE GEMINIS WORK IN ONE SANDBOX INSTEAD OF MUTIPLE SANNDBOXES FOR EACH NEW SESSION” and selected **Current Earthcall checkout** as the seed. This continues the [Gemini sandbox import task](../Agenda/Tasks/Specific%20Tasks/Channels%20and%20Language/Gemini_MCP_Sandbox_Import/Gemini_MCP_Sandbox_Import.md). Codex implemented shared workspace selection and reuse; no shared source semantics, authored ontology, or approval-policy weakening was requested or introduced.
+
+## Findings and resulting behavior
+
+At checkout `sync-from-earthcall-main`, HEAD `2dc07b0bf`, `createSession` generated a random ID and copied the entire source tree for every call. Generated directories outside the literal `build` name and nested `.claude/worktrees` were included. The live app-support sandbox tree measured about 69 GiB; it contained three complete sessions and four incomplete directories. All seven were preserved.
+
+`createSession` now obtains a private per-canonical-checkout initialization lock, reads a persistent shared binding, and returns the same existing ID without copying or refreshing the tree. A deterministic first-allocation ID prevents retries after interruption from creating another full directory. Valid completed copies whose binding publication was interrupted can be reused; incomplete state refuses for local recovery. Caught copy errors remove only the new allocation. The guard records its PID for interrupted-lock inspection, and never automatically steals a possibly active lock.
+
+New workspace seeds exclude known build variants, CMakeCache-bearing output directories, nested agent worktrees and `scratch/recovery`, while retaining authored agent instructions and ordinary `src/worktrees` folders. Existing secret exclusions and container restrictions remain. Shared workspace metadata and bindings remain outside Docker's writable workspace mount.
+
+The tool name stays `earthcall_sandbox_create` for compatibility; its description and initialization instructions explain that it opens a shared workspace. Labels do not change identity or rename the original label. Containers remain disposable; the workspace persists. Ordinary `earthcall_sandbox_discard` refuses the shared workspace, including a locally adopted legacy session. A local API's explicit `allowShared` path exists for deliberate administration/test cleanup and is not exposed by MCP.
+
+Local commands: `node scripts/earthcall-sandbox-import.js shared` opens the shared workspace; `list` marks/prioritizes it; `use-shared <id-or-label>` can adopt a complete legacy workspace before another selection exists. Adoption verifies the originating checkout and preserves original workspace/manifest bytes. A different existing selection refuses instead of silently switching.
+
+## Live activation and witnesses
+
+- Initialized **Gemini Shared Workspace**, ID `48122c724f1caf3c65b46183`, from this checkout. It contains 23,046 baseline entries and reports about **3.9 GiB** via `du`; this is not an exclusive physical-block or reclaimed-space claim. It is a one-time seed, not automatic ongoing checkout synchronization.
+- Reloaded the existing broker from v0.2.0 to **v0.3.0**, retaining localhost port 8765, the existing verified bearer credential and the original tunnel launcher. No new tunnel was opened. The credential was retrieved/validated privately and never printed or stored in a new file.
+- Because the running old bash launcher's cleanup still referred to its original broker PID, the replacement process has a small one-time supervisor that follows that launcher's lifetime and terminates the new broker when it exits. Operational files: `/private/tmp/earthcall-reload-gemini-shared.js` and `/private/tmp/earthcall-gemini-shared-live.log`; temporary wrapper PID at activation was 58881, original launcher PID 26063. These PIDs are historical evidence, not future commands to kill. Future ordinary launches use the updated checked-in server directly.
+- Two fresh independent clients connected to the actual live broker and called `earthcall_sandbox_create` with distinct labels. Both returned the exact shared ID, `reused: true`, `workspace_mode: shared`; both read its package file. The sandbox directory membership stayed unchanged. There are eight session directories after the one authorized seed; Finder's `.DS_Store` is not a ninth sandbox.
+- Initial loopback execution was denied by the local tool sandbox (`listen EPERM`). An authorized rerun with loopback access passed **37/37** Gemini repo/policy/sandbox tests. This includes separate MCP clients sharing edits after closing/reopening, discard refusal, cross-process/canonical-path reuse, competing initializers, independent checkouts, legacy adoption, baseline preservation, caught-copy cleanup, damaged-state refusal, generated-directory exclusions, real import CLI and Docker argument cage checks. Docker command execution uses the existing fake-Docker witness; this does not establish a new live Docker or native Engine run.
+- `scripts/macos/build_sandbox_import_app.sh` built the source app successfully. Its source recognizes an optional shared flag and prefers that workspace when starting, while retaining explicit manual selection on refresh.
+
+## Installed app and remaining limits
+
+The installed `~/Applications/Earthcall Sandbox Import.app` contains bidirectional `sync-preview`/`sync-apply` features absent from this checkout's source. Installing this checkout's app would regress those features, so the installed bundle was preserved. It can still list/select the new workspace by its **Gemini Shared Workspace** label. Source app build success is not installed-app or visual acceptance; the remaining UI checks are in [Person Verification](../Agenda/Tasks/For%20Zach/Person%20Verification%20List.md#shared-gemini-workspace-across-chats--2026-12-08).
+
+Old sessions and incomplete copies were neither merged nor deleted. Chats still holding those IDs retain their old workspace until they call `earthcall_sandbox_create` again. No automatic source refresh, old-ID redirect or cross-chat conflict merge is implemented: sharing means edits are immediately visible and chats must coordinate same-file changes. Existing reviewed imports continue to guard checkout divergence; no live checkout transfer was applied in this pass.
+
+For a stuck initialization, first inspect the named lock/PID and deterministic partial copy; do not indiscriminately purge sandboxes or auto-reset a shared workspace containing other chats' work. Recover remaining legacy edits before considering storage reclamation. The source tree was seeded before this final documentation update, which is expected: subsequent checkout edits do not overwrite the shared workspace automatically.

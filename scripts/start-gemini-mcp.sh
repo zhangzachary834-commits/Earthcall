@@ -113,7 +113,7 @@ fi
 cat <<MSG
 
 ======================================================================
-  EARTHCALL <-> GEMINI GATE IS OPEN  (VISION + LAB)
+  EARTHCALL <-> GEMINI GATE IS OPEN  (VISION + SHARED LAB)
 ======================================================================
 
 Gemini MCP URL:
@@ -135,7 +135,7 @@ Real-workspace observation tools:
   earthcall_git_status
   earthcall_git_diff
 
-Disposable laboratory tools:
+Shared laboratory tools (all Gemini chats reuse one workspace):
   earthcall_get_sandbox_policy
   earthcall_sandbox_create
   earthcall_sandbox_read_file
@@ -152,7 +152,7 @@ If sandbox laboratory is 'image-missing', run in another terminal:
   ./scripts/build-gemini-sandbox.sh
 
 Test prompt:
-  @Earthcall Local create a sandbox, run node --version in it, then show the sandbox diff.
+  @Earthcall Local open the shared sandbox, run node --version in it, then show the sandbox diff.
 
 Keep this terminal open. Closing it closes the temporary gate.
 Treat the full URL as a secret because it contains the access token.

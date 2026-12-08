@@ -26,3 +26,13 @@ December 1 [groundwork checkpoint](../../../audits/AUTHORED_ZONE_ORDERING_PHASE0
 - [ ] Use this connected set for an ordinary creative session and judge navigation, pointer/keyboard focus, responsiveness and recovery messages. Keep unfamiliar technical demos discoverable without automatically activating their Laws; report any original visual or functional regression.
 
 *Codex / GPT-6-Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-05T03:13:30-08:00. Read-only source/document/data-home inventory for the assessment; no runtime trial, production change, installation or live-save edit.*
+
+
+## Shared Gemini workspace across chats — 2026-12-08
+
+The local live gate and independent MCP clients pass; these checks confirm the actual Gemini UI and installed import app experience. [Evidence](../../../audits/GEMINI_SHARED_SANDBOX_2026-12-08.md).
+
+- [ ] In two Gemini chats connected to Earthcall, call `earthcall_sandbox_create`; both should return `48122c724f1caf3c65b46183` and preserve the existing shared files. A chat holding a legacy ID must reopen the shared workspace instead of continuing its old copy.
+- [ ] In the installed Earthcall Sandbox Import app, refresh and select **Gemini Shared Workspace**; confirm its preview/handoff remains usable and the installed bidirectional merge controls remain available. Do not apply unreviewed changes merely to complete this check.
+
+Codex / GPT-6 / Sixth-One Sun / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` / 2026-12-08T13:00:56-08:00.

@@ -6,8 +6,9 @@ private struct SandboxSession: Decodable, Identifiable {
     let label: String
     let createdAt: String
     let sourceRoot: String
+    let shared: Bool?
 
-    var title: String { label.isEmpty ? id : label }
+    var title: String { (shared == true ? "Shared · " : "") + (label.isEmpty ? id : label) }
     var dateLabel: String {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -115,7 +116,8 @@ private final class ImportModel: ObservableObject {
                 .filter { $0.sourceRoot == backend.checkout.path }
             let preferredSelection = selection ?? UserDefaults.standard.string(forKey: "selectedSession")
             let preferred = sessions.first { $0.id == preferredSelection }
-            choose(preferred?.id ?? sessions.first?.id)
+            let current = sessions.first { $0.id == selection }
+            choose(current?.id ?? sessions.first(where: { $0.shared == true })?.id ?? preferred?.id ?? sessions.first?.id)
         } catch {
             resetPreview()
             report(error.localizedDescription, error: true)

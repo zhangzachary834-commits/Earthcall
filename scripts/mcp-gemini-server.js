@@ -5,7 +5,7 @@
  * Earthcall Gemini Remote MCP
  *
  * Phase I: read-only access to the actual local Earthcall checkout.
- * Phase II: disposable, network-isolated Docker laboratory with local-only
+ * Phase II: shared, persistent, network-isolated Docker laboratory with local-only
  * approval gates for commands/file edits. The lab never writes the real repo.
  */
 
@@ -123,8 +123,8 @@ const TOOLS = [
   },
   {
     name: "earthcall_sandbox_create",
-    description: "Create a disposable writable sandbox copy of the current local Earthcall working tree. It includes current uncommitted files but excludes .git, node_modules, build/cache trees. The real Earthcall checkout is not writable from this sandbox.",
-    annotations: SANDBOX_MUTATION,
+    description: "Open the one persistent Gemini sandbox shared by all chats for this checkout. The first call copies the local working tree; later calls return the SAME id and preserve everyone's edits. Labels never create extra sandboxes. Coordinate shared file edits. The real checkout stays read-only; imports are local and reviewed.",
+    annotations: { ...SANDBOX_MUTATION, idempotentHint: true },
     inputSchema: {
       type: "object",
       properties: { label: { type: "string", maxLength: 200 } },
@@ -132,7 +132,7 @@ const TOOLS = [
   },
   {
     name: "earthcall_sandbox_read_file",
-    description: "Read a text file from a disposable sandbox session. Use this after sandbox edits to inspect the laboratory copy.",
+    description: "Read a text file from a sandbox workspace. The default Gemini workspace persists and is shared across chats.",
     annotations: READ_ONLY,
     inputSchema: {
       type: "object",
@@ -147,7 +147,7 @@ const TOOLS = [
   },
   {
     name: "earthcall_sandbox_write_file",
-    description: "Write/replace one UTF-8 file inside the disposable sandbox only. Approval is governed by fileEdits.mode. Default auto_sandbox accepts sandbox edits automatically; manual mode creates a local approval request. This never writes the real Earthcall checkout.",
+    description: "Write/replace one UTF-8 file inside the sandbox only. Other Gemini chats see edits in the shared workspace; read the current file before editing. Approval follows fileEdits.mode. This never writes the real checkout.",
     annotations: SANDBOX_MUTATION,
     inputSchema: {
       type: "object",
@@ -162,7 +162,7 @@ const TOOLS = [
   },
   {
     name: "earthcall_sandbox_run",
-    description: "Execute a STRUCTURED argv inside a disposable Docker laboratory. No shell string is accepted. Runtime is network-none, read-only container root, all Linux capabilities dropped, no-new-privileges, bounded CPU/RAM/PIDs/time, no Docker socket, no host HOME/secrets, and only the disposable sandbox workspace is writable. Command approval follows commands.mode; auto_except_review pauses commands whose configured program/tokens match.",
+    description: "Execute a STRUCTURED argv inside the Docker laboratory. Its workspace is shared across Gemini chats and persists; containers are disposable. No shell string. Runtime is network-none, read-only root, all capabilities dropped, no-new-privileges, bounded resources, no Docker socket or host HOME/secrets. Command approval follows commands.mode.",
     annotations: SANDBOX_MUTATION,
     inputSchema: {
       type: "object",
@@ -178,7 +178,7 @@ const TOOLS = [
   },
   {
     name: "earthcall_sandbox_diff",
-    description: "Compare a disposable sandbox session against the real Earthcall working tree snapshot it was created from. Returns workspace-only changes; does not apply them.",
+    description: "Compare a sandbox workspace against its creation snapshot. Shared workspace changes include work from other Gemini chats. This does not apply changes to the checkout.",
     annotations: READ_ONLY,
     inputSchema: {
       type: "object",
@@ -202,7 +202,7 @@ const TOOLS = [
   },
   {
     name: "earthcall_sandbox_discard",
-    description: "Delete a disposable sandbox session and all of its workspace-only edits. The real Earthcall checkout is untouched.",
+    description: "Delete a legacy private sandbox. The persistent shared Gemini workspace refuses this operation so ending one chat cannot erase everyone's edits.",
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     inputSchema: {
       type: "object",
@@ -218,12 +218,13 @@ function asText(obj) {
 
 function buildMcpServer() {
   const server = new Server(
-    { name: "earthcall-gemini-local-bridge", version: "0.2.0" },
+    { name: "earthcall-gemini-local-bridge", version: "0.3.0" },
     {
       capabilities: { tools: {} },
       instructions:
-        "This connected app gives read-only access to the Person's actual local Earthcall checkout plus a disposable execution laboratory. " +
-        "Inspect the real checkout with list/search/read/git tools. For experiments, create a sandbox, edit only that sandbox, and execute only structured argv through earthcall_sandbox_run. " +
+        "This connected app gives read-only access to the Person's actual local Earthcall checkout plus one persistent shared execution workspace. " +
+        "Call earthcall_sandbox_create to open the SAME sandbox across Gemini chats; it preserves existing edits and never refreshes them automatically. Coordinate edits with other chats and do not discard/reset it when a chat ends. " +
+        "Inspect the real checkout with list/search/read/git tools. Edit only the sandbox and execute only structured argv through earthcall_sandbox_run. " +
         "Sandbox execution has no network, no host secrets/HOME, no Docker socket, bounded resources, and cannot write the real Earthcall checkout. " +
         "When a tool returns approval_required, report the approval id to the Person; only the local Mac approval CLI can authorize it. Never claim a pending action ran.",
     }
@@ -305,9 +306,10 @@ const httpServer = http.createServer(async (req, res) => {
     const body = JSON.stringify({
       ok: true,
       service: "earthcall-gemini-local-bridge",
-      version: "0.2.0",
+      version: "0.3.0",
       root: path.basename(PROJECT_ROOT),
       sandbox: {
+        workspace_mode: "shared",
         command_mode: policy.commands.mode,
         file_edit_mode: policy.fileEdits.mode,
         image: process.env.EARTHCALL_SANDBOX_IMAGE || policy.image,
@@ -361,7 +363,9 @@ httpServer.on("clientError", (err, socket) => {
 
 httpServer.listen(PORT, HOST, () => {
   const policy = sandbox.loadPolicy(PROJECT_ROOT);
-  console.error(`[Earthcall Gemini MCP] bridge v0.2 listening at http://${HOST}:${PORT}/mcp`);
+  const address = httpServer.address();
+  const boundPort = typeof address === "object" && address ? address.port : PORT;
+  console.error(`[Earthcall Gemini MCP] bridge v0.3 listening at http://${HOST}:${boundPort}/mcp`);
   console.error(`[Earthcall Gemini MCP] Root jail: ${PROJECT_ROOT}`);
   console.error(`[Earthcall Gemini MCP] Sandbox: commands=${policy.commands.mode}, fileEdits=${policy.fileEdits.mode}, network=none`);
   console.error("[Earthcall Gemini MCP] Tunnel localhost over HTTPS, then append ?token=<your token> in Gemini Developer Mode.");

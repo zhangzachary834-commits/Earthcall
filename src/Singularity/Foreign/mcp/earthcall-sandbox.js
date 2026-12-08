@@ -109,8 +109,14 @@ function safeWorkspacePath(workspace, requested, { allowMissing = false } = {}) 
   return candidate;
 }
 
-function shouldSkipCopy(name, isDir) {
-  if (isDir) return COPY_SKIP_DIRS.has(name);
+function shouldSkipCopy(name, isDir, relativePath = name) {
+  if (isDir) {
+    const rel = relativePath.split(path.sep).join("/");
+    return COPY_SKIP_DIRS.has(name)
+      || /(^|\/)\.(claude|codex|gemini|antigravity)\/worktrees$/.test(rel)
+      || rel === "scratch/recovery"
+      || ["build_release", "build_debug", "build-asan", "build-wasm"].includes(name);
+  }
   const lower = String(name).toLowerCase();
   if (lower === ".env.example" || lower === ".env.sample") return false;
   if (COPY_SKIP_FILES.has(lower)) return true;
@@ -133,13 +139,14 @@ function copyTreeCow(sourceRoot, workspaceRoot, manifest, rel = ".") {
   const src = rel === "." ? sourceRoot : path.join(sourceRoot, rel);
   const entries = fs.readdirSync(src, { withFileTypes: true });
   for (const entry of entries) {
-    if (shouldSkipCopy(entry.name, entry.isDirectory())) continue;
+    const childRel = rel === "." ? entry.name : path.join(rel, entry.name);
+    if (shouldSkipCopy(entry.name, entry.isDirectory(), childRel)) continue;
     if (!entry.isDirectory() && shouldSkipCopy(entry.name, false)) continue;
     if (entry.name === ".DS_Store") continue;
 
-    const childRel = rel === "." ? entry.name : path.join(rel, entry.name);
     const srcPath = path.join(sourceRoot, childRel);
     const dstPath = path.join(workspaceRoot, childRel);
+    if (entry.isDirectory() && fs.existsSync(path.join(srcPath, "CMakeCache.txt"))) continue;
 
     if (entry.isSymbolicLink()) {
       let real;
@@ -187,49 +194,154 @@ function loadSession(sessionId) {
   const metaPath = sessionMetaPath(sessionId);
   if (!fs.existsSync(metaPath)) throw new Error(`Unknown sandbox session: ${sessionId}`);
   const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+  if (meta.id !== sessionId) throw new Error(`Invalid sandbox session metadata: ${sessionId}`);
   const workspace = fs.realpathSync.native(sessionWorkspace(sessionId));
   return { ...meta, workspace };
 }
 
-function createSession(projectRoot, label = "") {
-  const sourceRoot = fs.realpathSync.native(projectRoot);
-  const id = randomId(12);
-  ensurePrivateDir(sandboxDir());
-  const root = ensurePrivateDir(sessionRoot(id));
-  const workspace = path.join(root, "workspace");
-  fs.mkdirSync(workspace, { recursive: true, mode: 0o700 });
+function sharedPaths(sourceRoot) {
+  const key = crypto.createHash("sha256").update(`earthcall-shared-workspace-v1\0${sourceRoot}`).digest("hex");
+  const dir = path.join(dataRoot(), "shared");
+  return { dir, record: path.join(dir, `${key}.json`), lock: path.join(dir, `${key}.lock`), id: key.slice(0, 24) };
+}
 
-  const manifest = {};
-  copyTreeCow(sourceRoot, workspace, manifest);
+function withSharedLock(sourceRoot, action) {
+  const paths = sharedPaths(sourceRoot);
+  ensurePrivateDir(paths.dir);
+  let fd;
+  try { fd = fs.openSync(paths.lock, "wx", 0o600); }
+  catch (error) {
+    if (error.code === "EEXIST") throw new Error("Shared sandbox is being initialized/selected. Retry after it finishes; if interrupted, inspect its shared/*.lock before recovery. No extra copy was created.");
+    throw error;
+  }
+  try {
+    fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, source_root: sourceRoot, created_at: nowIso() }));
+    return action(paths);
+  } finally {
+    fs.closeSync(fd);
+    fs.unlinkSync(paths.lock);
+  }
+}
 
-  const meta = {
-    id,
-    label: String(label || "").slice(0, 200),
-    source_root: sourceRoot,
-    created_at: nowIso(),
-    environment: "linux-container",
-    network: "none",
-    source_copy: "local-working-tree-copy",
-    note: "The sandbox copy includes current local files/uncommitted edits, excluding .git, node_modules, build/cache trees and other generated directories.",
-  };
-  fs.writeFileSync(sessionMetaPath(id), JSON.stringify(meta, null, 2), { mode: 0o600 });
-  fs.writeFileSync(sessionManifestPath(id), JSON.stringify(manifest), { mode: 0o600 });
+function validateSharedSession(sourceRoot, id) {
+  const session = loadSession(id);
+  if (session.source_root !== sourceRoot) throw new Error("Shared sandbox belongs to a different checkout.");
+  if (session.workspace !== path.join(fs.realpathSync.native(sessionRoot(id)), "workspace")) {
+    throw new Error("Shared sandbox workspace must not be a symlink.");
+  }
+  readSessionManifest(id); // Never reuse/adopt an incomplete copy.
+  return session;
+}
+
+function readSharedSession(sourceRoot) {
+  const record = sharedPaths(sourceRoot).record;
+  if (!fs.existsSync(record)) return null;
+  const binding = JSON.parse(fs.readFileSync(record, "utf8"));
+  if (binding.source_root !== sourceRoot) throw new Error("Invalid shared sandbox binding.");
+  return validateSharedSession(sourceRoot, binding.session_id);
+}
+
+function getSharedSession(projectRoot) {
+  return readSharedSession(fs.realpathSync.native(projectRoot));
+}
+
+function publishSharedSession(paths, sourceRoot, id) {
+  const pending = `${paths.record}.pending-${randomId(6)}`;
+  try {
+    fs.writeFileSync(pending, JSON.stringify({ source_root: sourceRoot, session_id: id, selected_at: nowIso() }, null, 2), { flag: "wx", mode: 0o600 });
+    fs.renameSync(pending, paths.record);
+  } finally { fs.rmSync(pending, { force: true }); }
+}
+
+function sessionSummary(meta, reused) {
   return {
-    id,
-    label: meta.label,
-    created_at: meta.created_at,
-    environment: meta.environment,
-    network: meta.network,
-    source_copy: meta.source_copy,
-    note: meta.note,
-    workspace: "[private sandbox workspace]",
-    baseline_files: Object.keys(manifest).length,
+    id: meta.id, label: meta.label, created_at: meta.created_at,
+    environment: meta.environment, network: meta.network, source_copy: meta.source_copy,
+    workspace_mode: "shared", reused,
+    note: "One persistent workspace shared by Gemini chats for this checkout. Existing edits are preserved; opening it never refreshes or resets files from the checkout. Use the reviewed import workflow for transfers. Coordinate edits with other chats; do not discard this workspace when a chat ends.",
+    workspace: "[private shared sandbox workspace]",
+    baseline_files: Object.keys(readSessionManifest(meta.id)).length,
   };
 }
 
-function deleteSession(sessionId) {
+// Local selection only: preserve a legacy workspace and its creation baseline
+// without copying, relabelling, merging, or discarding any existing session.
+function selectSharedSession(projectRoot, sessionId) {
+  const sourceRoot = fs.realpathSync.native(projectRoot);
+  return withSharedLock(sourceRoot, (paths) => {
+    const selected = readSharedSession(sourceRoot);
+    if (selected && selected.id !== sessionId) throw new Error(`Shared sandbox already selected: ${selected.id}. Refusing to silently switch workspaces.`);
+    const session = validateSharedSession(sourceRoot, sessionId);
+    publishSharedSession(paths, sourceRoot, sessionId);
+    return sessionSummary(session, true);
+  });
+}
+
+function createSession(projectRoot, label = "") {
+  const sourceRoot = fs.realpathSync.native(projectRoot);
+  return withSharedLock(sourceRoot, (paths) => {
+    const existing = readSharedSession(sourceRoot);
+    if (existing) return sessionSummary(existing, true);
+    // Stable identity also prevents a killed first copy from producing a new
+    // giant directory on every retry. Incomplete copies refuse for recovery.
+    if (fs.existsSync(sessionRoot(paths.id))) {
+      const recovered = validateSharedSession(sourceRoot, paths.id);
+      publishSharedSession(paths, sourceRoot, paths.id);
+      return sessionSummary(recovered, true);
+    }
+    const meta = createWorkspace(sourceRoot, paths.id, label);
+    publishSharedSession(paths, sourceRoot, meta.id);
+    return sessionSummary(meta, false);
+  });
+}
+
+function createWorkspace(sourceRoot, id, label) {
+  ensurePrivateDir(sandboxDir());
+  const root = ensurePrivateDir(sessionRoot(id));
+  const workspace = path.join(root, "workspace");
+  try {
+    fs.mkdirSync(workspace, { recursive: true, mode: 0o700 });
+    const manifest = {};
+    copyTreeCow(sourceRoot, workspace, manifest);
+    const meta = {
+      id,
+      label: String(label || "").slice(0, 200),
+      source_root: sourceRoot,
+      created_at: nowIso(),
+      environment: "linux-container",
+      network: "none",
+      source_copy: "local-working-tree-copy",
+      workspace_mode: "shared",
+      note: "The shared sandbox was seeded once from local files/uncommitted edits, excluding .git, generated build trees, nested agent worktrees, caches, recovery archives, and secrets.",
+    };
+    fs.writeFileSync(sessionManifestPath(id), JSON.stringify(manifest), { mode: 0o600 });
+    fs.writeFileSync(sessionMetaPath(id), JSON.stringify(meta, null, 2), { mode: 0o600 });
+    return meta;
+  } catch (error) {
+    fs.rmSync(root, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+function deleteSession(sessionId, { allowShared = false } = {}) {
   const root = sessionRoot(sessionId);
   if (!fs.existsSync(root)) return { session_id: sessionId, deleted: false, note: "already absent" };
+  if (!fs.existsSync(sessionMetaPath(sessionId)) && !allowShared) {
+    throw new Error("Incomplete sandbox: preserve its files for local recovery instead of session cleanup.");
+  }
+  if (fs.existsSync(sessionMetaPath(sessionId))) {
+    const meta = loadSession(sessionId);
+    const record = sharedPaths(meta.source_root).record;
+    const binding = fs.existsSync(record) ? JSON.parse(fs.readFileSync(record, "utf8")) : null;
+    if (meta.workspace_mode === "shared" || binding?.session_id === sessionId) {
+      if (!allowShared) throw new Error("This is the shared Gemini workspace. Session cleanup cannot discard everyone's edits; preserve it when a chat ends.");
+      return withSharedLock(meta.source_root, () => {
+        fs.rmSync(root, { recursive: true, force: true });
+        if (binding?.session_id === sessionId) fs.unlinkSync(record);
+        return { session_id: sessionId, deleted: true };
+      });
+    }
+  }
   fs.rmSync(root, { recursive: true, force: true });
   return { session_id: sessionId, deleted: true };
 }
@@ -567,6 +679,8 @@ module.exports = {
   dataRoot,
   loadPolicy,
   createSession,
+  selectSharedSession,
+  getSharedSession,
   loadSession,
   readSessionManifest,
   deleteSession,

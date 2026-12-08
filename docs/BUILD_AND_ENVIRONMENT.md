@@ -373,7 +373,7 @@ Untracking does not affect clangd — the index regenerates locally regardless.
 
 ## Where data lives — the data home (2026-10-12)
 
-Gemini MCP sessions under the app-support folder are checkout copies. To preview and
+Gemini MCP now opens one persistent shared workspace per canonical checkout (2026-12-08); chat labels reuse its ID, edits and original baseline, while earlier private sessions remain available for recovery. The broker must load the updated code; the live gate was reloaded without replacing its tunnel. See [shared-workspace behavior and evidence](audits/GEMINI_SHARED_SANDBOX_2026-12-08.md). These app-support workspaces are checkout copies. To preview and
 bring their edits back into their originating checkout, see the
 [local sandbox import](../README_GEMINI_MCP.md#bring-geminis-changes-into-your-checkout).
 

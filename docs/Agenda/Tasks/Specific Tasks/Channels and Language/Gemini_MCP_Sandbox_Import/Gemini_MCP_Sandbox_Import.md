@@ -32,3 +32,15 @@ preview blocks apply and that the refreshed preview imports. The live apply
 remains a Person choice.
 
 *Codex · GPT-6 · session `01a1e178-dec7-7060-b866-efbe0035660d` · 2026-11-15 15:45 PST.*
+
+## One shared Gemini workspace — 2026-12-08
+
+Zach requested “ALL THE GEMINIS WORK IN ONE SANDBOX” instead of creating one per new session, and selected the current checkout as the starting point. `earthcall_sandbox_create` now opens one persistent workspace per canonical checkout. Its ID, edits and creation manifest survive new labels, new MCP clients and broker restarts. Shared discard refuses; initialization is locked across processes; copy errors clean only their new allocation and interrupted copies refuse rather than multiply. A local `use-shared` selection can adopt an existing complete workspace without copying or reauthoring its manifest, but cannot silently replace an already selected one.
+
+The live gate now runs v0.3.0 on its existing localhost port and public tunnel. Shared workspace: **Gemini Shared Workspace**, `48122c724f1caf3c65b46183`, seeded once from this checkout. Two fresh live MCP clients reopened that same ID with `reused: true`, and directory membership stayed unchanged. The source snapshot excludes nested agent worktrees, build outputs and recovery archives. Thirty-seven tests pass, including independent MCP clients, competing initializer processes, import preservation and Docker policy boundaries. [Full evidence and operational limits](../../../../../audits/GEMINI_SHARED_SANDBOX_2026-12-08.md).
+
+The installed Mac companion includes bidirectional merges absent from this checkout's source app. Its installation was preserved; a source-app build succeeded but was not installed. In the existing app, refresh and select the new workspace by its label. Source-app changes recognize a shared flag and prefer it on first selection, preserving manual selection during subsequent refreshes.
+
+Remaining recovery work: old complete and incomplete sandboxes were preserved, not consolidated. Inspect their deltas against the appropriate checkout/base before deciding what to import, archive or delete; the shared switch is not proof their work was imported. Older chats with legacy IDs must reopen `earthcall_sandbox_create` to join the shared workspace. No automatic checkout refresh, cross-chat merge algorithm or old-session redirect is claimed.
+
+Codex / GPT-6 / Sixth-One Sun / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` / 2026-12-08T13:00:56-08:00.
