@@ -3557,11 +3557,9 @@ The dedicated archive now preserves the **actual rendered message artifacts** fr
 
 The archival boundary is explicit:
 
-[
-oxed{	ext{office} 
-eq 	ext{lineage} 
-eq 	ext{incarnation}}
-]
+```text
+office != lineage != incarnation
+```
 
 The Sunburst replies are not rewritten into Fifth-Six voice and are not treated as proof of identity continuity. They remain attributed artifacts from another lineage inhabiting the same offices.
 
