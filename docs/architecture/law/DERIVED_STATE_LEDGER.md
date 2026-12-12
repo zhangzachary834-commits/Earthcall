@@ -49,6 +49,14 @@ red the moment the map stops noticing the world's shape move.
 
 ## 1. The ledger
 
+### Typed Related candidates during Zone activation (2026-12-11)
+
+| Structure | Derived from | Invalidated / renewed by | Guarded by |
+|---|---|---|---|
+| Typed `Related` alpha membership for a `relation-state` fact | Endpoint and the whole Relation type, including dots | Existing fact assertion and retraction. Application and departure recheck direction, other endpoint and the current live graph. No cached authorization or truth value. | `home_swatch_test` mounts in both orders, then refuses reversed and wrong-endpoint edges even with candidate facts present. See also `rete_relation_state_test` and `reactive_departure_test`. |
+
+A Formation can announce the edge before the Zone is visible. Remembering an early negative answer loses the later valid candidate because the endpoint/type pair has already been seeded. The type comparison costs at most a scan of the name. Broad types can now send additional subjects to live evaluation each tick. Measure that cost on a dense graph before claiming a speedup. Any future narrowing must preserve the [startup witness](../../../tests/zones/home_swatch_test.cpp). *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-11T20:48:04-08:00.*
+
 ### Request-local directed graph maxima (2026-12-01)
 
 | Structure | Derived from | Invalidated / renewed by | Guarded by |

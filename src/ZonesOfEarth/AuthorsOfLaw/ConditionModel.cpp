@@ -753,9 +753,17 @@ std::vector<std::size_t> ConditionNode::compileToRete(ReteNetwork& rete,
     // pure function of that text, so two leaves with the same key really do
     // want the same node.
     std::size_t alphaId = rete.internAuthoredAlpha(this->toJson().dump(), desc,
-        [orig, targetAttr, rootOf](const FactPtr& fact) {
+        [orig, targetAttr, rootOf, typedEdge = kind == Kind::Related && !relationType.empty()](const FactPtr& fact) {
             if (!fact->isState) return false;
             if (!fact->subject) return false;
+            // A Formation may publish its edge before its Zone enters the
+            // active graph. A false graph lookup then would be retained even
+            // after mounting, since seeding deduplicates (endpoint, type).
+            // Keep both endpoints as candidates. The live condition checks
+            // direction and the other endpoint at application / departure.
+            // Relation types are whole names, including any dots.
+            if (typedEdge && fact->type == "relation-state")
+                return fact->attribute == targetAttr;
             if (!targetAttr.empty()) {
                 if ((fact->type == "property-state" || fact->type == "relation-state") &&
                     rootOf(fact->attribute) != targetAttr) {

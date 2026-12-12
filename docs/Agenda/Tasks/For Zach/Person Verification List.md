@@ -18,6 +18,13 @@ December 1 [groundwork checkpoint](../../../audits/AUTHORED_ZONE_ORDERING_PHASE0
 
 ## Early digital home across cooperating Zones
 
+The [December 11 implementation plan](../../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md) proposes the following first trial. Wait for an isolated native build that exercises it. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-11T16:31:45-08:00.*
+
+- [ ] In an interactive trial, find **Share ink** below the BasicPixelChanger guide and **Apply Home ink** beside Shape Garden’s sidebar. Can you tell which ink is selected, shared and applied before pressing Create? The isolated native baseline showed white swatches and broken preview updates. Flag any unclear choice or overlap. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-11T20:48:04-08:00.*
+- [ ] Share a swatch from BasicPixelChanger, use it in Shape Garden and show the first torus at Home. Change the swatch and make a second solid. Confirm the first keeps its color and the second uses the new one.
+- [ ] Quit completely. From Home reopen the first solid, edit that original and check its Home view. Remove the exhibit and confirm the original still exists in the workshop.
+- [ ] Start a press in one tool and release over another. Confirm no stray art, move or creation, and that Return Home works even with the full-screen editor.
+
 **Proposed acceptance walk, 2026-12-05; not a claim that the integration is installed or ready.** Zach asked what remains for an early working digital home spanning the existing chess worlds, art editors, shape tools and technical Zones while authority development continues. This narrows the existing [inhabitation programme](../Specific%20Tasks/Zones%20and%20Ourverse/Make_the_Earth_Inhabitable/Make_the_Earth_Inhabitable.md) to a connected first set; preserve all original artifacts and behaviors. Implementation/native checks precede this Person walk.
 
 - [ ] From the chosen existing Home, find and open the participating chess, art and shape activities; change presentation and return without unintended loss of work, stuck input or a previous application's display taking over. Background activity follows the authored participation choices.

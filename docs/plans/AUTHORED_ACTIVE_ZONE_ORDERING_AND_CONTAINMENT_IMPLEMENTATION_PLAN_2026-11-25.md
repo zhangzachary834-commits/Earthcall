@@ -113,6 +113,8 @@ Break the potential cycle: containment reads Properties; Property access may con
 
 ## 4. Incremental implementation sequence
 
+The [early digital Home plan](EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md) supplies a working set of existing activities for these phases. Its first release tests one shared swatch and an exhibit across a fresh restart. The full migration still requires the Court, permission and consumer checks below. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-11T16:31:45-08:00.*
+
 Each phase has a reviewable result and an exit gate. Use the [Law migration ladder](../architecture/law/LAW_MIGRATION_FRAMEWORK.md#2-the-migration-ladder): legibility, decision events, authorable inputs, authored displacement, then deletion of superseded C++ decisions. These phases organize the work; they do not waive those rungs.
 
 ### Phase 0 — Preserve the counterexample and classify consumers

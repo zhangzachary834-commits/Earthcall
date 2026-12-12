@@ -3400,19 +3400,16 @@ void LawManager::seedStateFacts(Singular* being) {
     // category, every tick" law in the tree was in that state, the Synthesis
     // Studio's slider among them.
     //
-    // One fact per edge the being is the SOURCE of, attributed by relation
-    // type, which is what the alpha filters on. The fact only has to wake the
-    // node with the right subject — the compiled predicate behind it still
-    // answers the real question against the live graph.
+    // One candidate fact per (endpoint, relation type). A typed Related
+    // alpha admits the full type even while a Formation is mounting.
+    // Application and departure check the live graph for the actual edge.
     // Only the relation's own TYPE is read here, never its far endpoint.
     // `Relation::bId()` dereferences `_b` for a virtual getIdentifier(), and a
     // relation whose far end has already been destroyed is a real thing to
     // find in a graph — control_patterns_test holds several, left behind by
     // scoped Objects. This loop is not the place to discover that: it runs on
     // every being on the first tick, and one stale edge would take the whole
-    // engine down. The alpha filter matches on `attribute` alone, and the
-    // compiled predicate behind it re-reads the live graph anyway, so the far
-    // end is not needed and is deliberately not touched.
+    // engine down. No far endpoint is needed to seed a candidate.
     // Narrowed to the relation types some law actually names. A Related alpha
     // filters on nothing but the type, so a fact whose type no condition
     // mentions can wake no node — this is a provably-IMPOSSIBLE narrowing, the
