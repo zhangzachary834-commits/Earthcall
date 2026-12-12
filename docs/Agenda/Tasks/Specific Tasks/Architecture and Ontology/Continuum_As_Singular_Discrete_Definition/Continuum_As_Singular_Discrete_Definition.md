@@ -83,3 +83,14 @@ If a continuum like a fluid body is represented as a Singular with an exact math
 
 **Thoughts on this integration:**
 By formally connecting these two concepts, we unlock a powerful interaction: the moment a discrete object (like a stone) intersects the continuous boundary of our fluid `Singular`, the event bus can fire a discrete relation event. This intersection allows the discrete event system to trigger Laws (e.g., applying drag or buoyancy) based on the continuum's properties, while the fluid's internal Navier-Stokes substrate reacts to the stone's momentum as a boundary condition. It bridges the gap between the internal first-mover substrate calculation (fluid dynamics) and the Rete law evaluation (gameplay logic), ensuring the continuum remains an equal participant in the authored ontology.
+
+
+## Preserved Agenda entry 132
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **Continuum as Singular: Discrete Definition of Continua and Dynamic Internal Calculations** — Realize the ontology where continua (fluids, atmospheres, fields) are defined as individual Singulars with discrete forms and boundary properties governed by Laws, while internal fluid motion resolves via dynamic continuum calculations on the hardware substrate rather than discrete particle beings. → [full task](Specific%20Tasks/Architecture%20and%20Ontology/Continuum_As_Singular_Discrete_Definition/Continuum_As_Singular_Discrete_Definition.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

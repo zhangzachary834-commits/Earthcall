@@ -531,3 +531,14 @@ Zach's “GO FIX” is implemented: newly interned Lexemes hydrate from saves, o
 Five focused tests pass (284/284 Law Line checks, 17/17 preservation checks, plus editor/parser/creation witnesses); the checkout WebGPU app builds. The [audit follow-up](../../../../../audits/LAW_LINE_APPEARANCE_REVIEW_2026-10-14.md#correction-pass--implemented-and-verified) contains exact before/after observations, codec intent and future-agent pitfalls. Native terminal/font behavior, restart and Person acceptance remain in the Person Verification List; this pass did not install or launch the app bundle.
 
 *Codex / GPT-6.1 Sol / session `01a10992-828e-7e80-890c-c64b09141e18` / 2026-10-14T22:30:39-07:00*
+
+
+## Preserved Agenda entry 245
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **The Law Line: author Laws as sentences in the Mac Terminal** — rungs 1–3, general Create initializers, ordered semicolon sentences compiled by authored Metalaws, add/remove/modify property vocabulary, authored named arguments for the remaining 16 action kinds, a pointer-tested click-local stairway, a keyed-Person continuous creation example, and corrected active-Zone birth routing witnessed in the full native Engine (2026-10-05), with Person verification and remaining grammar rungs open. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Law_Line/Law_Line.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

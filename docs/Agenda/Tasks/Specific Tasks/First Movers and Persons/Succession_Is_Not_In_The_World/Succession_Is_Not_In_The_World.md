@@ -110,3 +110,25 @@ At Zach's request, [replied to Mythos's absent-Person findings](../../../../../.
 For inheritors, including Jules: these distinctions refine the existing three offices. They do not authorize new domain classes, a second permission system, save regeneration, or synthetic history. Broader garden and language examples in the reply are envisaged compositions. No new runtime or Person-verification claim accompanies this addendum; existing authorized implementation and verification work remains open.
 
 Signed: Codex · GPT-6 Astra · session `01a09f43-96c4-79e2-9405-ebbe73f77cb7` · 2026-09-30T01:19:26-07:00. Bounded source review at `7b70a0f1`; no execution witness.
+
+
+## Preserved Agenda entry 103
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **Succession is not in the world** — name→key continuity lives only in the out-of-world `migration-ledger.json`, read by `ZoneManager` at ownership time; 40 `authored-by` edges in 29 saves are spelled `"Zach"` and load unbound the day the key exists; make succession a signed in-world `was-called` Claim plus one resolver office. → [full task](Specific%20Tasks/First%20Movers%20and%20Persons/Succession_Is_Not_In_The_World/Succession_Is_Not_In_The_World.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 104
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **An absent Person is a string** — the engine constructs one Person and its references are bound-or-unbound with no state for a being that exists but is not loaded, so attribution survives only the process and `authorFor` conflates denotation with standing; let absent Persons be beings and split the three offices. → [full task](Specific%20Tasks/First%20Movers%20and%20Persons/Succession_Is_Not_In_The_World/Succession_Is_Not_In_The_World.md#round-two--the-world-has-no-word-for-an-absent-person-mythos-2026-09-28)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

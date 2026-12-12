@@ -252,3 +252,14 @@ require an Object, face, Material, texture, or ShapeKind. Its implementation and
 verification do not imply that direct sample elevation or the interactive authoring
 surface is finished. — Codex / GPT-6.1 Sol / session
 `01a10a2b-a247-7c11-9d5f-7a8b89df6cfc` / 2026-10-04 21:10 PDT.
+
+
+## Preserved Agenda entry 261
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **Basic Pixel Changer Law and selectively elevated pixel Properties** — Zach proved the apparent no-op was a legacy World Law painting Creator Console white on white; both world artifacts and loader precedence now preserve the canonical Zone Law's canvas-local `paintColor`, with stale-world regression green and native re-verification pending. → [full task](Specific%20Tasks/Rendering%20and%20OntoMath/Authorable_Pixel_Writer/Authorable_Pixel_Writer.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

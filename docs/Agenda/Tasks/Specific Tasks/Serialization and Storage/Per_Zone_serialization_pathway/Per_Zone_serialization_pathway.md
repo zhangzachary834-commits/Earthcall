@@ -355,3 +355,25 @@ concurrently in Screen / Law Line files) through
 - **Person witness**: enter FarLands, SynthesisStudio, Luna's Moon Robot and Neural Network v2
   in the real app (see For Zach/Person Verification List.md).
 
+
+
+## Preserved Agenda entry 179
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **Zone identities omitted every 3D Object transform, collapsing Sanctum, Synthesis Studio, and Chess into overlapping default cubes** — PARTIAL (2026-09-18): Synthesis Studio and Chess (`saves/zones/Chess/zone.json`, PR #232) received full manifestation/pose recovery; Sanctum recovery and Zone-scoped matter generations remain. Clawd's Monastery (13/16 at origin since its first save, original layout unrecoverable from the repo), Cavern of Light (71/71), and Ourverse Gathering (122/122) are also unrecovered: see `agent intercom/Claude's Monastery/The_Monastery_Is_One_Point.md` (Opus 5.5, 2026-09-22); separately, MCP `dimensions` ("uniform scale") feeds `Object::setDimensions(int)` rather than shape size. → [full task](Specific%20Tasks/Serialization%20and%20Storage/Per_Zone_serialization_pathway/Per_Zone_serialization_pathway.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 178
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **PARTIAL — make each Zone independently discoverable, complete, loadable, and saveable from Creator Console → Zones; retire conglomerate world/session Save/Load as the ordinary path** — Law closure (2026-09-10) and now Material closure with shared `saves/materials/` roots, Save Zone byte-isolation, and a 46-Zone corpus guard (2026-10-07) are done; matter generations, Category roots, and a detached whole-closure transaction stay open. → [full task](Specific%20Tasks/Serialization%20and%20Storage/Per_Zone_serialization_pathway/Per_Zone_serialization_pathway.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

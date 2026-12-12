@@ -57,3 +57,14 @@ The generator also serializes synapse Relations, but the inspected forward expre
 - [ ] Establish which authored Relations govern inference and training by changing the relevant topology in an isolated fixture and observing the corresponding computation; do not treat decorative edges as proof.
 
 These are narrow follow-ups for the new experiment, not a replacement ML framework. Use existing authored mathematics, Forms/Relations, and admission rules. Preserve real saved worlds; no generator or save was run or edited in this review. The broader interpretation appears in [When a Sentence Becomes a Place](../../../../../Reflections%20on%20Earthcall%27s%20Progression/Reflections%20on%20Trajectory/When_a_Sentence_Becomes_a_Place.md), §7.
+
+
+## Preserved Agenda entry 611
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **Formations with Neuro-Symbolic ML / OntoMath** — PARTIAL (2026-08-13): Implemented `Formation` neural structure with Hebbian learning in `LanguageSystem::tick`. Next step: migrate hardcoded constants to authorable Law rules. See [Specific Tasks/Architecture and Ontology/Neuro_Symbolic_Formations_and_ML/Neuro_Symbolic_Formations_and_ML.md](Specific%20Tasks/Architecture%20and%20Ontology/Neuro_Symbolic_Formations_and_ML/Neuro_Symbolic_Formations_and_ML.md). **Distinguish First Mover ML elements from Person-authored ML properties.**
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

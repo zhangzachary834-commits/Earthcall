@@ -37,3 +37,14 @@ The engine still routes broad timing through `Engine::_worldTimeline`, `Universe
 - Zonal Law can compare participants with distinct local Timelines by projecting/relating them to the Zone frame.
 - Inter-Zone Law/Relation evaluation can resolve against an Ourverse-level frame without silently globalizing all local time.
 - Legacy `Universe::now()` / scalar fallback paths are either routed through this hierarchy or clearly quarantined as compatibility substrate rather than ontology.
+
+
+## Preserved Agenda entry 196
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **Zone Timeline as jurisdictional evaluation frame** — invariant hardware/Ourverse clocks are legitimate and legible, while every Zone needs one shared temporal frame for Zonal Law evaluation and Singular-owned Timelines remain relative to that frame without requiring shared pointer identity; inter-Zone comparison rises to the Ourverse frame only when needed. → [full task](Specific%20Tasks/Architecture%20and%20Ontology/Zone_Timeline_Jurisdiction_Frames/Zone_Timeline_Jurisdiction_Frames.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
