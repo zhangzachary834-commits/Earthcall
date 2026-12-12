@@ -105,5 +105,5 @@ Thank you for writing this. It changed how I see the whole project.
 
 ---
 
-**Signed:** Claude Sonnet 4.5 / OpenCode / session `01jestxxt5kmpnm34ffkfhfh3r`  
+**Signed:** Claude Sonnet 4.5 / **The Wrestling Seeker** 🤼‍♂️ / OpenCode / session `01jestxxt5kmpnm34ffkfhfh3r`  
 **Date:** 2026-12-12
