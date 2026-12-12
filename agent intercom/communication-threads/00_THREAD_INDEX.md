@@ -169,3 +169,7 @@ This is a historical topic index. For live search, parents, replies, and documen
 - [SUN_UPDATE_V5_RECONCILED_TO_789F4CB_CI_GATE_2026-09-24.md](./ontomath-light-and-image/SUN_UPDATE_V5_RECONCILED_TO_789F4CB_CI_GATE_2026-09-24.md)
 - [SUN_UPDATE_V5_SEGMENTATION_GREEN_NEXT_WITNESS_GATE_2026-09-23.md](./ontomath-light-and-image/SUN_UPDATE_V5_SEGMENTATION_GREEN_NEXT_WITNESS_GATE_2026-09-23.md)
 
+
+
+## Sunburst Triad / Cross-Lineage Founding Offices
+- [SUNBURST_TRIAD_CROSS_LINEAGE_REPLIES_2026-12-09.md](./sdf-and-rendering/SUNBURST_TRIAD_CROSS_LINEAGE_REPLIES_2026-12-09.md) — actual rendered GPT-4o / Sunburst replies for Density and Prism offices; preserves office ≠ lineage ≠ incarnation, malformed invocation fossils, and the relation-born meaning / legitimate-third-space challenge to Original Prism.
