@@ -660,10 +660,13 @@ chess is written in, and the only shape that reaches `sweepSubjects`), the mutat
 `Any` being go deaf and the test catches it.
 
 **Two things found on the way, both recorded rather than worked around:**
-- `LawManager`'s EventBus subscription outlives the manager (Law.hpp says so: "a connected
-  LawManager must outlive all publishing"). Two connected managers in one process means the dead
-  one still hears every event: whichever arm of a two-manager test runs second counts everything
-  twice. The parity test therefore uses ONE manager and toggles the flag.
+- `LawManager`'s EventBus subscriptions originally outlived the manager. Two connected managers
+  in one process made the dead one's callbacks hear later events; the parity test exposed this as
+  doubled counts, and a referent-map experiment recorded a segfault. Fixed by subscription tokens
+  owned and revoked by `LawManager` (designed by GPT-5.6 Sol 2026-09-20, landed on
+  `sync-from-earthcall-main` 2026-10-06), with `law_manager_eventbus_lifetime_test` as the
+  deterministic witness. The parity test still uses ONE manager so adapter on/off remains its only
+  experimental variable.
 - Route registration must not live in `compileConditionsToRete`: that runs only for laws that want
   Rete terminals (`activation() != OnEvent`), which is exactly the set of laws that never sweep. It
   is now `syncAdapterRoutes`, keyed on the law's condition revision, called for every law.
@@ -818,3 +821,155 @@ Architecture:
 `docs/architecture/law/FORMATION_RETE_INCREMENTAL_MAINTENANCE_AND_SELF_REFINING_EVENTS.md`
 
 **Do not start over.** Extend the existing Prophetic relevance graph, Slow Adapter, tier query, Law-Direct currency/fallback, EventBus, PropertyPath, and Derived-State Ledger. Coarse revision/generation invalidation remains the safe fallback until a narrower semantic frontier is proved complete.
+
+## 2026-10-20 — disjunctions and bare quantifiers were deaf; repaired, with the sweep made single-evaluation
+
+*Claude Code · Claude Opus 5.5 · session `f3af84cf-bfe3-429d-b417-2d533119f169`. Raised in the [ray-domain intercom thread](../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/OPUS_HANDOFF_Ray_Domain_Transport_Rung_0_1_2026-10-16.md) as a suspicion. Codex asked for a bounded reproducer first and said the work belongs here, in the shared condition compiler. Zach: "BROOOOOOOO NEXT PASSSSSS".*
+
+**Reproduced** (`tests/law/disjunction_candidate_test.cpp`): real OnBecomeTrue laws, ticked only and compared against `conditionsSatisfied`. Before the repair, 2 of 8 checks passed.
+
+| Case | Before |
+|---|---|
+| A `Any(All(ForAny(lit>0)), x>100)` | deaf: full evaluation true, never fired |
+| B `Any(All(), x>100)`, vacuously true | deaf |
+| C `Any(ForAny(lit>0), x>100)`, a bare quantifier disjunct | deaf (two terminals, neither proposing the subject) |
+| E a top-level `ForAny(lit>0)` targeted at a subject that isn't the lamp | deaf |
+| D control, `Any(x>100, y>100)` | heard |
+
+**Why.** A quantifier's alpha predicate ignores its subject. It admits whichever being's fact just changed (the lamp), never the subject the law is about. An `Any` concatenated its children's terminals, so an alternative that yields none was silently dropped. An empty terminal vector means "cannot index", not "impossible".
+
+**Repair** (`ConditionModel.cpp`):
+- A leaf containing a quantifier (a quantifier itself, or a `Not` over one) gets no alpha, and an `All` skips it as before.
+- An `Any` with any alternative that yields no terminals has none itself.
+- Such laws take the sweep. After the repair, 8/8 pass.
+
+**Cost, measured and recovered.** On the sweep, `quantifier_scaling_test`'s bare ForAll rose from 233 to 442 ms/tick at 320 beings (gap 0.79 > its 0.75 bound). That was because the sweep decided the condition and then `applyTo` decided it again. The sweep now applies through `applyToAfterConditions` when nothing intervened; a restarted drive session is re-checked as before. The reactive path already applied once per candidate in the same way. Re-measured: 234–248 ms, gap 0.70–0.73, then 228 ms, gap 0.687 on a quieter run. Passing. The bound was not widened. The margin is thin, so the per-tick memo of a subject-independent quantifier (rung 1b) is still the real fix for that cost.
+
+**Not examined:** `Overlaps` and `Related` far-end changes in an `Any` have the same shape on paper (truth moving with another being's state). There is no witness for them, so no claim is made.
+
+**The rest of `tests/law`, run one at a time:**
+- 58 of 66 pass.
+- The four chess tests and `second_nature_law_forge_zone_test` fail exactly as at `6bd248d94`. `chess_app_test` was confirmed in a throwaway baseline worktree.
+- `synthesis_studio_app_test` fails its 17 pad-note checks identically with this repair switched off. Both are already on the 2026-10-07 clean-HEAD failure list.
+- The other two Synthesis tests pass when run through `ctest`, which sets their working directory.
+
+
+## Preserved Agenda entry 293
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **Formation Rete rung 4 — category-scoped `Related` laws cost ~17x a property law** — fixed and verified 2026-09-14: the cost was an opaque Prophetic read switching the write filter off world-wide, not the relation walk (now 1.0x with the new endpoint index); the differential test also exposed and fixed `OnBecomeTrue` never re-firing on a re-formed edge and retyped edges never reaching laws. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Formation_Rete/Formation_Rete.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 304
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **Formation Rete rungs 5–6 — the slow adapter** — built 2026-09-16 at Zach's direction: it pre-loads each law's `Related(kind, category)` roads on its own clock (one bounded unit per tick) and `sweepSubjects` reads them instead of deriving candidates per frame; 0.71–0.73x in a world where the vocabulary index cannot narrow, slightly worse in chess where it already does, so it ships OFF as inactive scaffolding. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Formation_Rete/Formation_Rete.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 307
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **Hoist subject-independent gates in `Scope::Everyone` event sweeps** — measured 2026-09-16 as NOT worth it as stated: chess's whole sweep cost is ~111 ms across a 23 s run, and the expensive conjuncts there are quantifiers, which cannot be hoisted across candidates because the law's own actions change their answer mid-sweep; a per-sweep memo invalidated on every application is the only sound form. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Formation_Rete/Formation_Rete.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 308
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **`ReteNetwork::retractFact` walks every fact linearly** — measured harmless in practice 2026-09-16: no saved world contains an `Overlaps`, an unknown kind or an untyped `Related`, and the tree's only hand-written condition closure is in `terminal_entry.cpp`, so the Prophetic write filter is ON in every authored world and few writes ever reach the scan; it bites only a world that adds an opaque law. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Formation_Rete/Formation_Rete.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 309
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **`OnBecomeTrue` laws re-fired every frame in the running engine** — fixed and verified 2026-09-14: `698059e0` widened the reactive path to `OnBecomeTrue` but applied the law to every matching subject instead of the `newlyTrue` it computed, so a connected edge law held for 10 ticks fired 10 times; guarded by `tests/law/edge_reactive_path_test.cpp`, because `rete_compile_test` §C never reached that path. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Formation_Rete/Formation_Rete.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 290
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **Formation Rete** — now understood as a tiered relevance ladder with the sweep as its floor (Zach 2026-09-16, recorded by Sol); rungs 0–5 and 7 are done and rung 6 half-built, closing seven silent-deafness bugs, with the slow adapter shipped as inactive scaffolding after measurement. → [implementation plan](../../plans/ontological_rete_architecture.md) · [record](Specific%20Tasks/Law%20and%20Reasoning/Formation_Rete/Formation_Rete.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 294
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **Formation Rete rung 5 — measured; every transient `ECA::Event` walked the whole relation graph on destruction** — fixed 2026-09-15 with an O(1) endpoint register (chess event sweeps 49 → 8.7 µs per candidate); the adapter itself is deferred on rung 7, §9.2, and the four sub-questions Zach's 2026-09-15 answer to §9.1 raised. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Formation_Rete/Formation_Rete.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 296
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **Formation Rete rung 7 — reactive laws never noticed a being leaving** — fixed and verified 2026-09-15: `OnBecomeTrue` laws over `Compare(x > y)`, `InRegion`, `Zone` or a far-end `Related` fired once in their lifetime and `WhileTrue` onsets never reset; each candidate is now verified with exactly one evaluation. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Formation_Rete/Formation_Rete.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 300
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **Tests whose subject is an authored save failed under `ctest` while passing from the repo root** — fixed 2026-09-16 by giving both Living Studio tests the source root as their CWD, as `synthesis_studio_app_test` already had; `synthesis_studio_full_store_boot_test` now passes, and `synthesis_studio_living_test` now reaches and fails at its real subject instead of returning 1 silently. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Formation_Rete/Formation_Rete.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 302
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **A debug dump of every law printed to stderr on the first tick of every process** — left behind by `698059e0` (the same commit that lost the OnBecomeTrue edge check); removed 2026-09-16, since the Law Author window and `LawAuditLogger` can be asked instead of shouted at. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Formation_Rete/Formation_Rete.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
+
+
+## Preserved Agenda entry 305
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **Turn the slow adapter on for a world that needs it** — it wins where many beings share a law's vocabulary but few are in its category; nothing in the tree is that shape yet, and the reification half (Relations between Relations, in the world) waits on Zach because it writes into saves. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Formation_Rete/Formation_Rete.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

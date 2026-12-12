@@ -1,0 +1,9 @@
+# Invariant 6, storage boundary: directory key vs. document identity (Stage 1 of Sol's follow-up plan, 2026-09-09)
+
+Original entry from ### Joys · Ourverse · Zones in the [preserved Agenda](../../../To-do%20list%20original%20before%20documentation%20organization.md), copied verbatim below. Relative paths in the original entry are relative to `docs/Agenda/Tasks/`. This record preserves the original status and evidence as recorded at the time; it does not independently reverify them.
+
+```text
+- ✅ **Invariant 6, storage boundary: directory key vs. document identity (Stage 1 of Sol's follow-up plan, 2026-09-09)** — done: `SaveSystem` gained `IdentityRecord{directoryKey, document}` and `listZoneIdentityRecords`/`listHomeIdentityRecords` so a Zone/Home's enumeration key is never re-derived from document content (the anti-pattern that let `BasicPixelChanger`'s mismatch go unnoticed). `hydrateFromZoneStore` now refuses — zero writes, no phantom live Zone — when a folder's key doesn't match its own document's identity, or when two directory entries (Home or Zone, one shared namespace) claim the same identity; refuses ALL claimants on a duplicate, never a "first winner." Surfaced and fixed a real bug this caught immediately: `admitFromJson`'s first-write fallback wasn't routing Homes to `writeHomeIdentity`, which had left a stale 32-object `saves/zones/Home/zone.json` duplicating the real 104-object `saves/homes/Home/home.json` — Zach authorized moving the stale one to `saves/backups/Home.orphaned-2026-09-09/` (not deleting). 10 tests in new `tests/zones/zone_identity_boundary_test.cpp`, entirely against sandboxed fixtures reproducing the real shapes — no real save file read by the test itself. Same task doc.
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

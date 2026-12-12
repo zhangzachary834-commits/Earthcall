@@ -15,7 +15,6 @@
 #include "ConstructedBeing/Singular/Property/ComputedProperty.hpp"
 #include "ConstructedBeing/Singular/Property/PropertyRef.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ECA.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 #include <GLFW/glfw3.h>
 #include <glm/gtc/quaternion.hpp>
 #include <algorithm>

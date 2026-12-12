@@ -254,6 +254,52 @@ int main() {
         check(located.size() <= 2, "a `within` cycle terminates");
     }
 
+    // ------------------------------------------------------------------
+    // 9. Phase 1 fixture contract: two explicit non-spatial constitutions.
+    // The fixture chooses score, not avatar position. Object custody still
+    // supplies the LEGACY frame here; this does not prove a new Person frame
+    // binding or authorize the old fallback for unresolved reads.
+    // ------------------------------------------------------------------
+    {
+        auto domain = std::make_shared<Zone>("fixture-score-domain", "");
+        domain->setDynamicProperty("dimension.score", std::string("fixture.score"));
+        auto copper = std::make_shared<Zone>("fixture-score-copper", "");
+        auto glass = std::make_shared<Zone>("fixture-score-glass", "");
+        for (const auto& child : {copper, glass}) {
+            child->setParentZone(domain->getIdentifier());
+            child->setExtent(extentOf(OntoMath::ScalarForm::variable("score")));
+        }
+        copper->setDynamicProperty(Zone::kExtentLo, 0.0);
+        copper->setDynamicProperty(Zone::kExtentHi, 1.0);
+        glass->setDynamicProperty(Zone::kExtentLo, 1.0);
+        glass->setDynamicProperty(Zone::kExtentHi, 2.0);
+        auto bearer = standing("fixture-score-bearer", 37.0f, 19.0f, -5.0f);
+        bearer->setDynamicProperty("fixture.score", 1.0);
+        const auto geometryPosition = bearer->getPosition();
+        domain->addObject(bearer);
+        mgr.addZone(domain);
+        mgr.addZone(copper);
+        mgr.addZone(glass);
+        const auto in = [&](const Zone& zone) {
+            const auto result = mgr.locate(*bearer);
+            return std::find(result.begin(), result.end(), &zone) != result.end();
+        };
+        check(in(*copper) && in(*glass),
+              "explicit scalar predicates [0,1] and [1,2] both hold at the inclusive endpoint 1");
+        check(lawSetValue(*bearer, PropertyPath::parse("fixture.score"), 2.0) ==
+                  PropertyPath::PathResult::Ok && !in(*copper) && in(*glass),
+              "the same geometry has different answers under two authored scalar predicates");
+        check(lawSetValue(*copper, PropertyPath::parse(Zone::kExtentHi), 2.0) ==
+                  PropertyPath::PathResult::Ok && in(*copper) && in(*glass),
+              "editing one predicate changes its answer without moving the bearer");
+        check(bearer->getPosition() == geometryPosition,
+              "scalar and predicate edits preserve the represented geometry position");
+        auto restored = makeZoneFromJson(zoneToJson(*copper));
+        check(restored && restored->extentHolds({{"score", PropertyValue(2.0)}}) &&
+                  !restored->extentHolds({{"score", PropertyValue(3.0)}}),
+              "the chosen scalar constitution and inclusive bounds survive the Zone codec");
+    }
+
     if (g_failures) {
         std::printf("dimensional_zone_test: %d FAILURES\n", g_failures);
         return 1;

@@ -63,3 +63,14 @@ Zach and Claude (Opus 4.6 via Claude Desktop) conducted a live field test of the
   - `screen_recorder_test`: **8/8 passed**.
   - `vfs_test`: **4/4 passed**.
   - `stream_channel_test`: **4/4 passed**.
+
+
+## Preserved Agenda entry 338
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **Option A: Model Context Protocol (MCP) Server Bridge (v2 Field-Tested) (2026-09-09)** — done and verified (2026-09-09): Upgraded MCP server to v2 with 17 tools including dedicated `earthcall_spawn_field` raymarched SDF creation, full OntoMath AST and template compilation for `earthcall_author_law`, raw JSON primitive `earthcall_write_property`, main-thread dispatch (`pollMainThread()`) eliminating crash risks, and auto-persistence for spawned entities across zone switches. → [full task](Specific%20Tasks/Channels%20and%20Language/Model_Context_Protocol_MCP_Server_Bridge/Model_Context_Protocol_MCP_Server_Bridge.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

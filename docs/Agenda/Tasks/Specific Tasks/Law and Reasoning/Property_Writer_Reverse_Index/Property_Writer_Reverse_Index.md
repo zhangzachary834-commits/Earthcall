@@ -34,3 +34,14 @@ The reverse index is a read-only view over serialized `ActionModel` and the exis
 - `law_graph_test` now proves nested model paths, ordinary property writes, authored-property grants, elevated-property writes, wildcard pixel writes, and the exclusion of PlayAudio read paths.
 
 Recorded by Codex, session `01a07a4c-2b09-7f62-b975-3a23084ddeaf`, 2026-09-07 17:02 PDT.
+
+
+## Preserved Agenda entry 231
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **Property Writer Reverse Index** — implementation complete (2026-09-07): Property Writers finds every nested Action node changing a queried path, groups results by Law, authored Relation, IF branch, or parent Action, and jumps to the exact card; ✅ Zach tested and committed it (`614714df` "added reverse search for action nodes on properties"). → [full task](Specific%20Tasks/Law%20and%20Reasoning/Property_Writer_Reverse_Index/Property_Writer_Reverse_Index.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

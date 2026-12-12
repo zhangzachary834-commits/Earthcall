@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
+#include <mutex>
 #include <unordered_map>
 #include <unordered_set>
 #include <map>
@@ -15,6 +16,62 @@
 #include <set>
 #include <utility>
 #include "Singularity/Screen/Renderer.hpp"
+#include "Singularity/OntoMath/LinearAlgebra.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
+
+namespace {
+struct FormationMemberIndex {
+    std::mutex mutex;
+    std::unordered_map<const Singular*, std::unordered_set<Formation*>> byMember;
+};
+
+FormationMemberIndex& formationMemberIndex() {
+    static auto* index = new FormationMemberIndex();
+    return *index;
+}
+
+void registerFormationMember(Formation* f, const Singular* s) {
+    if (!f || !s) return;
+    auto& idx = formationMemberIndex();
+    std::lock_guard<std::mutex> lock(idx.mutex);
+    idx.byMember[s].insert(f);
+}
+
+void unregisterFormationMember(Formation* f, const Singular* s) {
+    if (!f || !s) return;
+    auto& idx = formationMemberIndex();
+    std::lock_guard<std::mutex> lock(idx.mutex);
+    auto it = idx.byMember.find(s);
+    if (it == idx.byMember.end()) return;
+    it->second.erase(f);
+    if (it->second.empty()) idx.byMember.erase(it);
+}
+
+void unregisterAllFormationMembers(Formation* f, const std::vector<Singular*>& members, const Singular* root) {
+    if (!f || (members.empty() && !root)) return;
+    auto& idx = formationMemberIndex();
+    std::lock_guard<std::mutex> lock(idx.mutex);
+    auto detach = [&](const Singular* s) {
+        if (!s) return;
+        auto it = idx.byMember.find(s);
+        if (it == idx.byMember.end()) return;
+        it->second.erase(f);
+        if (it->second.empty()) idx.byMember.erase(it);
+    };
+    for (const Singular* s : members) detach(s);
+    detach(root);
+}
+
+void registerAllFormationMembers(Formation* f, const std::vector<Singular*>& members, const Singular* root) {
+    if (!f || (members.empty() && !root)) return;
+    auto& idx = formationMemberIndex();
+    std::lock_guard<std::mutex> lock(idx.mutex);
+    for (const Singular* s : members) {
+        if (s) idx.byMember[s].insert(f);
+    }
+    if (root) idx.byMember[root].insert(f);
+}
+} // namespace
 
 
 // Formation definition: bidirectional Singular Relation-graph with at least two Relations that look visually like a
@@ -72,6 +129,61 @@ Formation::Formation(const std::vector<Singular*>& members) {
     }
 }
 
+Formation::Formation(const Formation& o)
+    : Singular(o), members(o.members), relationMgr(o.relationMgr),
+      subformations(cloneSubformations(o.subformations, 0)),
+      pendingRelations(o.pendingRelations),
+      relationTypeTag(o.relationTypeTag), _root(o._root) {
+    registerAllFormationMembers(this, members, _root);
+}
+
+Formation& Formation::operator=(const Formation& o) {
+    if (this != &o) {
+        unregisterAllFormationMembers(this, members, _root);
+        Singular::operator=(o);
+        members = o.members;
+        relationMgr = o.relationMgr;
+        subformations = cloneSubformations(o.subformations, 0);
+        relationTypeTag = o.relationTypeTag;
+        _root = o._root;
+        pendingRelations = o.pendingRelations;
+        // _formationId intentionally kept: assignment replaces content,
+        // not identity.
+        registerAllFormationMembers(this, members, _root);
+    }
+    return *this;
+}
+
+Formation::~Formation() {
+    unregisterAllFormationMembers(this, members, _root);
+}
+
+void Formation::forgetBeingEverywhere(const Singular* being) {
+    if (!being) return;
+    bool removedAny = false;
+    {
+        auto& idx = formationMemberIndex();
+        std::lock_guard<std::mutex> lock(idx.mutex);
+        auto it = idx.byMember.find(being);
+        if (it == idx.byMember.end()) return;
+        for (Formation* f : it->second) {
+            if (!f) continue;
+            const auto oldSize = f->members.size();
+            f->members.erase(std::remove(f->members.begin(), f->members.end(), being),
+                             f->members.end());
+            if (f->members.size() != oldSize) removedAny = true;
+            if (f->_root == being) {
+                f->_root = nullptr;
+                removedAny = true;
+            }
+        }
+        idx.byMember.erase(it);
+    }
+    if (removedAny && Universe::isAlive()) {
+        Universe::instance().bumpStructuralRevision();
+    }
+}
+
 
 
 void Formation::addElement(const Singular& s) {
@@ -107,6 +219,7 @@ bool Formation::admitMember(Singular* s) {
     }
     if (hasMember(s)) return false;
     members.push_back(s);
+    registerFormationMember(this, s);
     return true;
 }
 
@@ -184,6 +297,7 @@ bool Formation::releaseMemberAt(Singular* s, int depth) {
         found = true;
     }
     if (_root == s) _root = nullptr;
+    unregisterFormationMember(this, s);
     relationMgr.removeInvolving(s);
     if (subformations.empty()) return found;
     if (depth + 1 >= kMaxFormationDepth) {
@@ -205,6 +319,7 @@ void Formation::removeMember(Singular* s) {
 }
 
 void Formation::clearMembers() {
+    unregisterAllFormationMembers(this, members, _root);
     members.clear();
     subformations.clear();
     _root = nullptr;
@@ -216,6 +331,7 @@ void Formation::clearRelations() {
 }
 
 void Formation::clear() {
+    unregisterAllFormationMembers(this, members, _root);
     members.clear();
     relationMgr = RelationManager{};
     subformations.clear();
@@ -250,11 +366,120 @@ bool Formation::reachesDirected(const std::string& from, const std::string& to,
     return false;
 }
 
+bool Formation::directedMaximalMembers(const std::string& relationType,
+                                      const std::vector<Singular*>& eligible,
+                                      std::vector<Singular*>& maximal,
+                                      std::string& unresolved) const {
+    // Zach asks for authored ordering; World Forger's Nov. 30 addendum gives
+    // the reverse-topological recurrence. This is only its graph arithmetic.
+    // Never turn the incidental traversal/output order into a tie breaker.
+    // Permit callers to replace their eligibility vector with the result.
+    std::vector<Singular*> aliasedInput;
+    const auto* input = &eligible;
+    if (&eligible == &maximal) {
+        aliasedInput = eligible;
+        input = &aliasedInput;
+    }
+    maximal.clear();
+    unresolved.clear();
+    const auto refuse = [&](const char* cause) {
+        maximal.clear();
+        unresolved = cause;
+        return false;
+    };
+    if (relationType.empty()) return refuse("missing-relation-kind");
+    for (const auto& pending : pendingRelations) {
+        if (!pending || pending->type == relationType)
+            return refuse("pending-relation-endpoints");
+    }
+
+    std::vector<Singular*> vertices;
+    std::unordered_map<const Singular*, size_t> slots;
+    std::unordered_map<std::string, const Singular*> identifiers;
+    for (Singular* member : members) {
+        if (!member) return refuse("missing-member");
+        if (slots.count(member)) continue;
+        const auto id = member->getIdentifier();
+        if (id.empty()) return refuse("missing-member-identifier");
+        const auto [identity, inserted] = identifiers.emplace(id, member);
+        if (!inserted && identity->second != member)
+            return refuse("ambiguous-member-identifier");
+        slots.emplace(member, vertices.size());
+        vertices.push_back(member);
+    }
+
+    std::vector<unsigned char> selected(vertices.size(), 0);
+    for (Singular* member : *input) {
+        const auto found = slots.find(member);
+        if (found == slots.end()) return refuse("eligible-not-member");
+        selected[found->second] = 1;
+    }
+    // Compact adjacency: one offset range per vertex and one contiguous
+    // target array, rather than an allocation for every nonempty vertex.
+    std::vector<size_t> offsets(vertices.size() + 1, 0);
+    std::vector<size_t> indegree(vertices.size(), 0);
+    for (const auto& edge : relationMgr.getAll()) {
+        if (!edge) return refuse("missing-relation");
+        if (edge->type != relationType) continue;
+        if (!edge->directed) return refuse("undirected-order-edge");
+        if (!edge->hasEndpoints()) return refuse("unresolved-relation-endpoints");
+        const auto from = slots.find(edge->a());
+        const auto to = slots.find(edge->b());
+        if (from == slots.end() || to == slots.end())
+            return refuse("relation-endpoint-not-member");
+        ++offsets[from->second + 1];
+        ++indegree[to->second];
+    }
+    for (size_t i = 1; i < offsets.size(); ++i) offsets[i] += offsets[i - 1];
+    std::vector<size_t> outgoing(offsets.back());
+    auto nextOffset = offsets;
+    for (const auto& edge : relationMgr.getAll()) {
+        if (edge->type != relationType) continue;
+        outgoing[nextOffset[slots.at(edge->a())]++] = slots.at(edge->b());
+    }
+
+    // Kahn traversal is bounded by the supplied graph, without recursion or
+    // a new policy budget. Validate the WHOLE graph before eligibility masks
+    // can exclude an inactive intermediary or conceal a cycle.
+    std::vector<size_t> topology;
+    topology.reserve(vertices.size());
+    for (size_t i = 0; i < vertices.size(); ++i)
+        if (indegree[i] == 0) topology.push_back(i);
+    for (size_t cursor = 0; cursor < topology.size(); ++cursor) {
+        const auto vertex = topology[cursor];
+        for (size_t e = offsets[vertex]; e < offsets[vertex + 1]; ++e) {
+            const auto next = outgoing[e];
+            if (--indegree[next] == 0) topology.push_back(next);
+        }
+    }
+    if (topology.size() != vertices.size()) return refuse("directed-cycle");
+
+    std::vector<unsigned char> higher(vertices.size(), 0);
+    for (auto it = topology.rbegin(); it != topology.rend(); ++it) {
+        for (size_t e = offsets[*it]; e < offsets[*it + 1]; ++e) {
+            const auto next = outgoing[e];
+            if (selected[next] || higher[next]) {
+                higher[*it] = 1;
+                break;
+            }
+        }
+    }
+    for (size_t i = 0; i < vertices.size(); ++i)
+        if (selected[i] && !higher[i]) maximal.push_back(vertices[i]);
+    return true;
+}
+
 bool Formation::mayAdmitRelation(const std::shared_ptr<Relation>& r) const {
     if (!r || !r->hasEndpoints()) return false;
     if (r->a() == r->b()) return false;
     if (!r->directed) return true;   // mutual bonds are a set, not a regress
     return !reachesDirected(r->bId(), r->aId(), r->type);
+}
+
+bool Formation::retainRelation(const std::shared_ptr<Relation>& r) {
+    if (!mayAdmitRelation(r) || !relationMgr.retain(r)) return false;
+    integrateRelationTopology(r);
+    return true;
 }
 
 bool Formation::addRelation(const std::shared_ptr<Relation>& r) {
@@ -269,10 +494,10 @@ bool Formation::addRelation(const std::shared_ptr<Relation>& r) {
     if (!r->hasEndpoints()) {
         if (std::find(pendingRelations.begin(), pendingRelations.end(), r) == pendingRelations.end()) {
             pendingRelations.push_back(r);
+            std::fprintf(stderr,
+                "Formation '%s': PENDING relation '%s' (%s -> %s) waiting for Singular endpoints.\n",
+                getIdentifier().c_str(), r->type.c_str(), r->aId().c_str(), r->bId().c_str());
         }
-        std::fprintf(stderr,
-            "Formation '%s': PENDING relation '%s' (%s -> %s) waiting for Singular endpoints.\n",
-            getIdentifier().c_str(), r->type.c_str(), r->aId().c_str(), r->bId().c_str());
         return false;
     }
     if (!mayAdmitRelation(r)) {
@@ -462,6 +687,7 @@ Formation::Topology Formation::resolveTopology() {
     const std::vector<std::shared_ptr<Relation>> oldRelations = relationMgr.getAll();
     Singular* oldRoot = _root;
 
+    unregisterAllFormationMembers(this, members, _root);
     members.clear();
     relationMgr = RelationManager{};
     subformations.clear();
@@ -570,7 +796,7 @@ std::shared_ptr<Formation> Formation::findOrCreateRelationFormation(const std::s
             primary->admitMember(member);
         }
         for (const auto& rel : secondary->relations().getAll()) {
-            primary->relations().add(rel);
+            primary->relations().retain(rel);
         }
     }
 
@@ -603,7 +829,8 @@ void Formation::integrateRelationTopology(const std::shared_ptr<Relation>& r) {
     // Share the relation rather than copying it: a subformation is a view onto
     // the same bond, not a second bond. Copies drifted whenever the original's
     // attachment was re-measured, and merges then carried stale duplicates.
-    groupedFormation->relationMgr.add(r);
+    // Deriving another view of this same bond is not another interaction.
+    groupedFormation->relationMgr.retain(r);
 }
 
 void Formation::reintegrateRelationsFor(Singular* s) {
@@ -651,36 +878,32 @@ void Formation::applyAttachmentRelations() {
 
             if (rel->attachment.inheritTranslation || rel->attachment.inheritRotation || rel->attachment.inheritScale) {
                 if (rel->attachment.inheritRotation && rel->attachment.inheritScale && rel->attachment.inheritTranslation) {
-                    nextTransform = parentTransform * rel->attachment.localOffset;
-                } else {
-                    glm::vec3 translation = rel->attachment.inheritTranslation
-                        ? glm::vec3(parentTransform * glm::vec4(glm::vec3(rel->attachment.localOffset[3]), 1.0f))
-                        : glm::vec3(childTransform[3]);
-
-                    glm::mat4 rebuilt = glm::translate(glm::mat4(1.0f), translation);
-                    if (rel->attachment.inheritRotation) {
-                        glm::vec3 parentX = glm::normalize(glm::vec3(parentTransform[0]));
-                        glm::vec3 parentY = glm::normalize(glm::vec3(parentTransform[1]));
-                        glm::vec3 parentZ = glm::normalize(glm::vec3(parentTransform[2]));
-                        glm::mat4 rotationOnly(1.0f);
-                        rotationOnly[0] = glm::vec4(parentX, 0.0f);
-                        rotationOnly[1] = glm::vec4(parentY, 0.0f);
-                        rotationOnly[2] = glm::vec4(parentZ, 0.0f);
-                        rebuilt *= rotationOnly;
-                    } else {
-                        glm::vec3 childX = glm::normalize(glm::vec3(childTransform[0]));
-                        glm::vec3 childY = glm::normalize(glm::vec3(childTransform[1]));
-                        glm::vec3 childZ = glm::normalize(glm::vec3(childTransform[2]));
-                        rebuilt[0] = glm::vec4(childX, 0.0f);
-                        rebuilt[1] = glm::vec4(childY, 0.0f);
-                        rebuilt[2] = glm::vec4(childZ, 0.0f);
+                    const auto parentAuthored = OntoMath::MatrixValue::fromGlmMat4(parentTransform);
+                    const auto localAuthored = OntoMath::MatrixValue::fromGlmMat4(rel->attachment.localOffset);
+                    const auto composed = OntoMath::affineCompose(parentAuthored, localAuthored);
+                    const auto lowered = composed ? composed->toGlmMat4() : std::nullopt;
+                    if (!lowered) {
+                        std::fprintf(stderr,
+                            "Formation::applyAttachmentRelations: REFUSED invalid full-inheritance affine composition.\n");
+                        continue;
                     }
-
-                    glm::vec3 scale = rel->attachment.inheritScale
-                        ? extractScale(parentTransform * rel->attachment.localOffset)
-                        : extractScale(childTransform);
-                    rebuilt = glm::scale(rebuilt, scale);
-                    nextTransform = rebuilt;
+                    nextTransform = *lowered;
+                } else {
+                    const auto parentAuthored = OntoMath::MatrixValue::fromGlmMat4(parentTransform);
+                    const auto childAuthored = OntoMath::MatrixValue::fromGlmMat4(childTransform);
+                    const auto localAuthored = OntoMath::MatrixValue::fromGlmMat4(rel->attachment.localOffset);
+                    const auto selected = OntoMath::affineSelectTRS(
+                        parentAuthored, childAuthored, localAuthored,
+                        rel->attachment.inheritTranslation,
+                        rel->attachment.inheritRotation,
+                        rel->attachment.inheritScale);
+                    const auto lowered = selected ? selected->toGlmMat4() : std::nullopt;
+                    if (!lowered) {
+                        std::fprintf(stderr,
+                            "Formation::applyAttachmentRelations: REFUSED invalid partial-inheritance affine composition.\n");
+                        continue;
+                    }
+                    nextTransform = *lowered;
                 }
             }
 
@@ -713,6 +936,7 @@ std::vector<std::shared_ptr<Formation>> Formation::cloneSubformations(
         copy->relationMgr = sub->relationMgr;
         copy->relationTypeTag = sub->relationTypeTag;
         copy->_root = sub->_root;
+        registerAllFormationMembers(copy.get(), copy->members, copy->_root);
         copy->subformations = cloneSubformations(sub->subformations, depth + 1);
         copies.push_back(std::move(copy));
     }

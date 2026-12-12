@@ -60,3 +60,14 @@ The initial renderer patch temporarily supplied a hardcoded Henyey-Greenstein fa
   - Colonnade of stone pillars, altar dais where the central light shaft strikes, polished flagstone floor, and physics stele explaining the participating medium transport.
 
 **Signed:** Antigravity / Gemini · session `46a7b4aa-6373-429b-af0e-3377758af9ff` · 2026-09-24 11:45 PDT
+
+
+## Preserved Agenda entry 341
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **Volumetric Light Beams Shining Through Mist (2026-09-24)** — implemented (2026-09-24): Volumetric light shafts through participating mist using authored fields, bounded local occluder sphere-tracing, and the Sanctuary of Sunlit Mist demonstration. Cross-rung reconciliation preserves V3's isotropic phase when `volumePhase` is absent; directional/forward phase behavior must be explicitly authored. → [full task](Specific%20Tasks/Rendering%20and%20OntoMath/Volumetric_Mist_Light_Beams/Volumetric_Mist_Light_Beams.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

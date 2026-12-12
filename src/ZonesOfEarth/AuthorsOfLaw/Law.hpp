@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ConstructedBeing/Singular/Property/PropertyValue.hpp"
 #include "Singularity/Core/EventBus.hpp"
 #include "Singularity/Execution/ExecutionChannel.hpp"
 #include "Relation/Formation/Formation.hpp"
@@ -7,7 +8,6 @@
 #include "Relation/Relation.hpp"
 #include "Relation/RelationManager.hpp"
 #include "Relation/Traversal/SlowAdapter.hpp"
-#include "../Physics/Physics.hpp"
 #include "ConstructedBeing/Singular/Singular.hpp"
 #include "../Zone/Zone.hpp"
 #include "ECA.hpp"
@@ -78,6 +78,9 @@ public:
         std::string lawId;
         std::string targetId;
         ApplicationResult result{ApplicationResult::NoTarget};
+        // A Kernel refusal must say what was refused without disclosing the
+        // protected Person's identifier through a qualified action path.
+        std::string refusalReason;
         std::vector<std::string> conditionDescriptions;
         std::vector<std::string> actionDescriptions;
 
@@ -250,6 +253,10 @@ public:
         _authorityLevel = level < kAuthoredCeiling ? level : kAuthoredCeiling;
     }
     void grantAuthority(int level) { _authorityLevel = level; }
+
+    // Relation-based authority precedence (AD-24, AD-37)
+    bool hasAuthorityOver(const Law& other) const;
+    bool hasEqualOrHigherStandingThan(const Law& other) const;
 
     ConditionMode conditionMode() const { return _conditionMode; }
     void setConditionMode(ConditionMode mode) { _conditionMode = mode; }
@@ -430,6 +437,11 @@ private:
     void propSetName(const std::string& v) { setName(v); }
     bool propDrives() const { return _drives; }
     void propSetDrives(const bool& v) { _drives = v; }
+    std::shared_ptr<PropertyList> propAuthors() const;
+    std::shared_ptr<PropertyList> propTargets() const;
+    std::shared_ptr<PropertyList> propAuthorityOver() const;
+    bool propIsFirstMover() const { return isFirstMover(); }
+    int propAuthority() const { return _authorityLevel; }
 
     std::string _lawId;
     std::string _name;
@@ -483,6 +495,7 @@ struct ReteFact {
     std::shared_ptr<const ECA::Event> occurrence;
     bool isState{false};
     bool dirty{true};
+    std::uint64_t policyRevision{0};
 };
 using FactPtr = std::shared_ptr<ReteFact>;
 
@@ -891,12 +904,19 @@ public:
     // evaluates the network and drains the agenda into applyTo. Event facts
     // are transient: consumed by the round that evaluates them.
     //
-    // NOTE: the EventBus has no unsubscribe, so a connected LawManager must
-    // outlive all publishing (engine-lifetime object). Handlers run on the
-    // publishing thread; keep publishing on the main thread for now.
+    // EventBus registrations are owned by this manager and revoked in its
+    // destructor. Handlers still run on the publishing thread; keep Law events
+    // on the main thread for now.
     // ------------------------------------------------------------------
     void connectToEventBus();
     bool isConnected() const { return _connected; }
+
+    // The running Engine binds the live LawManager so subsystems (Creation,
+    // Rendering, Law Authoring) can reach it without going through Physics.
+    // Self-clears in ~LawManager() so block-scoped managers in tests never dangle.
+    static LawManager* live();
+    static void setLive(LawManager* manager);
+
     // Releases the static Singular hooks this manager installed, if it is the
     // one that installed them. Without this, a block-scoped LawManager dies
     // before the beings declared above it and their destructors call back into
@@ -1086,6 +1106,7 @@ private:
     // Deliberately a sentinel no real revision can equal, so the first tick
     // always builds rather than trusting an empty index.
     mutable uint64_t _vocabularyBuiltAt = std::numeric_limits<uint64_t>::max();
+    mutable uint64_t _lastSeededStructuralRevision = std::numeric_limits<uint64_t>::max();
     // The Law::textRevision() `_indexedNames` was read off the register at.
     // Collecting that name set is what every sweep used to pay for: a fresh
     // unordered_set<std::string> built from EVERY law's requiredProperties(),
@@ -1129,6 +1150,8 @@ private:
     // notice they have gone stale rather than trusting that whoever edited
     // the condition remembered to say so.
     std::unordered_map<std::string, std::uint64_t> _compiledConditionRevision;
+    // derivedReadingRevision() when the terminals above were last decided.
+    std::uint64_t _compiledDerivedReadingRevision = 0;
     // Rebuild this law's terminals if its condition changed (or drop them if
     // it no longer wants any). Cheap when nothing moved: one map lookup.
     void syncReteCompilation(Law& law);
@@ -1263,6 +1286,11 @@ private:
     // sound and why it is worth doing.
     std::unordered_set<std::string> _relationTypesInPlay;
     bool _connected = false;
+    // Beneath the Kernel (No Black Box exemption): EventBus registration
+    // handles for the two `this`-capturing listeners connectToEventBus()
+    // installs; revoked in ~LawManager.
+    Core::EventBus::SubscriptionToken _ecaEventSubscription;
+    Core::EventBus::SubscriptionToken _customEventSubscription;
     bool _dirty = false;
     TickTiming _tickTiming;
 

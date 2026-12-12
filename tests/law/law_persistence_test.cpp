@@ -227,7 +227,7 @@ int main() {
             person.position() = glm::vec3(3.0f, 4.0f, 5.0f);
             ::Core::Camera camera;
             ZoneManager zones;
-            loco->step(person, camera, window, zones, 0.016f, false, true);
+            loco->step(person, camera, window, zones, 0.016f, true);
             assert(nearf(person.position().x, 3.0f) && nearf(person.position().y, 4.0f)
                    && nearf(person.position().z, 5.0f));
 
