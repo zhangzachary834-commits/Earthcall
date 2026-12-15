@@ -15,6 +15,7 @@
 #include <ctime>
 #include <chrono>
 #include <unordered_set>
+#include <utility>
 #include "Singularity/OntoMath/Field.hpp"
 #include "ConstructedBeing/Singular/Object/Geometry/FieldNode.hpp"
 
@@ -402,6 +403,8 @@ Zone& Zone::operator=(const Zone& other)
     std::swap(_joys, tmp._joys);
     std::swap(_ownerId, tmp._ownerId);
     std::swap(_objects, tmp._objects);
+    std::swap(_pendingGlobalAdds, tmp._pendingGlobalAdds);
+    std::swap(_pendingGlobalRemovals, tmp._pendingGlobalRemovals);
     std::swap(_formation, tmp._formation);
     std::swap(_spatialRootObject, tmp._spatialRootObject);
     std::swap(_additionalSpatialFields, tmp._additionalSpatialFields);
@@ -458,9 +461,35 @@ void Zone::clearAdditionalSpatialFields() {
 }
 
 void Zone::addObject(std::shared_ptr<Object> obj) {
-    if (obj) _formation.addMember(obj.get());
+    if (obj) {
+        _formation.addMember(obj.get());
+        if (!_name.empty()) obj->addZoneDesignation(_name);
+        if (!_identifier.empty()) obj->addZoneDesignation(_identifier);
+        Object* raw = obj.get();
+        _pendingGlobalRemovals.erase(
+            std::remove_if(_pendingGlobalRemovals.begin(), _pendingGlobalRemovals.end(),
+                           [raw](const std::weak_ptr<Object>& w) {
+                               auto s = w.lock();
+                               return !s || s.get() == raw;
+                           }),
+            _pendingGlobalRemovals.end());
+        _pendingGlobalAdds.push_back(obj);
+    }
     Universe::instance().bumpStructuralRevision();
     _objects.push_back(std::move(obj));
+}
+
+std::vector<std::shared_ptr<Object>> Zone::takePendingGlobalAdds() {
+    return std::exchange(_pendingGlobalAdds, {});
+}
+
+std::vector<std::weak_ptr<Object>> Zone::takePendingGlobalRemovals() {
+    return std::exchange(_pendingGlobalRemovals, {});
+}
+
+void Zone::clearPendingGlobalSync() {
+    _pendingGlobalAdds.clear();
+    _pendingGlobalRemovals.clear();
 }
 
 bool Zone::retainSingular(std::shared_ptr<Singular> being) {
@@ -487,8 +516,12 @@ void Zone::clearStoredSingulars() {
 void Zone::clearOwnedObjects() {
     if (_objects.empty()) return;
     for (const auto& obj : _objects) {
-        if (obj) _formation.releaseMember(obj.get());
+        if (obj) {
+            _formation.releaseMember(obj.get());
+            _pendingGlobalRemovals.push_back(obj);
+        }
     }
+    _pendingGlobalAdds.clear();
     _objects.clear();
     Universe::instance().bumpStructuralRevision();
 }
@@ -507,6 +540,12 @@ bool Zone::removeObject(Object* obj) {
                            [obj](const std::shared_ptr<Object>& p) { return p.get() == obj; });
     if (it == _objects.end()) return false;
 
+    std::shared_ptr<Object> removed = *it;
+    _pendingGlobalAdds.erase(
+        std::remove_if(_pendingGlobalAdds.begin(), _pendingGlobalAdds.end(),
+                       [obj](const std::shared_ptr<Object>& p) { return !p || p.get() == obj; }),
+        _pendingGlobalAdds.end());
+    _pendingGlobalRemovals.push_back(removed);
     _formation.removeMember(obj);
 
     // The world's SHAPE just changed, so anything derived from "who exists and

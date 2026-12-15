@@ -6,12 +6,14 @@ import subprocess
 import tempfile
 
 AUTHOR = "did:earthcall:dmvokvvtp4jwmhhkyzv23xanzyukspdv5aykm7okru3mdidyncga"
-INJECTOR = "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-11 20:43 PST"
+INJECTOR = "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-12 19:50 PST"
 
 SOURCE = "@home-palette.home-swatch.ink"
 
 
 def value(v):
+    if isinstance(v, bool):
+        return dict(t="bool", v=v)
     if isinstance(v, tuple):
         return dict(t="vec3", x=v[0], y=v[1], z=v[2])
     return dict(t="string", v=v)
@@ -125,7 +127,7 @@ def tool_document(folder):
     return json.loads(raw[start+size:])
 
 
-def add_tool(source, root, name, *, baseline=False):
+def add_tool(source, root, name, *, baseline=False, extend=None):
     # Write a new disposable identity, never edit the source or its siblings.
     from author_basic_material_color_picker import material, object_2d
     doc = tool_document(source / "zones" / name)
@@ -143,6 +145,86 @@ def add_tool(source, root, name, *, baseline=False):
         write(root, "zone", name, doc)
         return
 
+    objects = doc["world"]["objects"]
+    materials = doc.setdefault("materials", [])
+    if name == "BasicPixelChanger":
+        from author_basic_material_color_picker import solid_texture
+        panel_colors = {
+            "color-picker-panel": (0.065, 0.075, 0.10),
+            "material-color-picker-panel": (0.065, 0.075, 0.10),
+            "tool-panel-material": (0.055, 0.062, 0.082),
+            "tool-panel": (0.055, 0.062, 0.082),
+            "card-bg-material": (0.105, 0.125, 0.165),
+            "layers-deck-card": (0.105, 0.125, 0.165),
+            "studio-specs-card": (0.105, 0.125, 0.165),
+            "artboard-frame-material": (0.085, 0.10, 0.135),
+            "basic-pixel-canvas-frame": (0.085, 0.10, 0.135),
+            "bar-header-material": (0.07, 0.08, 0.11),
+            "canvas-header-bar": (0.07, 0.08, 0.11),
+            "canvas-footer-bar": (0.07, 0.08, 0.11),
+            "tool-pen-material": (0.15, 0.22, 0.35),
+            "tool-btn-pen": (0.15, 0.22, 0.35),
+            "tool-brush-material": (0.16, 0.28, 0.45),
+            "tool-btn-brush": (0.16, 0.28, 0.45),
+            "tool-eraser-material": (0.20, 0.23, 0.30),
+            "tool-btn-eraser": (0.20, 0.23, 0.30),
+            "tool-fill-material": (0.12, 0.24, 0.38),
+            "tool-btn-fill": (0.12, 0.24, 0.38),
+            "tool-clear-material": (0.26, 0.11, 0.14),
+            "tool-btn-clear": (0.26, 0.11, 0.14),
+            "tool-swap-material": (0.18, 0.18, 0.24),
+            "tool-btn-swap": (0.18, 0.18, 0.24),
+        }
+        mat_by_name = {m.get("name"): m for m in materials if isinstance(m, dict)}
+        obj_by_id = {o.get("objectID"): o for o in objects if isinstance(o, dict)}
+        def stem(mid):
+            return mid[len("material."):] if isinstance(mid, str) and mid.startswith("material.") else mid
+        # Restore solid swatch/panel/button textures without altering canvas or material.default.
+        for o in objects:
+            oid = o.get("objectID", "")
+            if oid == "basic-pixel-canvas":
+                continue
+            mname = stem(o.get("materialId", ""))
+            mat = mat_by_name.get(mname)
+            if not mat or mname == "default":
+                continue
+            col = None
+            if oid.startswith("swatch-"):
+                sc = o.get("authoredProperties", {}).get("swatchColor")
+                if isinstance(sc, dict) and sc.get("t") == "vec3":
+                    col = (sc["x"], sc["y"], sc["z"])
+                elif o.get("faceColors"):
+                    col = tuple(o["faceColors"][0][:3])
+            elif mname in panel_colors:
+                col = panel_colors[mname]
+            elif oid in panel_colors:
+                col = panel_colors[oid]
+            if col is not None and col != (1.0, 1.0, 1.0):
+                mat["faceTextures"] = [{"size": 4, "pixelsB64": solid_texture(col, size=4)}]
+        # Point apply law and initial preview at the actual Material names in this closure.
+        picker_obj = obj_by_id.get("material-color-picker", {})
+        target_obj = obj_by_id.get("material-color-target", {})
+        preview_mat = stem(picker_obj.get("materialId", "material-color-picker-preview"))
+        target_mat = stem(target_obj.get("materialId", "authored-color-target"))
+        sel = picker_obj.get("authoredProperties", {}).get("selectedColor")
+        if preview_mat in mat_by_name and isinstance(sel, dict) and sel.get("t") == "vec3":
+            mat_by_name[preview_mat]["baseColor"] = [sel["x"], sel["y"], sel["z"]]
+        apply_path = root / "laws/law-material-color-picker-apply/law.json"
+        if apply_path.exists():
+            apply_law = json.loads(apply_path.read_text())
+            for act in apply_law.get("law", {}).get("actionModel", {}).get("children", []):
+                if act.get("path") == "@material.material-color-picker-preview.baseColor":
+                    act["path"] = f"@material.{preview_mat}.baseColor"
+                elif act.get("path") == "@material.authored-color-target.baseColor":
+                    act["path"] = f"@material.{target_mat}.baseColor"
+            apply_path.write_text(json.dumps(apply_law, indent=2))
+        sync_id = "home-picker-preview-sync"
+        write(root, "law", sync_id, law(
+            sync_id, "material-color-picker", identity("material-color-picker"),
+            [cell(f"@material.{preview_mat}.baseColor", "selectedColor", "copy")],
+            event="zone-entered"))
+        doc["lawRefs"].append(sync_id)
+
     publish = name == "BasicPixelChanger"
     handle = "home-share-ink" if publish else "home-apply-ink"
     label = "Share ink" if publish else "Apply Home ink"
@@ -150,8 +232,6 @@ def add_tool(source, root, name, *, baseline=False):
     x, y, width = (26, 606, 104) if publish else (310, 24, 164)
     ink = (0.09, 0.31, 0.36)
     paint = handle + "-paint"
-    objects = doc["world"]["objects"]
-    materials = doc.setdefault("materials", [])
     if any(o["objectID"] == handle for o in objects) or any(m["name"] == paint for m in materials):
         raise ValueError(f"Existing Home contribution in {name}")
     button = object_2d(handle, x, y, width, 36, paint, label, color=ink, z=45,
@@ -167,10 +247,57 @@ def add_tool(source, root, name, *, baseline=False):
     write(root, "law", bind, law(bind, handle, condition, [cell("ink", SOURCE, mode)]))
     dest, src = (("ink", "@BasicPixelChanger.material-color-picker.selectedColor") if publish
                  else ("@ShapeGarden.forge.color", "ink"))
-    click = law(action, handle, condition, [cell(dest, src, "copy")], event="object-clicked")
+    actions = [cell(dest, src, "copy")]
+    if not publish:
+        # Un-highlight preset swatch bars when custom Home ink is applied.
+        for idx in (267, 269, 271, 273):
+            for c_idx, val in enumerate((0.22, 0.28, 0.37)):
+                actions.append({
+                    "kind": 0,
+                    "path": f"@ShapeGarden.forge.panel.astDefinition.pieces.{idx}.mathNode.children.{c_idx}.scalarForm.terms.0.c",
+                    "operand": {"t": "double", "v": val},
+                })
+    click = law(action, handle, condition, actions, event="object-clicked")
     click["law"]["scope"] = 0  # Only the clicked subject may act.
     write(root, "law", action, click)
     doc["lawRefs"].extend([bind, action])
+
+    # Non-interactive color chips showing shared Home ink (and active Garden ink).
+    chip = "home-share-chip" if publish else "home-apply-chip"
+    cx, cy = (x + width - 18, y + 6)
+    chip_obj = object_2d(chip, cx, cy, 12, 24, "", "", color=(1, 1, 1), z=46,
+                         properties={"pickPriority": {"t": "double", "v": -1.0},
+                                     "authoring.person": value(AUTHOR),
+                                     "authoring.firstMover": value(INJECTOR)})
+    chip_obj.update(authors=[AUTHOR], injected_by=INJECTOR)
+    objects.append(chip_obj)
+    chip_law = chip + "-follow"
+    chip_src = f"@{name}.{handle}.ink"
+    chip_rec = law(chip_law, chip, {"kind": 3, "children": [
+        identity(chip),
+        {"kind": 5, "children": [{"kind": 0, "path": "color", "op": 0, "operandPath": chip_src}]},
+    ]}, [cell("color", chip_src, "copy")])
+    chip_rec["law"]["activation"] = 1
+    write(root, "law", chip_law, chip_rec)
+    doc["lawRefs"].append(chip_law)
+    if not publish:
+        forge_chip = object_2d("home-forge-chip", x - 26, y, 20, 36, "", "", color=(0.15, 0.78, 0.87), z=45,
+                               properties={"pickPriority": {"t": "double", "v": -1.0},
+                                           "authoring.person": value(AUTHOR),
+                                           "authoring.firstMover": value(INJECTOR)})
+        forge_chip.update(authors=[AUTHOR], injected_by=INJECTOR)
+        objects.append(forge_chip)
+        fc_law = "home-forge-chip-follow"
+        fc_src = "@ShapeGarden.forge.color"
+        fc_rec = law(fc_law, "home-forge-chip", {"kind": 3, "children": [
+            identity("home-forge-chip"),
+            {"kind": 5, "children": [{"kind": 0, "path": "color", "op": 0, "operandPath": fc_src}]},
+        ]}, [cell("color", fc_src, "copy")])
+        fc_rec["law"]["activation"] = 1
+        write(root, "law", fc_law, fc_rec)
+        doc["lawRefs"].append(fc_law)
+    if extend:
+        extend(doc)
     write(root, "zone", name, doc)
 
 
@@ -184,6 +311,23 @@ def trial(executable, source=None):
         add_tool(source or repo / "examples/law_line_shape_garden_bundle", root, "ShapeGarden")
         for phase in ("first", "return", "tools", "tools-return"):
             subprocess.run([executable, phase, directory], check=True)
+        from home_exhibition_trial import exhibit
+        gallery = root / "exhibition"
+        exhibit(root, gallery)
+        subprocess.run([executable, "exhibit", gallery], check=True)
+        # Challenge the saved, painted view with unavailable work and a
+        # different version bearing the exact same generated identifier.
+        for scenario in ("missing", "reused", "replaced", "refresh"):
+            sandbox = root / scenario
+            skip = shutil.ignore_patterns("ShapeGarden") if scenario in ("missing", "reused") else None
+            shutil.copytree(gallery, sandbox, ignore=skip)
+            if scenario == "missing":
+                write(sandbox, "zone", "ShapeGarden", zone("ShapeGarden", [], [], []))
+            if scenario == "reused":
+                shutil.copytree(root / "zones/ShapeGarden", sandbox / "zones/ShapeGarden")
+            subprocess.run([executable, scenario, sandbox], check=True)
+        for phase in ("withdraw", "withdrawn"):
+            subprocess.run([executable, phase, gallery], check=True)
 
 
 if __name__ == "__main__":

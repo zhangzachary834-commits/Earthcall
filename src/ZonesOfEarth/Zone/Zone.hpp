@@ -125,6 +125,9 @@ public:
     const std::vector<std::shared_ptr<Object>>& objects() const { return _objects; }
     const std::vector<std::shared_ptr<Object>>& getOwnedObjects() const { return _objects; }
     std::vector<std::shared_ptr<Object>>& getOwnedObjectsMutable() { return _objects; }
+    std::vector<std::shared_ptr<Object>> takePendingGlobalAdds();
+    std::vector<std::weak_ptr<Object>> takePendingGlobalRemovals();
+    void clearPendingGlobalSync();
     struct UpdateTiming {
         double groundScanMs = 0.0;
         double rotationMs = 0.0;
@@ -238,6 +241,8 @@ private:
     Formation _joys;
     std::string _ownerId;
     std::vector<std::shared_ptr<Object>> _objects;
+    std::vector<std::shared_ptr<Object>> _pendingGlobalAdds;
+    std::vector<std::weak_ptr<Object>> _pendingGlobalRemovals;
     float _accumulator = 0.0f;
     // Kernel performance instrumentation — sub-phase tick telemetry beneath the Law system.
     UpdateTiming _lastUpdateTiming;

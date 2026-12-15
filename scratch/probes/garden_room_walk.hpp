@@ -1,0 +1,464 @@
+// Disposable pointer and viewport verification only. Not compiled into the launcher.
+// Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-12 22:12 PST
+#pragma once
+#include "home_swatch_offscreen.hpp"
+#include "Singularity/Screen/ScreenRecorder.hpp"
+#include "Singularity/Screen/ScreenChannel.hpp"
+#include "../../third_party/stb/stb_image.h"
+#include <thread>
+
+static PropertyValue read(Singular& obj,const std::string& key) {
+    PropertyValue value;
+    require(PropertyPath::parse(key).getValue(obj,value)==PropertyPath::PathResult::Ok,
+            obj.getIdentifier()+" missing "+key);
+    return value;
+}
+
+static void run(Session& session,const std::string& phase) {
+    OffscreenTarget offscreen;
+    offscreen.start();
+    session.app.tick(.016f);
+    session.finish(false);
+    auto* input=Singularity::Input::InteractionChannel::find(session.laws);
+    auto* recorder=Singularity::Screen::ScreenRecorder::find(session.laws);
+    require(recorder && std::get<std::string>(read(*recorder,"mode"))=="viewport","viewport only");
+    lawSetValue(*recorder,PropertyPath::parse("recordCursor"),false);
+    auto capture=[&](const std::string& name) {
+        const auto folder=fs::current_path()/name;
+        fs::create_directories(folder);
+        lawSetValue(*recorder,PropertyPath::parse("outputPath"),folder.string());
+        for (int i=0; i<24; ++i) {
+            if (i%6==4) lawSetValue(*recorder,PropertyPath::parse("snapshot"),true);
+            session.app.tick(.016f);
+            session.finish(false);
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            const auto path=fs::path(std::get<std::string>(read(*recorder,"lastSnapshotPath")));
+            if (fs::exists(path) && fs::equivalent(path.parent_path(),folder)) {
+                fs::copy_file(path,name+".png");
+                return;
+            }
+        }
+        throw std::runtime_error("No frame for "+name);
+    };
+    auto clickImpl=[&](float x,float y, bool captured, std::string* caughtError) {
+        std::cerr<<"Click "<<x<<","<<y<<" in "<<mgr.active().getIdentifier()<<std::endl;
+        for (bool held : {false,true,true,false}) {
+            Singularity::Input::InteractionChannel::Sense sense;
+            sense.windowWidth=1280;
+            sense.windowHeight=720;
+            sense.pointerX=x;
+            sense.pointerY=y;
+            sense.rayOrigin={0,.9f,6};
+            sense.rayDirection=glm::normalize(glm::vec3(x-640,360-y,-870));
+            sense.left=held;
+            sense.uiCaptured=captured;
+            input->pointerLocked=false;
+            std::vector<Object*> reachable;
+            for (auto& obj : mgr.active().objects()) if (obj) reachable.push_back(obj.get());
+            input->observePending(sense,reachable);
+            session.laws.tick();
+            for (const auto& e : session.clicks) std::cerr<<"Hit "<<e.subject->getIdentifier()<<std::endl;
+            for (const auto& e : session.requests) std::cerr<<"Request "<<e.type<<std::endl;
+            if (caughtError) {
+                try { session.finish(!held); }
+                catch (const std::exception& ex) { *caughtError=ex.what(); }
+            } else {
+                session.finish(!held);
+            }
+        }
+        session.settle();
+    };
+    auto click=[&](float x,float y, bool captured=false) { clickImpl(x,y,captured,nullptr); };
+    auto clickExpectFail=[&](float x,float y, const std::string& substr) {
+        std::string err;
+        clickImpl(x,y,false,&err);
+        require(err.find(substr)!=std::string::npos, "Expected error containing '"+substr+"', got '"+err+"'");
+    };
+    auto& home=*mgr.zones()[Session::index("SwatchHouse")];
+    auto& garden=*mgr.zones()[Session::index("ShapeGarden")];
+    auto& open=*Session::target("room-open");
+    auto& view=*Session::target("room-form");
+    auto works=[&](){
+        std::vector<Object*> result;
+        for (auto& obj : garden.getOwnedObjects())
+            if (obj && obj->hasDynamicProperty("shapeGardenGenerated")) result.push_back(obj.get());
+        return result;
+    };
+    require(&mgr.active()==&home,"Start at Home");
+    if (phase=="paint" || phase=="repaint" || phase=="revisit") {
+        auto& atelier=*mgr.zones()[Session::index("PixelAtelier")];
+        auto& exhibit=*Session::target("atelier-exhibit");
+        auto* screen=Singularity::Screen::ScreenChannel::find(session.laws);
+        auto picture=[&](const std::string& name, bool editor, bool teal) {
+            require(&mgr.active()==(editor ? &atelier : &home),"Unexpected painting presentation");
+            const std::string prefix=editor ? "@PixelAtelier.atelier-artwork." : "@SwatchHouse.atelier-exhibit.";
+            require(screen && read(*screen,"output.colorPath")==PropertyValue(prefix+"canvas") &&
+                    read(*screen,"output.opacityPath")==PropertyValue(prefix+"frame"),"Paired picture output");
+            auto& owner=editor ? *Session::target("atelier-artwork") : exhibit;
+            auto field=std::get<std::shared_ptr<OntoMath::VectorField>>(read(owner,"canvas"));
+            require(field && field->astDefinition.pieces.size()==257,"Artwork only");
+            auto sample=field->astDefinition.evaluate({{"u",406./1280},{"v",338./720}});
+            const glm::vec3 expected=teal ? glm::vec3(0,.8f,.85f) : glm::vec3(1,.84f,0);
+            if (editor) {
+                // Undo changes the picture. The brush remains teal.
+                auto brush=name=="sun" ? expected : glm::vec3(0,.8f,.85f);
+                require(glm::length(std::get<glm::vec3>(read(*Session::target("atelier-chip"),"color"))-brush)<.01f,
+                        "Current ink follows the brush");
+            }
+            capture(name.c_str());
+            require(sample && glm::length(std::get<glm::vec3>(*sample)-expected)<.01f,"Artwork center value");
+            int w=0,h=0,c=0;
+            std::unique_ptr<stbi_uc,decltype(&stbi_image_free)> pixels(
+                stbi_load((name+".png").c_str(),&w,&h,&c,4),stbi_image_free);
+            require(pixels && w>0 && h>0,"Read viewport");
+            const auto* rgb=pixels.get()+4*((338*h/720)*w+(406*w/1280));
+            std::cerr<<name<<" center RGB "<<int(rgb[0])<<","<<int(rgb[1])<<","<<int(rgb[2])<<std::endl;
+            require(rgb[1]>150 && (teal ? rgb[0]<32 && rgb[2]>150 : rgb[0]>210 && rgb[2]<32),
+                    "Visible artwork color");
+        };
+        if (phase=="paint") {
+            click(176,80,true);
+            require(&mgr.active()==&home,"Captured entry refused");
+            click(176,80);
+            require(&mgr.active()==&atelier,"Atelier opens");
+            // Draw a small sun. Verify the center on the actual GPU as well as the field.
+            for (auto [x,y] : std::vector<std::pair<int,int>>{{7,3},{4,4},{10,4},{7,5},{6,6},{7,6},
+                    {8,6},{3,7},{5,7},{6,7},{8,7},{9,7},{11,7},{6,8},{7,8},{8,8},{7,9},
+                    {4,10},{10,10},{7,11},{7,7}}) click(210+28*x,142+28*y);
+            picture("sun",true,false);
+            click(1140,610);
+            picture("hung",false,false);
+            click(280,626);
+            require(&mgr.active()==&garden,"Workshop reachable after painting");
+            click(128,590);
+            click(426,308);
+            click(830,66);
+            require(read(open,"listed")==PropertyValue(true),"Sculpture listed");
+            picture("together",false,false);
+        } else {
+            require(works().size()==1 && read(open,"listed")==PropertyValue(true),"Sculpture retained");
+            picture(phase+"-home",false,phase=="revisit");
+            click(176,80);
+            require(&mgr.active()==&atelier,"Painting editable after restart");
+            if (phase=="repaint") {
+                click(110,354);
+                click(406,338);
+                picture("blue-heart",true,true);
+                click(1140,144);
+                picture("undo",true,false);
+                click(1140,238);
+                picture("redo",true,true);
+                click(1140,610);
+                picture("repainted",false,true);
+            } else {
+                click(1140,144);
+                picture("undo-reopened",true,false);
+                click(1140,238);
+                click(1140,610);
+                click(510,626);
+                require(mgr.active().getIdentifier()=="BasicPixelChanger","Ink studio still reachable");
+                require(!screen->hasDynamicProperty("output.colorPath") &&
+                        !screen->hasDynamicProperty("output.opacityPath"),"No picture over the picker");
+                click(76,672);
+                click(980,626);
+                require(read(open,"listed")==PropertyValue(false),"Only sculpture withdrawn");
+                picture("painting-alone",false,true);
+            }
+        }
+        return;
+    }
+    if (phase=="safety-write-failures") {
+        // 1. Fail first write (ShapeGarden read-only), preserve in-memory works, retry succeeds.
+        click(280,626);
+        click(128,590);
+        click(124,534);
+        click(128,590);
+        require(works().size()==2,"Two works created before fault");
+        auto* first=works()[0];
+        auto* second=works()[1];
+        click(747,308);
+        const auto ro=fs::perms::owner_read|fs::perms::owner_exec|fs::perms::group_read|fs::perms::group_exec|fs::perms::others_read|fs::perms::others_exec;
+        const auto rw=ro|fs::perms::owner_write;
+        struct PermGuard {
+            fs::path path;
+            fs::perms restore;
+            PermGuard(fs::path p, fs::perms mode, fs::perms orig) : path(std::move(p)), restore(orig) {
+                fs::permissions(path, mode);
+            }
+            ~PermGuard() {
+                std::error_code ec;
+                fs::permissions(path, restore, ec);
+            }
+        };
+        const auto gardenDir=fs::current_path()/"data/zones/ShapeGarden";
+        const auto homeDir=fs::current_path()/"data/homes/SwatchHouse";
+        {
+            PermGuard guard(gardenDir,ro,rw);
+            clickExpectFail(830,66,"Save failed for ShapeGarden");
+            require(&mgr.active()==&garden && works().size()==2,"First write failure stays in ShapeGarden with works intact");
+            require(std::get<std::string>(read(*Session::target("room-guide"),"displayName")).find("Save failed")!=std::string::npos,
+                    "In-world feedback on first write failure");
+        }
+        click(830,66);
+        require(&mgr.active()==&home && read(open,"original")==PropertyValue(second->getIdentifier()),
+                "Retry after first write failure succeeds");
+
+        // 2. Fail second write (SwatchHouse read-only after ShapeGarden succeeds), preserve ShapeGarden, retry via room-title.
+        click(280,626);
+        click(426,308);
+        require(read(*Session::target("room-show"),"selected")==PropertyValue(first->getIdentifier()),"First selected");
+        {
+            PermGuard guard(homeDir,ro,rw);
+            clickExpectFail(830,66,"Arrival save failed for SwatchHouse");
+            require(&mgr.active()==&home && read(open,"original")==PropertyValue(first->getIdentifier()) &&
+                    read(open,"savePending")==PropertyValue(true),
+                    "Second write failure keeps in-memory listing and marks savePending");
+            require(std::get<std::string>(read(*Session::target("room-title"),"displayName")).find("SAVE FAILED")!=std::string::npos,
+                    "In-world retry prompt shown on second write failure");
+        }
+        std::ofstream("safety.txt")<<first->getIdentifier()<<" "<<second->getIdentifier()<<std::endl;
+        // Leave homeDir writable now, but verify in-world retry via clicking room-title succeeds!
+        click(640,82);
+        require(read(open,"savePending")==PropertyValue(false) &&
+                read(open,"original")==PropertyValue(first->getIdentifier()) &&
+                std::get<std::string>(read(*Session::target("room-title"),"displayName")).find(first->getIdentifier())!=std::string::npos,
+                "Retry via room-title persists SwatchHouse and restores title");
+
+        // 3. Fail after withdrawal + retry via Remove exhibit.
+        {
+            PermGuard guard(homeDir,ro,rw);
+            clickExpectFail(980,626,"Arrival save failed for SwatchHouse");
+            require(read(open,"listed")==PropertyValue(false) && read(open,"savePending")==PropertyValue(true),
+                    "Withdrawal failure keeps unlisted state and marks savePending");
+        }
+        click(980,626);
+        require(read(open,"listed")==PropertyValue(false) && read(open,"savePending")==PropertyValue(false),
+                "Withdrawal retry via Remove exhibit clears savePending");
+        return;
+    }
+    if (phase=="safety-second-write-disk" || phase=="safety-withdraw-disk") {
+        // Trigger second-write or withdrawal failure and exit BEFORE retry to verify disk state on restart.
+        const auto ro=fs::perms::owner_read|fs::perms::owner_exec|fs::perms::group_read|fs::perms::group_exec|fs::perms::others_read|fs::perms::others_exec;
+        const auto rw=ro|fs::perms::owner_write;
+        const auto homeDir=fs::current_path()/"data/homes/SwatchHouse";
+        struct PermGuard {
+            fs::path path;
+            fs::perms restore;
+            PermGuard(fs::path p, fs::perms mode, fs::perms orig) : path(std::move(p)), restore(orig) {
+                fs::permissions(path, mode);
+            }
+            ~PermGuard() {
+                std::error_code ec;
+                fs::permissions(path, restore, ec);
+            }
+        };
+        if (phase=="safety-second-write-disk") {
+            click(280,626);
+            click(128,590);
+            click(124,534);
+            click(128,590);
+            auto* first=works()[0];
+            auto* second=works()[1];
+            click(747,308);
+            click(830,66);
+            std::ofstream("safety_ids.txt")<<first->getIdentifier()<<" "<<second->getIdentifier()<<std::endl;
+            click(280,626);
+            click(426,308);
+            PermGuard guard(homeDir,ro,rw);
+            clickExpectFail(830,66,"Arrival save failed for SwatchHouse");
+        } else {
+            PermGuard guard(homeDir,ro,rw);
+            clickExpectFail(980,626,"Arrival save failed for SwatchHouse");
+        }
+        return;
+    }
+    if (phase=="safety-reopen-prior") {
+        std::string firstId, secondId;
+        std::ifstream("safety_ids.txt")>>firstId>>secondId;
+        require(works().size()==2,"ShapeGarden saved works survived failed second write");
+        require(read(open,"original")==PropertyValue(secondId) && read(open,"listed")==PropertyValue(true),
+                "Disk SwatchHouse retained prior valid exhibit across failed second write");
+        return;
+    }
+    if (phase=="safety-reopen-withdrawn-prior") {
+        require(read(open,"listed")==PropertyValue(true),"Disk SwatchHouse retained listed=true across failed withdrawal save");
+        return;
+    }
+    if (phase=="safety-entry-fail") {
+        // BasicPixelChanger law removed externally -> switchTo fails, stays in SwatchHouse, Shape Garden reachable.
+        clickExpectFail(510,626,"Cannot open BasicPixelChanger");
+        require(&mgr.active()==&home,"Failed entry keeps Home active");
+        require(std::get<std::string>(read(*Session::target("room-title"),"displayName")).find("Cannot open BasicPixelChanger")!=std::string::npos,
+                "In-world entry failure feedback");
+        click(280,626);
+        require(&mgr.active()==&garden,"Other activities remain reachable after entry failure");
+        return;
+    }
+    if (phase=="safety-link-unavailable" || phase=="safety-link-duplicate") {
+        require(read(open,"listed")==PropertyValue(true) && !std::get<std::string>(read(open,"original")).empty(),
+                "Recoverable reference preserved");
+        require(read(view,"field.expr")==PropertyValue(std::string("1")),"Stale geometry hidden");
+        require(read(open,"displayName")==PropertyValue(std::string("Unavailable")),"Button marks unavailable");
+        if (phase=="safety-link-duplicate") {
+            require(std::get<std::string>(read(*Session::target("room-title"),"displayName")).find("Duplicate work ID")!=std::string::npos,
+                    "Duplicate work ID feedback shown");
+        }
+        click(740,626);
+        require(&mgr.active()==&home,"Refused wrong opening");
+        click(280,626);
+        require(&mgr.active()==&garden,"Shape Garden still reachable");
+        click(1080,66);
+        click(510,626);
+        require(mgr.active().getIdentifier()=="BasicPixelChanger","Ink studio still reachable");
+        return;
+    }
+    if (phase=="safety-repeat-and-scale") {
+        // Check repeated entry does not accumulate transient Laws.
+        const size_t baseHomeLaws = session.laws.getAll().size();
+        for (int i=0; i<10; ++i) {
+            click(280,626);
+            require(&mgr.active()==&garden,"Repeat entry to ShapeGarden");
+            click(1080,66);
+            require(&mgr.active()==&home,"Repeat return to SwatchHouse");
+        }
+        require(session.laws.getAll().size()==baseHomeLaws,
+                "Repeated entry does not accumulate transient Laws");
+        // Measure per-birth incremental template bind at N = 1, 10, 25, 50 works.
+        click(280,626);
+        for (int targetN : {1, 10, 25, 50}) {
+            while (int(works().size()) < targetN) {
+                click(128,590);
+            }
+            std::cout<<"[measure] incremental bind works="<<session.lastBoundWorks
+                     <<" tempLaws="<<session.temporary.size()
+                     <<" bindMs="<<session.lastBindMs<<std::endl;
+        }
+        session.clear();
+        session.bind();
+        std::cout<<"[measure] cold-entry bind works="<<session.lastBoundWorks
+                 <<" tempLaws="<<session.temporary.size()
+                 <<" bindMs="<<session.lastBindMs<<std::endl;
+        return;
+    }
+    if (phase=="choose") {
+        capture("start");
+        click(640,200);
+        require(&mgr.active()==&home && input->hoveredId.empty(),"Empty space click in Home stays at Home");
+        session.bus.publish(ECA::Event{"visit-requested",Session::target("room-make"),&garden,std::time(nullptr)});
+        session.finish(true);
+        click(280,626,true);
+        require(&mgr.active()==&home,"Unpaired request and captured click ignored");
+        click(510,626);
+        require(mgr.active().getIdentifier()=="BasicPixelChanger","Ink studio opens");
+        click(50,426);
+        click(75,622);
+        const auto cobalt=read(*Session::target("swatch-cobalt"),"swatchColor");
+        require(read(*Session::target("home-share-ink"),"ink")==cobalt,"Cobalt published");
+        capture("ink");
+        click(75,672);
+        require(&mgr.active()==&home,"Ink saved");
+        click(280,626);
+        require(&mgr.active()==&garden,"Workshop opens");
+        click(370,66);
+        click(128,590);
+        require(works().size()==1,"First birth");
+        auto* first=works().front();
+        require(read(*first,"color")==cobalt,"Shared ink used for first work");
+        click(124,534);
+        click(128,590);
+        require(works().size()==2,"Second birth");
+        auto* second=works()[0]==first ? works()[1] : works()[0];
+        require(read(*first,"color")!=read(*second,"color"),"Different colors");
+        require(read(*first,"gallery.serial")!=read(*second,"gallery.serial"),"Different serials");
+        click(747,308);
+        capture("choice");
+        require(read(*Session::target("room-show"),"selected")==PropertyValue(second->getIdentifier()),"Second selected");
+        click(640,180);
+        require(input->hoveredId.empty() &&
+                read(*Session::target("room-show"),"selected")==PropertyValue(second->getIdentifier()),
+                "Empty space click in Garden preserves selection");
+        std::ofstream("chosen.txt")<<second->getIdentifier()<<" "<<first->getIdentifier()<<std::endl;
+        click(830,66);
+        require(&mgr.active()==&home && read(open,"original")==PropertyValue(second->getIdentifier()),"Second listed");
+        require(read(view,"color")==read(*second,"color"),"Second paint projected");
+        capture("listed");
+        // Verify same-process reopen does not lose runtime-created works on switchTo.
+        click(740,626);
+        require(&mgr.active()==&garden && works().size()==2 &&
+                read(*Session::target("room-show"),"selected")==PropertyValue(second->getIdentifier()),
+                "Same-process reopen retains both created works and selection");
+        click(1080,66);
+        require(&mgr.active()==&home && read(open,"original")==PropertyValue(second->getIdentifier()) &&
+                read(view,"color")==read(*second,"color"),"Same-process return preserves exhibit");
+        return;
+    }
+    std::string id, other;
+    std::ifstream("chosen.txt")>>id>>other;
+    require(works().size()==2,"Both works retained");
+    auto* chosen=works()[0]->getIdentifier()==id ? works()[0] : works()[1];
+    auto* first=works()[0]==chosen ? works()[1] : works()[0];
+    require(chosen->getIdentifier()==id && first->getIdentifier()==other,"Both identifiers retained");
+    auto empty=[&](){
+        click(740,626);
+        require(&mgr.active()==&home && read(open,"listed")==PropertyValue(false) &&
+                read(view,"field.expr")==PropertyValue(std::string("1")),"Removed, cannot open");
+    };
+    if (phase=="return") {
+        empty();
+        capture("reopened");
+        click(280,626);
+        require(&mgr.active()==&garden,"Garden retained");
+        click(426,308);
+        click(830,66);
+        require(&mgr.active()==&home && read(open,"original")==PropertyValue(other),"Can change selection");
+        capture("first");
+        click(280,626);
+        click(128,320);
+        click(128,590);
+        require(works().size()==3,"Can create torus again after a restart");
+        std::set<std::string> ids;
+        std::set<double> serials;
+        for (auto* obj : works()) {
+            ids.insert(obj->getIdentifier());
+            serials.insert(std::get<double>(read(*obj,"gallery.serial")));
+            if (obj!=chosen && obj!=first) {
+                const auto expr=std::get<std::string>(read(*obj,"field.expr"));
+                require(expr!=std::get<std::string>(read(*first,"field.expr")) &&
+                        expr.find("0.7")!=std::string::npos,"A torus form after restart");
+            }
+        }
+        require(ids.size()==3 && serials.size()==3,"No identifier or birth serial reused");
+        click(1080,66);
+        require(&mgr.active()==&home && read(open,"original")==PropertyValue(other),"Exhibit retained");
+        return;
+    }
+    require(read(open,"original")==PropertyValue(id) && read(open,"listed")==PropertyValue(true) &&
+            read(view,"field.expr")==read(*chosen,"field.expr") && read(view,"color")==read(*chosen,"color"),
+            "Linked work restored");
+    const PropertyValue rose(glm::vec3(.92f,.30f,.48f));
+    const auto before=read(*first,"color");
+    if (phase=="edit") {
+        capture("restored");
+        click(740,626);
+        require(&mgr.active()==&garden && read(*Session::target("room-show"),"selected")==PropertyValue(id),
+                "Reopened exact selection");
+        require(read(*chosen,"color")!=rose,"Repaint must change");
+        click(222,534);
+        click(580,66);
+        require(read(*chosen,"color")==rose && read(*first,"color")==before,"Only selected repainted");
+        capture("paint");
+        click(1080,66);
+        require(&mgr.active()==&home && read(view,"color")==rose,"Updated after return");
+        capture("updated");
+    } else {
+        require(read(*chosen,"color")==rose && before!=rose,"Updated paint persisted");
+        auto* remove=Session::target("room-remove");
+        session.bus.publish(ECA::Event{"object-clicked",remove,session.app.getPerson(),std::time(nullptr)});
+        session.laws.tick();
+        session.finish(false);
+        require(read(open,"listed")==PropertyValue(true),"No release cannot withdraw");
+        click(980,626);
+        empty();
+        capture("removed");
+    }
+}

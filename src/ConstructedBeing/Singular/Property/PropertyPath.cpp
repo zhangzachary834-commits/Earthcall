@@ -580,6 +580,7 @@ PropertyPath::PathResult PropertyPath::setValue(Singular& root, const PropertyVa
     if (startIndex >= segments.size()) return PathResult::NoSuchProperty;
     ResolvedSlot slot = resolve(root, startIndex);
 
+    ValueCell* cell = nullptr;
     if (slot.cellId.valid()) {
         if (PropertyCellTable::instance().isExpired(slot.cellId)) {
             return PathResult::ExpiredCell;
@@ -587,20 +588,24 @@ PropertyPath::PathResult PropertyPath::setValue(Singular& root, const PropertyVa
         if (slot.cellMode == CellOwnershipMode::Weak) {
             return PathResult::ReadOnly;
         }
-        ValueCell* cell = PropertyCellTable::instance().getCell(slot.cellId);
+        cell = PropertyCellTable::instance().getCell(slot.cellId);
         if (!cell) {
             return PathResult::ExpiredCell;
         }
         if (slot.prop && !slot.prop->isStructurallyWritable()) return PathResult::ReadOnly;
-
-        if (TransferPolicy::instance().accessPolicyRevision() > 0) {
-            AccessContext writeCtx = ctx;
-            writeCtx.op = AccessOp::Write;
-            if (!TransferPolicy::instance().checkAccess(root, slot, cell, writeCtx)) {
-                return PathResult::AccessDenied;
-            }
+    }
+    if (TransferPolicy::instance().accessPolicyRevision() > 0) {
+        AccessContext writeCtx = ctx;
+        writeCtx.op = AccessOp::Write;
+        if (!TransferPolicy::instance().checkAccess(root, slot, cell, writeCtx)) {
+            return PathResult::AccessDenied;
         }
+    }
 
+    // Field constituents are detached codec views even when a shared cell
+    // holds the field. Only the validated reconstruction below can commit
+    // them. Mutating the temporary leaf would announce a fictitious edit.
+    if (cell && !slot.structuredSource && !slot.structuredProperty) {
         if (slot.trailingComponent.empty()) {
             if (slot.dynamicSlot && !slot.containerPins.empty()) {
                 if (propertyValuesEquivalent(*slot.dynamicSlot, v)) return PathResult::Unchanged;
@@ -651,14 +656,6 @@ PropertyPath::PathResult PropertyPath::setValue(Singular& root, const PropertyVa
         }
         PropertyCellTable::instance().notifyMutation(slot.cellId);
         return PathResult::Ok;
-    }
-
-    if (TransferPolicy::instance().accessPolicyRevision() > 0) {
-        AccessContext writeCtx = ctx;
-        writeCtx.op = AccessOp::Write;
-        if (!TransferPolicy::instance().checkAccess(root, slot, nullptr, writeCtx)) {
-            return PathResult::AccessDenied;
-        }
     }
 
     // A derived reading is an observation, not a dial: a write into one refuses,
@@ -731,6 +728,12 @@ PropertyPath::PathResult PropertyPath::setValue(Singular& root, const PropertyVa
             if (slot.structuredSource==slot.owner->getDynamicPropertyPtr(Earthcall::StringInterner::intern(slot.dynamicKey)))
                 return slot.owner->setDynamicProperty(slot.dynamicKey,candidate) ? PathResult::Ok : PathResult::ReadOnly;
             *slot.structuredSource=std::move(candidate);
+            if (cell) {
+                // Field nested in a cell-backed dictionary/list. Root fields
+                // already notify through setDynamicProperty above.
+                PropertyCellTable::instance().notifyMutation(slot.cellId);
+                return PathResult::Ok;
+            }
             return announce(PathResult::Ok,slot.containerProperty,slot.owner,slot.dynamicKey);
         } catch (const std::exception&) { return PathResult::TypeMismatch; }
     }

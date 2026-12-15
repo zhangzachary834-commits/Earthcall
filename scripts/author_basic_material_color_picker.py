@@ -414,7 +414,7 @@ def main() -> None:
         "color-picker-value-ramp": material("color-picker-value-ramp", gradient_value),
         "color-picker-chromatic-field": material(
             "color-picker-chromatic-field", chromatic, texture_size=64),
-        "material-color-picker-preview": material("material-color-picker-preview", white),
+        "material-color-picker-preview": material("material-color-picker-preview", white, color=(1.0, 0.15, 0.15)),
         "authored-color-target": material("authored-color-target", white),
         "tool-panel-material": material("tool-panel-material", tool_panel),
         "card-bg-material": material("card-bg-material", card_bg),

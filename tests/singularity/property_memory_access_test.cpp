@@ -168,6 +168,57 @@ int main() {
     assert(propertyValueToJson(propertyValueFromJson(propertyValueToJson(read(subject,"region"))))==propertyValueToJson(read(subject,"region")));
     Singular::setPropertyChangeCallback(nullptr);
 
+    // Garden Room: mounting a weak picture before editing its source used
+    // to make a nested field write succeed only on the temporary AST view.
+    {
+        Object editor, home;
+        editor.setDynamicProperty("canvas",subject.field);
+        home.setDynamicProperty("picture",subject.field);
+        auto& cells=PropertyCellTable::instance();
+        const auto id=cells.allocateCell(PropertyValue(subject.field), CellOwnershipMode::Shared,
+            &editor, Earthcall::StringInterner::intern("canvas"));
+        assert(editor.bindPropertyCell("canvas",id,CellOwnershipMode::Shared));
+        assert(home.bindPropertyCell("picture",id,CellOwnershipMode::Weak));
+        const auto revision=cells.getCell(id)->revision;
+        auto path=PropertyPath::parse("canvas"+coefficient);
+        assert(path.setValue(editor,0.78)==Result::Ok);
+        assert(cells.getCell(id)->revision==revision+1);
+        assert(propertyValueToNumber(read(editor,"canvas"+coefficient),number) && number==0.78);
+        assert(propertyValueToNumber(read(home,"picture"+coefficient),number) && number==0.78);
+        assert(path.setValue(editor,0.78)==Result::Unchanged);
+        assert(PropertyPath::parse("picture"+coefficient).setValue(home,0.4)==Result::ReadOnly);
+        assert(PropertyPath::parse("canvas.astDefinition.pieces.0.mathNode.op").setValue(editor,999)==Result::TypeMismatch);
+        assert(cells.getCell(id)->revision==revision+1);
+        Law deny("deny-canvas-constituent");
+        deny.addAuthor(editor);
+        deny.grantAuthority(10);
+        PolicyRule rule;
+        rule.cellId=id;
+        rule.op=AccessOp::Write;
+        rule.allow=false;
+        rule.governingLaw=&deny;
+        // Each effective-cell policy change wakes observers independently.
+        // Measure the attempted edit strictly between those notifications.
+        TransferPolicy::instance().addPolicyRule(rule);
+        const auto deniedRevision=cells.getCell(id)->revision;
+        assert(deniedRevision==revision+2);
+        assert(path.setValue(editor,0.12)==Result::AccessDenied);
+        assert(cells.getCell(id)->revision==deniedRevision);
+        TransferPolicy::instance().clearPolicyRules();
+        assert(cells.getCell(id)->revision==deniedRevision+1);
+        assert(propertyValueToNumber(read(home,"picture"+coefficient),number) && number==0.78);
+
+        auto bundle=std::make_shared<PropertyDict>();
+        bundle->elements["color"]=subject.field;
+        editor.setDynamicProperty("bundle",bundle);
+        const auto nested=cells.allocateCell(PropertyValue(bundle),CellOwnershipMode::Shared,
+            &editor,Earthcall::StringInterner::intern("bundle"));
+        assert(editor.bindPropertyCell("bundle",nested,CellOwnershipMode::Shared));
+        const auto before=cells.getCell(nested)->revision;
+        assert(PropertyPath::parse("bundle.color"+coefficient).setValue(editor,0.37)==Result::Ok);
+        assert(cells.getCell(nested)->revision==before+1);
+        assert(propertyValueToNumber(read(editor,"bundle.color"+coefficient),number) && number==0.37);
+    }
     subject.setDynamicProperty("paint", paint(0.2f));
     assert(PropertyPath::parse("paint.layers.0.color.g").setValue(subject, 0.5f) == Result::Ok);
     assert(std::get<float>(read(subject, "paint.layers.0.color.g")) == 0.5f);

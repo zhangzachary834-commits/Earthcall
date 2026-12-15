@@ -489,6 +489,56 @@ bool ZoneManager::prepareZoneMaterialClosure(size_t index, const nlohmann::json&
     return true;
 }
 
+void ZoneManager::syncGlobalObjects()
+{
+    // The presentation rebuild below consults designations, not the previous
+    // view. Retire only the departing Zone's claims. Another Zone may name
+    // the same Singular without having materialized its view yet.
+    std::vector<std::shared_ptr<Object>> additions;
+    std::unordered_set<Object*> removed;
+    std::unordered_map<std::string, size_t> claims;
+    for (const auto& z : _zones) {
+        if (!z) continue;
+        auto drops = z->takePendingGlobalRemovals();
+        if (!drops.empty() && claims.empty()) {
+            for (const auto& zone : _zones) {
+                if (!zone) continue;
+                const auto id = zone->getIdentifier();
+                if (!id.empty()) ++claims[id];
+                if (!zone->name().empty() && zone->name() != id) ++claims[zone->name()];
+            }
+        }
+        for (auto& weak : drops) {
+            if (auto obj = weak.lock()) {
+                const auto id = z->getIdentifier();
+                if (!id.empty()) obj->removeZoneDesignation(id);
+                // A legacy display name could be another Zone's stable ID.
+                if (!z->name().empty() && claims.at(z->name()) == 1)
+                    obj->removeZoneDesignation(z->name());
+                removed.insert(obj.get());
+            }
+        }
+        for (auto& obj : z->takePendingGlobalAdds())
+            if (obj) additions.push_back(std::move(obj));
+    }
+    if (removed.empty() && additions.empty()) return;
+    if (!removed.empty()) {
+        globalObjects.erase(std::remove_if(globalObjects.begin(), globalObjects.end(),
+            [&](const std::shared_ptr<Object>& obj) {
+                if (!obj || !removed.count(obj.get())) return false;
+                const auto& remaining = obj->getDesignatedZones();
+                return std::none_of(remaining.begin(), remaining.end(),
+                                    [&](const auto& name) { return claims.count(name); });
+            }), globalObjects.end());
+    }
+    if (additions.empty()) return;
+    std::unordered_set<Object*> present;
+    present.reserve(globalObjects.size() + additions.size());
+    for (const auto& obj : globalObjects) if (obj) present.insert(obj.get());
+    for (auto& obj : additions)
+        if (present.insert(obj.get()).second) globalObjects.push_back(std::move(obj));
+}
+
 bool ZoneManager::switchTo(size_t index)
 {
     if (index < _zones.size()) {
@@ -501,6 +551,7 @@ bool ZoneManager::switchTo(size_t index)
         if (!prepareZoneLawClosure(index, prepared, requestedLawIds, &identity)) return false;
         std::vector<std::shared_ptr<Material>> sharedMaterials;
         if (!prepareZoneMaterialClosure(index, identity, sharedMaterials)) return false;
+        syncGlobalObjects();
         for (const auto& material : sharedMaterials) materials.add(material);
         const auto& targetZone = _zones[index];
 
@@ -999,6 +1050,7 @@ std::shared_ptr<Zone> ZoneManager::authorZone(const std::string& identifier,
         obj->addZoneDesignation(zone->getIdentifier());
         globalObjects.push_back(obj);
     }
+    zone->clearPendingGlobalSync();
     // Only the new Zone changed. persistZones() re-encoded every Zone (1.6 GB
     // for the Cathedral alone) on the calling thread -- a multi-minute freeze
     // for creating one empty Zone (found 2026-10-01).
@@ -1430,6 +1482,7 @@ void ZoneManager::hydrateFromZoneStore() {
             obj->addZoneDesignation(z->getIdentifier());
             globalObjects.push_back(obj);
         }
+        z->clearPendingGlobalSync();
     }
     syncActiveZonesOperands();
 }
@@ -1481,6 +1534,7 @@ bool ZoneManager::forkZone(const std::string& sourceId, const std::string& newId
         obj->addZoneDesignation(forked->getIdentifier());
         globalObjects.push_back(obj);
     }
+    forked->clearPendingGlobalSync();
     return true;
 }
 
@@ -2241,6 +2295,7 @@ void ZoneManager::loadState(const std::string& filename, SaveContext& ctx) {
                 obj->addZoneDesignation(z->getIdentifier());
                 globalObjects.push_back(obj);
             }
+            z->clearPendingGlobalSync();
         }
         size_t switchIdx = std::min(currentZoneIdx, _zones.size() - 1);
         if (!currentZoneId.empty()) {
@@ -2763,6 +2818,7 @@ void ZoneManager::loadTestObservation(const std::string& filename, SaveContext& 
             obj->addZoneDesignation(zone->getIdentifier());
             globalObjects.push_back(obj);
         }
+        zone->clearPendingGlobalSync();
 
         // Step 2: Physical matter injection (.ecmatter FlatBuffer).
         // Invariant 4 (Sol): honor generation metadata here too, since this

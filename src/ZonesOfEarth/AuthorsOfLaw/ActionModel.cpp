@@ -19,6 +19,7 @@
 #include <iomanip>
 #include <limits>
 #include <sstream>
+#include <string_view>
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -482,6 +483,41 @@ ActionNode ActionNode::fromJson(const nlohmann::json& j) {
     }
     return n;
 }
+
+namespace {
+// @viaZone(role).member.property is an application-time weak Map source.
+// Related is existential. Here we require one current edge and a live, bound
+// participant. Saved names alone cannot choose a replacement after a reload.
+Zone* observationZone(Singular& subject, const std::string& role) {
+    auto& world = Universe::instance();
+    const Relation* selected = nullptr;
+    for (const auto* edge : world.relations()) {
+        if (!edge || !edge->directed || edge->type != role) continue;
+        if (edge->a() ? edge->a() != &subject : edge->aId() != subject.getIdentifier()) continue;
+        if (!world.isRelationCurrent(*edge)) continue;
+        if (selected || !edge->a() || !edge->b()) return nullptr;
+        selected = edge;
+    }
+    if (!selected) return nullptr;
+
+    // A loaded original may be outside the current presentation. Check
+    // identity against both sets without choosing by focus or load order.
+    const auto name = selected->bId();
+    if (name.empty()) return nullptr;
+    Zone* found = nullptr;
+    const auto admit = [&](Zone* z) {
+        if (!z || z->getIdentifier() != name) return true;
+        if (z != selected->b()) return false;
+        found = z;
+        return true;
+    };
+    for (auto* z : world.zones()) if (!admit(z)) return nullptr;
+    if (auto* manager = ZoneManager::live()) {
+        for (const auto& z : manager->zones()) if (!admit(z.get())) return nullptr;
+    }
+    return found;
+}
+} // namespace
 
 ECA::ActionExecutor ActionNode::compile() const {
     switch (kind) {
@@ -1117,20 +1153,54 @@ ECA::ActionExecutor ActionNode::compile() const {
             const PropertyPath::CompiledPath target = path.compile();
             const OntoMath::Piecewise f = mapFunction;
             const MathBindings binds = bindings;
-            return [target, f, binds](const ECA::Event& event, Singular& subject) {
+            std::string viaRole;
+            constexpr std::string_view viaPrefix = "@viaZone(";
+            for (const auto& entry : binds) {
+                const auto& parts = entry.second.path.segments;
+                if (parts.empty() || parts.front().rfind(viaPrefix, 0) != 0) continue;
+                const auto& head = parts.front();
+                if (binds.size() != 1 || entry.second.mode != BindingMode::ObserveWeak ||
+                    parts.size() != 3 || head.size() <= viaPrefix.size() + 1 || head.back() != ')' ||
+                    head.find_first_of("()", viaPrefix.size()) != head.size() - 1 ||
+                    target.path.segments.size() != 1 || target.path.segments.front().empty() ||
+                    target.path.segments.front().front() == '@') {
+                    return [](const ECA::Event&, Singular&) {
+                        emitEffect("Map", false, "expected one weak @viaZone(role).member.property and local target");
+                    };
+                }
+                viaRole = head.substr(viaPrefix.size(), head.size() - viaPrefix.size() - 1);
+            }
+            return [target, f, binds, viaRole](const ECA::Event& event, Singular& subject) {
                 const Law* authorizingLaw = dynamic_cast<const Law*>(event.object);
                 // Check if any bound variable uses cell operations
                 for (const auto& [varName, bEntry] : binds) {
                     if (bEntry.mode == BindingMode::ShareCell ||
                         bEntry.mode == BindingMode::UniqueCell ||
                         bEntry.mode == BindingMode::ObserveWeak) {
-                        std::size_t srcStart = 0;
-                        Singular* srcRoot = resolveLawRoot(subject, bEntry.path, srcStart);
+                        std::size_t srcStart = viaRole.empty() ? 0 : 1;
+                        Singular* srcRoot = viaRole.empty()
+                            ? resolveLawRoot(subject, bEntry.path, srcStart)
+                            : observationZone(subject, viaRole);
                         if (!srcRoot) {
                             emitEffect("Map", false, "cannot resolve source for cell binding");
                             return;
                         }
                         auto srcSlot = bEntry.path.resolve(*srcRoot, srcStart);
+                        if (!viaRole.empty()) {
+                            // Reuse Zone-local PropertyPath traversal. Refuse shadowing
+                            // by a Zone Property, nested components and missing slots
+                            // before the ordinary cell path can promote either side.
+                            if (!srcSlot.owner || srcSlot.owner == srcRoot ||
+                                srcSlot.owner->getIdentifier() != bEntry.path.segments[1] ||
+                                srcSlot.rootPropertyId != bEntry.path.joinedIds()[2][0] ||
+                                !srcSlot.dynamicSlot || !srcSlot.owner->hasDynamicProperty(srcSlot.rootPropertyId) ||
+                                srcSlot.cellMode == CellOwnershipMode::Weak ||
+                                srcSlot.cellMode == CellOwnershipMode::Unique) {
+                                emitEffect("Map", false, "cannot observe a unique local member's whole dynamic property");
+                                return;
+                            }
+                            srcRoot = srcSlot.owner;
+                        }
                         Singular* srcBearer = srcSlot.owner ? srcSlot.owner : srcRoot;
                         Earthcall::StringId srcPropId = srcSlot.prop ? srcSlot.prop->nameId() :
                             (!srcSlot.dynamicKey.empty() ? Earthcall::StringInterner::intern(srcSlot.dynamicKey) :
@@ -1143,6 +1213,13 @@ ECA::ActionExecutor ActionNode::compile() const {
                             return;
                         }
                         auto destSlot = target.resolve(*destRoot, destStart);
+                        if (!viaRole.empty() && (destSlot.owner != &subject ||
+                            (destSlot.cellId.valid() ? destSlot.cellMode != CellOwnershipMode::Weak
+                                                     : !destSlot.dynamicSlot || !subject.hasDynamicProperty(destSlot.rootPropertyId)) ||
+                            (srcRoot == &subject && srcSlot.rootPropertyId == destSlot.rootPropertyId))) {
+                            emitEffect("Map", false, "weak observation requires a separate local dynamic or weak slot");
+                            return;
+                        }
                         Singular* destBearer = destSlot.owner ? destSlot.owner : destRoot;
                         Earthcall::StringId destPropId = destSlot.prop ? destSlot.prop->nameId() :
                             (!destSlot.dynamicKey.empty() ? Earthcall::StringInterner::intern(destSlot.dynamicKey) :

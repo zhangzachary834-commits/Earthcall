@@ -70,6 +70,7 @@ class ZoneManager {
                                     std::vector<std::shared_ptr<Material>>& sharedRoots);
     bool lawInUse(const std::string& lawId) const;
     bool heldByAnyone(const std::string& lawId, const std::string& exceptHolder = {}) const;
+    void syncGlobalObjects();
     // Laws retired from a Zone by an authored act, by Zone identifier.
     std::unordered_map<std::string, std::unordered_set<std::string>> _retiredLawIdsByZone;
     // Residence index for locate(): being -> the Zone whose store holds it.

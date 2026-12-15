@@ -76,36 +76,58 @@ void useTools(Trial& app, bool returning) {
     require(app.zones.switchTo(app.zones.findZoneIndex("BasicPixelChanger")), "picker");
     ticks(app);
     auto& picker = object(studio,"material-color-picker");
+    auto& target = object(studio,"material-color-target");
     auto& button = object(studio,"home-share-ink");
+    auto& shareChip = object(studio,"home-share-chip");
+    auto previewMat = materials.get(picker.materialId());
+    auto targetMat = materials.get(target.materialId());
+    require(previewMat != nullptr && targetMat != nullptr, "picker preview and target materials resolved");
     const auto before = read(source,"ink");
     const auto cobalt = read(object(studio,"swatch-cobalt"),"swatchColor");
     const auto amber = read(object(studio,"swatch-amber"),"swatchColor");
     const auto chosen = returning ? amber : cobalt;
-    if (returning) require(before==cobalt, "published ink survives restart");
+    auto nearVec = [](const PropertyValue& a, const PropertyValue& b) {
+        const auto va = std::get<glm::vec3>(a), vb = std::get<glm::vec3>(b);
+        return glm::length(va - vb) < 1e-4f;
+    };
+    if (returning) {
+        require(before==cobalt, "published ink survives restart");
+        require(nearVec(PropertyValue(previewMat->baseColor), cobalt), "preview material survives restart");
+    }
     require(before!=chosen, "published ink must change");
     click(app,50,returning ? 348 : 426);
     require(read(picker,"selectedColor")==chosen,"picker swatch selected");
+    require(nearVec(PropertyValue(previewMat->baseColor), chosen), "preview material tracks local choice");
+    require(nearVec(PropertyValue(targetMat->baseColor), chosen), "target material tracks local choice");
     require(read(source,"ink")==before, "choosing locally does not publish");
+    require(read(shareChip,"color")==before, "share chip stays at prior ink until Share");
     click(app,75,622,true);
     require(read(source,"ink")==before,"captured press cannot publish");
     click(app,75,622);
     require(read(source,"ink")==chosen,"Share ink publishes");
+    require(read(shareChip,"color")==chosen,"share chip updates after Share");
     app.capture("picker");
     require(source.getPropertyCell("ink").valid() &&
             source.getPropertyCell("ink")==button.getPropertyCell("ink"),"live editing cell");
     require(app.zones.persistZone(app.zones.findZoneIndex("home-palette")), "save Home color");
+    require(app.zones.persistZone(app.zones.findZoneIndex("BasicPixelChanger")), "save studio preview");
 
     require(app.zones.switchTo(app.zones.findZoneIndex("ShapeGarden")), "garden");
     ticks(app);
     auto& garden = zone(app,"ShapeGarden");
     auto& preview = object(garden,"home-apply-ink");
+    auto& applyChip = object(garden,"home-apply-chip");
+    auto& forgeChip = object(garden,"home-forge-chip");
     require(read(preview,"ink")==chosen, "Garden observes palette");
+    require(read(applyChip,"color")==chosen, "Apply chip shows Home ink");
     const auto initial = read(garden,"forge.color");
     require(initial!=chosen, "Apply must change Garden");
+    require(read(forgeChip,"color")==initial, "Forge chip shows active Garden ink before Apply");
     click(app,370,40,true);
     require(read(garden,"forge.color")==initial, "captured press cannot apply");
     click(app,370,40);
     require(read(garden,"forge.color")==chosen, "Apply Home ink");
+    require(read(forgeChip,"color")==chosen, "Forge chip updates after Apply");
     app.capture("applied");
     const auto identityFile = SaveSystem::rootPath() / "first-solid-id.txt";
     std::string originalId;
@@ -115,7 +137,21 @@ void useTools(Trial& app, bool returning) {
         require(!originalId.empty() && read(object(garden,originalId),"color")==cobalt,
                 "original identity and paint before second creation");
     }
-    click(app,128,590);
+    // Observe the existing Create edge only for this operation. Never infer
+    // its result from world order, object numbering or the latest selection.
+    std::vector<std::pair<std::string,Singular*>> births;
+    auto& bus = Core::EventBus::instance();
+    const auto subscription = bus.subscribe<ECA::Event>([&](const ECA::Event& e) {
+        if (e.type=="object-created" && e.subject && e.subject->hasDynamicProperty("shapeGardenGenerated"))
+            births.emplace_back(e.subject->getIdentifier(),e.subject);
+    });
+    try { click(app,128,590); }
+    catch (...) { bus.unsubscribe(subscription); throw; }
+    bus.unsubscribe(subscription);
+    require(births.size()==1,"one completed Garden birth per Create press");
+    const auto& [bornId, born] = births.front();
+    require(&object(garden,bornId)==born && bornId!=originalId,
+            "the newborn belongs to the intended Garden");
     app.capture("created");
     std::set<std::string> solids;
     for (const auto& obj : garden.getOwnedObjects()) {
@@ -125,7 +161,10 @@ void useTools(Trial& app, bool returning) {
         require(read(*obj,"color")== (id==originalId ? cobalt : chosen),"solid retains paint");
     }
     require(solids.size()==(returning ? 2 : 1), "one creation per press");
-    if (!returning) std::ofstream(identityFile) << *solids.begin();
+    if (!returning) {
+        std::ofstream out(identityFile);
+        require(bool(out << bornId << std::flush),"record the verified birth");
+    }
     else require(solids.count(originalId)==1, "original still present");
     require(app.zones.persistZone(app.zones.findZoneIndex("ShapeGarden")), "save Garden");
 }
