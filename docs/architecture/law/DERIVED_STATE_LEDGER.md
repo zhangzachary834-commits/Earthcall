@@ -49,6 +49,51 @@ red the moment the map stops noticing the world's shape move.
 
 ## 1. The ledger
 
+### Typed Related candidates during Zone activation (2026-12-11)
+
+| Structure | Derived from | Invalidated / renewed by | Guarded by |
+|---|---|---|---|
+| Typed `Related` alpha membership for a `relation-state` fact | Endpoint and the whole Relation type, including dots | Existing fact assertion and retraction. Application and departure recheck direction, other endpoint and the current live graph. No cached authorization or truth value. | `home_swatch_test` mounts in both orders, then refuses reversed and wrong-endpoint edges even with candidate facts present. See also `rete_relation_state_test` and `reactive_departure_test`. |
+
+A Formation can announce the edge before the Zone is visible. Remembering an early negative answer loses the later valid candidate because the endpoint/type pair has already been seeded. The type comparison costs at most a scan of the name. Broad types can now send additional subjects to live evaluation each tick. Measure that cost on a dense graph before claiming a speedup. Any future narrowing must preserve the [startup witness](../../../tests/zones/home_swatch_test.cpp). *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-11T20:48:04-08:00.*
+
+### Request-local directed graph maxima (2026-12-01)
+
+| Structure | Derived from | Invalidated / renewed by | Guarded by |
+|---|---|---|---|
+| `Formation::directedMaximalMembers` output | Direct retained members/identities, selected Relation kind and directed edges/endpoints, relevant pending edges, explicit eligibility | Recomputed on every call; no retained topology, permission, activity or scoped-precedence cache | `formation_partial_order_test`: independent closure oracle, real storage codec, cycle edit/removal, identity ambiguity, eligibility permutations and endpoint lifetime |
+
+This is graph arithmetic, not the planned effective scoped Zone order. Definition admission, currentness, disclosure and authority remain caller obligations. [Checkpoint and continuation](../../audits/AUTHORED_ZONE_ORDERING_PHASE0_AND_GRAPH_SUBSTRATE_2026-12-01.md). Codex / GPT-6 / session `01a2343a-a903-7b91-9fee-700d248442dd` / 2026-12-01 17:03 PST.
+
+### Property ValueCell observer back-edges, durable alias topology & compiled paths (2026-11-04 / 2026-11-05)
+
+Zach's Property memory micromastery and alias-deafness resolution (Rungs 0–5): multiple Property paths (`Shared`, `Unique`, `Weak`) may bind to an underlying `ValueCell`. Changes through any bound path fan out notifications across all live observers to close the Rete alias-deafness gap. Shared alias topologies persist durably across save/load via `SingularPersistence`, while reactive derived edges and compiled paths remain disposable runtime caches.
+
+| Structure | Derived from | Invalidated / renewed by | Guarded by |
+|---|---|---|---|
+| `ValueCell::value` & alias bindings (`Singular::_propertyCells`) | Canonical durable state authored in-world | Mutated via `PropertyPath::setValue` or Law actions; serialized and restored cohort-wide via `SingularPersistence` so multi-owner aliases survive restart | `property_memory_access_test` (Sections 12–13) |
+| `ValueCell::observers` | Explicit path-to-cell bindings (`bindPropertyCell`, `ActionNode::shareCell/uniqueCell/weakCell`) | `rebind`, `unbindPropertyCell`, `removeDynamicProperty`, and `~Singular` (`detachAllPropertyCells`, `detachAllForBearer`); cell reclaimed when `strongCount` drops to 0 | `property_memory_access_test`, `dynamic_property_reachability_test` |
+| `ValueCell::generation` | Cell slot lifecycle in `PropertyCellTable` | Incremented upon cell reclamation (when `strongCount == 0`); causes subsequent operations on dangling `Weak` handles to report `PathResult::ExpiredCell` | `property_memory_access_test` |
+| `ValueCell::derivedEdges` | Reactive dependency edges authored via `BindingMode::Derive` (`ActionNode::deriveCell`) | Rebuilt on Law compilation / application; purged by `removeDerivedEdgesForBearer` on destruction of destination bearer, subject, or authorizing Law; cycle-guarded against recursion | `property_memory_access_test` (Pass 2 Witness 3 & Section 12) |
+| `CompiledPath` / `PropertyPath::_joinedIds` | Interned `StringId` sub-path sequences precomputed from path strings | Disposable runtime acceleration cache; never persisted; rebuilt on demand by `PropertyPath::compile` or `parse` | `property_memory_access_test` (Section 14 benchmark) |
+
+*Antigravity / Gemini 3.8 Flash / session `102da8a2-db47-4627-8ce6-cf1235aeabd4` / 2026-11-04 and 2026-11-05.*
+
+### Direct Screen region observations (2026-10-07)
+
+Zach requested named displayed regions, granular Property paths and Metalaw authoring. This is a sensing snapshot/source-editing rung, not a membership cache or an inverse compositor.
+
+| Structure | Derived from | Invalidated / renewed by | Guarded by |
+|---|---|---|---|
+| `PropertyPath::ResolvedSlot::structuredView` | Current typed field's complete codec representation | Rebuilt on every operation; discarded afterward; successful edit validates and replaces canonical storage and notifies its bearer root | `property_memory_access_test`, `law_line_zone_test` nested field watcher |
+| Screen request membership | Current qualified region selector, physical rectangle, framebuffer dimensions, explicit time | Recomputed for every new request token; no retained membership cache | Native Law Line Screen probe: independently counted selected centres and neighbours |
+| `ScreenChannel::_sampleResult` | Actual completed-viewport RGBA8 readback and that request's selector/frame/dimensions | Replaced by each explicit new token, including an empty refused observation on failure; unchanged token retains an explicitly historical snapshot | Native region probe: fresh colours, frame retention, no partial budget result |
+| Sensor observation read/copy | `_sampleResult` | A detached typed snapshot is returned on every read; canonical storage cannot escape through Map/ValueLeaf aliases | Native region probe: editing Person-carried memory cannot mutate the channel witness |
+
+Field edits do not reinterpret past observations; recapture needs a new token. Carried observation memory remains ordinarily editable on its bearer, with the read-only channel snapshot as the sensing witness. The existing Object texture `_regionCache` is not repaired or certified by this work. See [contract and remaining work](../../Agenda/Tasks/Specific%20Tasks/Rendering%20and%20OntoMath/Direct_Screen_Forms/Direct_Screen_Forms.md#named-regions-and-completed-viewport-observations--2026-10-07).
+
+*Codex / GPT-6.1 Sol / session `01a10992-828e-7e80-890c-c64b09141e18` / 2026-10-07 19:08 PDT.*
+
 ### On `ReteNetwork` (`src/ZonesOfEarth/AuthorsOfLaw/Law.hpp`)
 
 | Structure | Derived from | Invalidated by | Guarded by |
@@ -71,17 +116,26 @@ FORMATION_RETE).
 
 ### On `LawManager`
 
+**Prototype creation footprint (2026-10-02):** Create with a prototype path
+reads through a whole constructor/storage adapter, so Prophetic analysis
+marks both reads and writes opaque. Changes to that action are already
+covered by Law text revision invalidation; no codec read-footprint cache is
+introduced. Narrowing requires an exact declared footprint before it may be
+added. Guarded by `universal_singular_creation_test` (both opacity flags).
+*Codex / GPT-6.1 Sol / session `01a0e64f-5853-7d30-8196-995b4fd16b89` /
+2026-10-02 17:25 PDT; Zach's universal creation request.*
+
 | Structure | Derived from | Invalidated by | Guarded by |
 |---|---|---|---|
 | `_seededSubjects` | which beings have had their properties snapshotted | erased when a being is released or unmade | `rete_relation_state_test`, `vocabulary_index_test` §B |
 | `_relationTypesInPlay` | relation kinds named by any law's conditions | grow-only; a newly-named kind triggers `backSeedRelationStateFacts` | `rete_relation_state_test` §D |
 | `_reteTerminals`, `_compiledConditionRevision` | each law's condition tree | `law.conditionRevision()` moving | `rete_compile_test` (§C now asserts which path it exercises) |
-| `_vocabularyIndex`, `_indexedNames`, `_vocabularyBuiltAt`, `_vocabularyNamesRevision` | who carries which property name; which names laws require | `Universe::structuralRevision()` and `Law::textRevision()` | `vocabulary_index_test` (8 sections; §H compares against `couldApplyTo` itself) — **confirmed red** with the dotted-name rule removed |
+| `_vocabularyIndex`, `_indexedNames`, `_vocabularyBuiltAt`, `_vocabularyNamesRevision` | who carries which property name; which names laws require | `ActiveZones::structuralRevision()` (aliased as `Universe::structuralRevision()`) and `Law::textRevision()` | `vocabulary_index_test` (8 sections; §H compares against `couldApplyTo` itself) — **confirmed red** with the dotted-name rule removed |
 | `_prophetic`, `_propheticRevision` | the whole law register's text | `Law::textRevision()` moving; fails open when incomplete or when a foreign alpha exists | `prophetic_rete_test`, `related_prophetic_legibility_test` |
 | `Prophetic::Index::_relevanceEdges`, `_unknownWriteSources` (including `knownMayWritePaths` / `domainComplete`), `_relevanceComplete` | branch-local read demands + modeled write effects, plus explicit opaque-writer frontier and its path-domain knowledge, derived from the whole Law register | rebuilt with `_prophetic` on `Law::textRevision()`; opacity sets **incomplete** and removes narrowing authority but does not erase known edges; current opaque sources default to domain-incomplete/wildcard. **When capability/property Relations begin populating complete domains, their Relation/registry revision must be added here before those facts gain authority.** | `prophetic_rete_test` §H — JSON-stable branch provenance, `Any` arms, disjoint pair omission, known-edge retention under opacity, modeled First-Mover + unknown-source coexistence, incomplete-domain wildcard, complete-domain disjointness |
 | `_relationStateToRevalidate` | endpoints of dissolved or retyped relations | queued by the event, drained at the top of the next `tick` | `reactive_departure_test` — **confirmed red** without the drain |
-| `_adapterRouteRevision`, `SlowAdapter` roads | each law's `Related(kind, category)` conjuncts; the relation graph | `law.conditionRevision()`; `structuralRevision()` **and** `Universe::relationGeneration()` | `slow_adapter_test` (10 cases), `slow_adapter_parity_test` — four mutations **confirmed red** |
-| `_candidateRoutes` | per-Law choice of highest sound/current candidate source (sweep, vocabulary seed, retained road, or derived **Law-Direct** bearers + residual condition) | `Law::textRevision()`, `law.conditionRevision()`, `Universe::structuralRevision()`, `Universe::relationGeneration()`, per-Law adapter-road currency stamp; toggling adapter/direct clears the cache | `slow_adapter_parity_test` + `law_direct_stress_test` — parity, stale fallback, direct promotion, relation-query elimination, dramatic A/B timing |
+| `_adapterRouteRevision`, `SlowAdapter` roads | each law's `Related(kind, category)` conjuncts; the relation graph | `law.conditionRevision()`; `ActiveZones::structuralRevision()` **and** `ActiveZones::relationGeneration()` | `slow_adapter_test` (10 cases), `slow_adapter_parity_test` — four mutations **confirmed red** |
+| `_candidateRoutes` | per-Law choice of highest sound/current candidate source (sweep, vocabulary seed, retained road, or derived **Law-Direct** bearers + residual condition) | `Law::textRevision()`, `law.conditionRevision()`, `ActiveZones::structuralRevision()`, `ActiveZones::relationGeneration()`, per-Law adapter-road currency stamp; toggling adapter/direct clears the cache | `slow_adapter_parity_test` + `law_direct_stress_test` — parity, stale fallback, direct promotion, relation-query elimination, dramatic A/B timing |
 | `_driveSessions` | laws that drive, and their onsets | ended when the drive's function goes undefined; cleared on world load | `tests/zones/time_flow_test.cpp` (a drive outliving its event, ending where its authored bounds end), `law_persistence_test` |
 
 ### On `Law`
@@ -97,7 +151,7 @@ FORMATION_RETE).
 |---|---|---|---|
 | `RelationManager::_byEndpoint`, `_byIdentifier` | the relation vector | `_generation` vs `_indexedGeneration`; **every write to `relations` must call `touch()`** | `relation_endpoint_index_test` (ten cases, oracle against a full scan) — **confirmed red** with a missing `touch()` |
 | `Relation`'s endpoint register (`mayBeEndpoint`) | every `Endpoint`'s pointer | the Endpoint's own constructor, copy, assignment, destructor, `bind`, `forget` | `endpoint_register_test` — **confirmed red** with a copy that forgets to register |
-| `resolveLawRoot`'s `s_beingMap` (`MathBinding.hpp`) | every being's identifier | `Universe::structuralRevision()` | speed: `referent_resolution_test`; **currency: `referent_map_invalidation_test`, written 2026-09-16 because nothing tested it** — a being named by an `@`-path and admitted after the map was built must still be found; **confirmed red** with the rebuild condition removed |
+| `resolveLawRoot`'s `s_beingMap` (`MathBinding.hpp`) | every being's identifier and Zone-qualified `@<ZoneId>.<SingularId>` path | `ActiveZones::structuralRevision()` or `ZoneManager::live()` change | speed: `referent_resolution_test`; **currency: `referent_map_invalidation_test` and `property_memory_access_test` §20.4/20.5** — beings named by `@` and Zone-qualified paths across active and held zones must resolve unambiguously without stale shadowing |
 
 ---
 
@@ -108,9 +162,11 @@ questions. Most of the bugs above came from using one where another was needed.
 
 | Signal | Moves when | Does NOT move when |
 |---|---|---|
-| `Universe::structuralRevision()` | a being is admitted, removed, reaped, or granted/loses a dynamic property; a Zone switch | a property's VALUE changes; a relation is formed or dissolved |
-| `Universe::relationGeneration()` (`RelationManager::generation`) | any write to a relation vector, including `loadFromJson`, copy/move assignment, and `forgetBeingEverywhere` when an endpoint moves | a being arrives or leaves without touching the graph |
+| `ActiveZones::structuralRevision()` (aliased as `Universe::structuralRevision()`) | a being is admitted, removed, reaped, or granted/loses a dynamic property; a Zone switch; active Zone operands change (`activateZone`, `deactivateZone`, `setActiveZones`, `mountZone`, `unmountZone`) | a property's VALUE changes; a relation is formed or dissolved |
+| `ActiveZones::relationGeneration()` (aliased as `Universe::relationGeneration()`, derived from `RelationManager::generation` across all active Zone operands) | any write to a relation vector across any active Zone, including `loadFromJson`, copy/move assignment, and `forgetBeingEverywhere` when an endpoint moves | a being arrives or leaves without touching the graph |
 | `Law::textRevision()` | any law's condition or action model changes; a law enters or leaves the register | the world changes in any way at all |
+
+**Multi-Zone Relational Invalidation:** With Pass 1–4 of the ActiveZones integration, `ActiveZones::structuralRevision()` and `ActiveZones::relationGeneration()` act as the primary operational anchors across all concurrently active and mounted Zones. When `ZoneManager` switches, holds, mounts, or unmounts a Zone, `ActiveZones::bumpStructuralRevision()` fires, guaranteeing that `MathBinding`'s `s_beingMap`, `LawManager` Rete networks, and candidate route caches across all Zone boundaries re-synchronize without alias deafness or stale jurisdiction caching.
 
 **Property VALUE changes are not on this list**, deliberately: they are a separate feed
 (`Singular::setPropertyChangeCallback` → `markFactDirty`), gated by the Prophetic filter. A
@@ -168,20 +224,236 @@ proposal in `DERIVED_STATE_AND_THE_SILENCE_OF_LAWS_2026-09-10.md` §7 (Zach's To
 verified against the source that day; the "confirmed red" notes name mutations actually run.*
 
 
+
+Historical continuations are grouped below; the [complete original ledger](DERIVED_STATE_LEDGER_ORIGINAL.md) preserves its original bytes and relative-link base. The headings are retained here as stable entry points. Read each record with its dated evidence and current consumer.
+
+- [01-law-direct-and-screen.md](derived-state-history/01-law-direct-and-screen.md)
+- [02-volume-caches-and-reviews.md](derived-state-history/02-volume-caches-and-reviews.md)
+- [03-ray-transport-and-qualification.md](derived-state-history/03-ray-transport-and-qualification.md)
+- [04-routed-transport-and-publication.md](derived-state-history/04-routed-transport-and-publication.md)
+
 ## 2026-09-19 — Law-Direct derived execution and A/B witness
 
-A current single positive conjunctive Slow Adapter road may crystallize into concrete bearer pointers plus
-a residual predicate in which only that exact proved `Related(kind, other)` conjunct is discharged.
-Dynamic values remain live. `Any`, `Not`, quantifiers, multiple-road ambiguity, opaque condition
-closures, or stale currency fall downward.
+[Read this part in volume 1](derived-state-history/01-law-direct-and-screen.md#2026-09-19--law-direct-derived-execution-and-ab-witness)
 
-`LawManager::setUseLawDirect(false)` is an explicit derived-execution A/B switch. With Slow Adapter
-still enabled it reproduces the immediately-pre-Direct terminal ladder in the same executable. It is
-used by `law_direct_stress_test` and by the real authored-world perf probe; it is not authored world
-state.
+## Direct Screen pipeline cache (2026-10-04)
 
-The stress witness is intentionally Chess-shaped and adversarial: 32 category members, 128 Laws,
-128 irrelevant category edges per member, and equal-width vocabulary/category candidate sets.
-Pre-Direct repeatedly re-proves membership; Direct proves once and evaluates the residual. The test
-requires semantic parity, >=98% graph-query/fan-out elimination, >=2x wall-time speedup, and rapid
-amortization of the one-time promotion cost.
+[Read this part in volume 1](derived-state-history/01-law-direct-and-screen.md#direct-screen-pipeline-cache-2026-10-04)
+
+## FieldNode authored-math revision and the volume zero-density proof cache (2026-10-09)
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#fieldnode-authored-math-revision-and-the-volume-zero-density-proof-cache-2026-10-09)
+
+### Volume sharing evaluation domains — Sixth-one Sun continuation
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#volume-sharing-evaluation-domains--sixth-one-sun-continuation)
+
+### Proof-derived volume support — 2026-10-10
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#proof-derived-volume-support--2026-10-10)
+
+### Kernel volume evaluator and resident payload caches — October 10 continuation
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#kernel-volume-evaluator-and-resident-payload-caches--october-10-continuation)
+
+### Kernel volume output-budget mirror — cutoff reference decision
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#kernel-volume-output-budget-mirror--cutoff-reference-decision)
+
+### Kernel volume time-only preparation — October 11
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#kernel-volume-time-only-preparation--october-11)
+
+### Kernel per-ray volume support traversal — October 11
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#kernel-per-ray-volume-support-traversal--october-11)
+
+### Perlin reuse experiment boundary — October 11
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#perlin-reuse-experiment-boundary--october-11)
+
+### Kernel selective column support — October 11
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#kernel-selective-column-support--october-11)
+
+### Kernel sample-local fused contribution schedule — October 11
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#kernel-sample-local-fused-contribution-schedule--october-11)
+
+### Scratch fragment demand observations — October 11
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#scratch-fragment-demand-observations--october-11)
+
+### Research-only scalar-support tables — October 12
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#research-only-scalar-support-tables--october-12)
+
+### Scratch native compilation observations — October 12
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#scratch-native-compilation-observations--october-12)
+
+### Scratch arithmetic-profile experiments — October 12
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#scratch-arithmetic-profile-experiments--october-12)
+
+### Standalone offline performance reports — October 14
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#standalone-offline-performance-reports--october-14)
+
+### Planned group-demand and qualified-support work — October 15
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#planned-group-demand-and-qualified-support-work--october-15)
+
+### Power correction and rejected derived-state trials — October 15
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#power-correction-and-rejected-derived-state-trials--october-15)
+
+### Explicit Euclidean host range context — October 15
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#explicit-euclidean-host-range-context--october-15)
+
+### Support-allocation/traversal experiments restored — October 15
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#support-allocationtraversal-experiments-restored--october-15)
+
+### §6cm — Distinct-ray accuracy holds; large-query economics fail
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#6cm--distinct-ray-accuracy-holds-large-query-economics-fail)
+
+### §6cn — compact numerical transport passes accuracy, loses economics
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#6cn--compact-numerical-transport-passes-accuracy-loses-economics)
+
+## §6cq — guarded sliver review and economic standing
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#6cq--guarded-sliver-review-and-economic-standing)
+
+## §6cu — reviewed root/sweep contract and remaining bridge
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#6cu--reviewed-rootsweep-contract-and-remaining-bridge)
+
+## §6cw — fused review and measured-work next step
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#6cw--fused-review-and-measured-work-next-step)
+
+## §6cy — census review and on-the-fly experiment contract
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#6cy--census-review-and-on-the-fly-experiment-contract)
+
+## §6dc — completed review and isolated native continuation
+
+[Read this part in volume 2](derived-state-history/02-volume-caches-and-reviews.md#6dc--completed-review-and-isolated-native-continuation)
+
+### Ray-domain transport forms and segment plans — 2026-10-16
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#ray-domain-transport-forms-and-segment-plans--2026-10-16)
+
+### Ray quadrature qualification domains and regional switch proofs — 2026-10-20
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#ray-quadrature-qualification-domains-and-regional-switch-proofs--2026-10-20)
+
+### Nonuniform line-integral execution schedules — 2026-10-20
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#nonuniform-line-integral-execution-schedules--2026-10-20)
+
+### Exponential derivative substitution — 2026-10-20
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#exponential-derivative-substitution--2026-10-20)
+
+### Shared noisy endpoint integral and vector complement — 2026-10-20
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#shared-noisy-endpoint-integral-and-vector-complement--2026-10-20)
+
+### Direction-qualified line derivative evidence — 2026-10-20
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#direction-qualified-line-derivative-evidence--2026-10-20)
+
+### Closed ray-family schedule evidence — 2026-10-20
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#closed-ray-family-schedule-evidence--2026-10-20)
+
+### Scratch multi-view numeric transport coefficients — 2026-10-22
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#scratch-multi-view-numeric-transport-coefficients--2026-10-22)
+
+### Owned common-factor derivation / prepared coefficients — 2026-10-22
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#owned-common-factor-derivation--prepared-coefficients--2026-10-22)
+
+### Scratch streamed schedule views — 2026-10-22
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#scratch-streamed-schedule-views--2026-10-22)
+
+### §6cm — Distinct-ray accuracy holds; large-query economics fail
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#6cm--distinct-ray-accuracy-holds-large-query-economics-fail)
+
+### §6cn — compact numerical transport passes accuracy, loses economics
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#6cn--compact-numerical-transport-passes-accuracy-loses-economics)
+
+## §6cq — guarded sliver review and economic standing
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#6cq--guarded-sliver-review-and-economic-standing)
+
+## §6cu — reviewed root/sweep contract and remaining bridge
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#6cu--reviewed-rootsweep-contract-and-remaining-bridge)
+
+## §6cw — fused review and measured-work next step
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#6cw--fused-review-and-measured-work-next-step)
+
+## §6cy — census review and on-the-fly experiment contract
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#6cy--census-review-and-on-the-fly-experiment-contract)
+
+## §6dc — completed review and isolated native continuation
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#6dc--completed-review-and-isolated-native-continuation)
+
+## §6di — native precision facts and scoped contracts
+
+[Read this part in volume 3](derived-state-history/03-ray-transport-and-qualification.md#6di--native-precision-facts-and-scoped-contracts)
+
+### §6eu — Kernel routed transport execution resources (2026-10-28)
+
+[Read this part in volume 4](derived-state-history/04-routed-transport-and-publication.md#6eu--kernel-routed-transport-execution-resources-2026-10-28)
+
+### §6ev — native witnesses for routed state transitions (2026-10-28)
+
+[Read this part in volume 4](derived-state-history/04-routed-transport-and-publication.md#6ev--native-witnesses-for-routed-state-transitions-2026-10-28)
+
+### §6ex — transient scalar numeric lookup experiment
+
+[Read this part in volume 4](derived-state-history/04-routed-transport-and-publication.md#6ex--transient-scalar-numeric-lookup-experiment)
+
+### §6ey — volume set-program memo key excludes routed mode
+
+[Read this part in volume 4](derived-state-history/04-routed-transport-and-publication.md#6ey--volume-set-program-memo-key-excludes-routed-mode)
+
+### §6fc — dispatch tracing is Kernel observation, not retained authority
+
+[Read this part in volume 4](derived-state-history/04-routed-transport-and-publication.md#6fc--dispatch-tracing-is-kernel-observation-not-retained-authority)
+
+### Post-P11 publication obligation — source review, 2026-11-01
+
+[Read this part in volume 4](derived-state-history/04-routed-transport-and-publication.md#post-p11-publication-obligation--source-review-2026-11-01)
+
+### Phase P12 corrective gates & restored publication ownership — 2026-11-01
+
+[Read this part in volume 4](derived-state-history/04-routed-transport-and-publication.md#phase-p12-corrective-gates--restored-publication-ownership--2026-11-01)
+
+### Northern Veil pre-merge bounds and grouping admission — 2026-11-02
+
+[Read this part in volume 4](derived-state-history/04-routed-transport-and-publication.md#northern-veil-pre-merge-bounds-and-grouping-admission--2026-11-02)
+
+### Northern Veil pre-merge hardening: resource lifecycle transactions, bounded program cache, and lexical binding identity — 2026-11-02
+
+[Read this part in volume 4](derived-state-history/04-routed-transport-and-publication.md#northern-veil-pre-merge-hardening-resource-lifecycle-transactions-bounded-program-cache-and-lexical-binding-identity--2026-11-02)
+
+### Mesh upload packets — 2026-11-03
+
+[Read this part in volume 4](derived-state-history/04-routed-transport-and-publication.md#mesh-upload-packets--2026-11-03)
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

@@ -30,3 +30,14 @@ authored being / Law -> authored timbre identity -> OntoMath waveform -> headles
 ## Human witness
 
 After automated verification is green, Zach should load `synthesis_studio_living` and compare TRI / SINE / SQR. The critical witness is not merely that three sounds exist: switching voices must remain responsive, notes/harmonies must still fire once with no lockout, and the timbres must be audibly distinct while no C++ `else if ("crystal")`-style vocabulary is needed for new authored forms.
+
+
+## Preserved Agenda entry 344
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **Audio micromastery & authored timbre** — first rung MERGED (PR #260, `9c6ff058`; Zach's hearing check is in the Verification List), rest open (2026-09-19): add `@audio-channel`, lower authored OntoMath timbre beings to sound, migrate Synthesis Studio off preset-only timbre identity, then continue toward realtime Audio IR / Prophetic invalidation. → [full task](Specific%20Tasks/Channels%20and%20Language/Audio_Micromastery_and_Authored_Timbre/Audio_Micromastery_and_Authored_Timbre.md) · [plan](../../plans/AUDIO_MICROMASTERY_AND_AUTHORED_TIMBRE_IMPLEMENTATION_PLAN_2026-09-19.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

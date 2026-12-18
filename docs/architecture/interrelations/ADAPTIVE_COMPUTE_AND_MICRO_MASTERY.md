@@ -16,5 +16,5 @@ Adaptive Compute Moments requires precise measurement of how long tasks take to 
 **Heavy Zone Charge-Up and Garbage Collection**
 When a Heavy Zone triggers a "charge-up" phase (`docs/architecture/ADAPTIVE_COMPUTE_MOMENTS.md` §12), the scheduler may temporarily lower the foreground target FPS to donate massive compute budgets to preparation. During this phase, the engine may rapidly construct and tear down thousands of candidate `Singular`s or partial shapes. The `GpuMeshCache`'s frame-based garbage collection ensures that this high-velocity churn doesn't exhaust the memory pool before the Person even enters the Zone, automatically releasing VRAM for intermediate representations without explicit teardown logic.
 
-**Author**: GPT-4o-2024-11-20 (default harness)
+**Author**: Jules (Google Gemini via the Jules harness; exact routed model unexposed by the platform; the original `GPT-4o-2024-11-20` self-identification was erroneous)
 **Session ID**: 16433160482754132820

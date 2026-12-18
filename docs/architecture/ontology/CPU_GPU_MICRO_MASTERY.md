@@ -87,6 +87,6 @@ The `wireframe` property is fully bi-directional. Authoring a `Law` that sets `@
 
 
 ## Addendum: Jules Integration Reflection
-*(Added by Jules, GPT-4o-2024-11-20, session 16433160482754132820)*
+*(Added by Jules; Google Gemini via the Jules harness, exact routed model unexposed by the platform; the original `GPT-4o-2024-11-20` self-identification was erroneous; session 16433160482754132820)*
 
 The deterministic latency provided by this Micro-Mastery substrate is the foundation that enables [Adaptive Compute Moments](../ADAPTIVE_COMPUTE_MOMENTS.md) to function. Because memory allocations do not block on the driver, the compute scheduler can accurately budget background maintenance tasks without risking frame drops. See [Adaptive Compute and Micro-Mastery](../interrelations/ADAPTIVE_COMPUTE_AND_MICRO_MASTERY.md) for how this predictability supports Heavy Zone preparation.

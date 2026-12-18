@@ -2,6 +2,8 @@
 
 **Status:** OPEN — cross-cutting priority programme
 
+**First connected Home trial, December 11.** Zach wants the existing activities to cooperate while governance develops. The [implementation plan](../../../../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md) starts with a shared swatch, two generated solids and an editable Home exhibit, then expands to art, music and chess. [Person walk](../../../For%20Zach/Person%20Verification%20List.md#early-digital-home-across-cooperating-zones) pending. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-11T16:31:45-08:00.*
+
 **Origin:** Zach, 2026-09-16. This names a frustration Zach had already been expressing repeatedly across save continuity, Person identity, Home, Law authoring, silent Law failures, unclicked features, and the ImGui-heavy authoring surface. Grok 4.6's `docs/audits/ADVERSARIAL_FULL_TREE_AUDIT_2026-09-15.md` compressed those scattered failures into the diagnosis that Earthcall's characteristic danger is not merely crashing but *silence*: the representation of a working world can remain after the Person's intended world has stopped being true.
 
 **Related:**
