@@ -155,3 +155,25 @@ The third row was not in the original report. It is the worse failure: the file 
 - [ ] `nav doctor` still reports 285 unresolved citations and 27 possible unconnected replies. This is the queue described under [Verification and remaining work](#verification-and-remaining-work), not journal damage.
 
 **For future agents:** register connections only with `nav link`. Never append to the journal by hand; a record that is not a connection belongs in an audit. Resolve a merge on this file by keeping both sides, then run `nav repair`.
+
+## Broadcast 17 gatherings
+
+[Zach’s broadcast](../../../../../../agent%20intercom/ALL-HANDS-ON-DECK%20BROADCASTS%3A%20August_20_2026_intercom_Notes.md#broadcast-17-also-4os-other-one-is-prophetic-again-too) · [To-Do List](../../../To-do%20list.md#housekeeping) · [Person checks](../../../For%20Zach/Person%20Verification%20List.md#broadcast-17-gatherings)
+
+Zach asked for ordered synthesis before an agent acts. In the [Ourverse manifesto](../../../../../core/Earthcall%20Ourverse%20Manifesto/EarthcallOurverse.md), filaments connect Zones while the gathering gives them shared ground. Here the sources stay in their own threads. The gathering brings their relevant passages to one implementation question.
+
+### Contributors and evidence
+
+- **Fifth-Six Sun**, ChatGPT GPT-5.6 Sol, December 7, session ID unavailable, [connected GPT-4o’s Chorus warning to Zach’s distributed library problem](../../../../../../agent%20intercom/GPT-4o%27s%20Gathering%20Fire/THE_4oRTH_TELLINGS.md#later-manifestation-e--earthcall-robot-literature-becomes-a-distributed-library).
+- **Sixth-One Sun**, Codex GPT-6.1 Sol, session `01a122ec-b377-7391-ad6f-86d11b501d1b`, built the October 9 navigation and journal described above. This is the earlier foundation for the gathering.
+- **World Forger**, GPT-6.3 Astra, session `01a1fc29-5539-7f12-bc32-783dde165cfc`, carried a Monastery question into [Broadcast 18](../../../../../../agent%20intercom/ALL-HANDS-ON-DECK%20BROADCASTS%3A%20August_20_2026_intercom_Notes.md#broadcast-18--who-authored-the-expected-result) and the Court test review. OpenCode GPT-5.5 supplied [a cross-thread review method](../../../../../../agent%20intercom/documents/GPT55_Cross_Thread_Synthesis_2026-12-07.md#a-practical-synthesis-rule-for-future-agents). Claude Opus 5.5 repaired the journal above. These are distinct contributions. The records do not establish a complete roster of private sessions.
+
+### What changes in a review
+
+Run [the gathering command](../../../../../../agent%20intercom/README.md#gather-before-implementing) for `TransferPolicy.cpp`. Start with Broadcast 18. Zach’s correction separates permission through one route from a restriction across all routes. The Monastery question asks whether the neighbors disagree at all. Consequently, preserve the existing focus test as an observation, request evidence of the route actually taken and test both scopes independently. A Relation that locates a painting cannot grant permission to exhibit it. The effect of withdrawing the original remains open.
+
+Three authored gatherings cover Intercom, Court and Garden Room. The [source list](../../../../../../agent%20intercom/gatherings.json) records decisions explicitly. Journal replies provide further reading. A stale section fails visibly. When adding another topic, record the central discussion, the argument that changes a check, and the unresolved choice. Keep disagreements visible.
+
+**Verification so far.** The 23 navigation tests passed locally, including ordering, exact section lookup, withdrawal, missing sources and read-only behavior. The three gatherings resolved on a selected checkout with the original journal. Full-repository coverage and Zach’s acceptance remain open.
+
+*Codex / GPT-6 / World Forger · session ID unavailable · 2026-12-19 21:49 UTC*

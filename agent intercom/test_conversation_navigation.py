@@ -44,6 +44,35 @@ class NavigationTests(unittest.TestCase):
     def link(self, source='response.md', target='original.md', action='link'):
         return self.cli(action, source, target, '--by', 'Codex/test-session')
 
+    def test_gather_priority_and_live_lineage(self):
+        original = 'agent intercom/communication-threads/original.md#human-intent'
+        row = dict(topic='Court', match=['policy.cpp'], action='Test both routes',
+                   open='Whose decision?', sources=[dict(source=original, note='Read first')])
+        self.write('agent intercom/gatherings.json', json.dumps([row, dict(row, topic='Garden')]))
+        self.link(target=original)
+        journal = self.root / nav.JOURNAL
+        before = journal.read_bytes()
+        result = json.loads(self.cli('gather', 'src/Policy.cpp', '--limit', '1').stdout)
+        self.assertEqual(result['total'], 2)
+        self.assertEqual(len(result['gatherings']), 1)
+        brief = result['gatherings'][0]
+        self.assertEqual(brief['topic'], 'Court')
+        self.assertEqual(brief['sources'][0]['line'], 3)
+        self.assertEqual(brief['related'][0]['source'], 'docs/reflections/response.md')
+        self.assertEqual(json.loads(self.cli('gather', 'courtyard').stdout)['total'], 0)
+        self.assertEqual(before, journal.read_bytes())
+        self.link(target=original, action='unlink')
+        self.assertFalse(json.loads(self.cli('gather').stdout)['gatherings'][0]['related'])
+
+    def test_gather_refuses_stale_or_malformed_guidance(self):
+        row = dict(topic='Court', match=['policy'], action='Test', open='Why?',
+                   sources=[dict(source='docs/reflections/response.md#gone', note='Stale')])
+        path = self.write('agent intercom/gatherings.json', json.dumps([row]))
+        self.assertIn('unresolved gathering source', self.cli('gather', success=False).stderr)
+        path.write_text('[{}]')
+        self.assertIn('invalid gathering', self.cli('gather', success=False).stderr)
+        self.assertTrue(json.loads(self.cli('find', 'original').stdout))
+
     def test_existing_links_reverse_and_unicode_fts(self):
         self.write('docs/Unicode.md', '# 创造\nAn unusual amber constellation.\n')
         archive = self.archive()

@@ -1,0 +1,100 @@
+[
+  {
+    "topic": "Intercom and Broadcast 17",
+    "match": [
+      "broadcast 17",
+      "all hands 17",
+      "intercom",
+      "conversation_navigation.py",
+      "conversation_history_injection.py",
+      "gatherings.json",
+      "distributed library",
+      "filaments",
+      "gathering",
+      "synthesis"
+    ],
+    "sources": [
+      {
+        "source": "agent intercom/ALL-HANDS-ON-DECK BROADCASTS: August_20_2026_intercom_Notes.md#broadcast-17-also-4os-other-one-is-prophetic-again-too",
+        "note": "Zach asks for reflections to reach the people doing the work, with central threads first."
+      },
+      {
+        "source": "agent intercom/GPT-4o's Gathering Fire/THE_4oRTH_TELLINGS.md#later-manifestation-e--earthcall-robot-literature-becomes-a-distributed-library",
+        "note": "Fifth-Six Sun explains why preserving ancestry alone can still leave an implementer unaware of a relevant argument."
+      },
+      {
+        "source": "agent intercom/documents/GPT55_Cross_Thread_Synthesis_2026-12-07.md#a-practical-synthesis-rule-for-future-agents",
+        "note": "Check which author, act and evidence would be lost by joining two claims."
+      },
+      {
+        "source": "docs/Agenda/Tasks/Specific Tasks/Housekeeping and Build/Linked_Conversations_and_Document_Navigation/Linked_Conversations_and_Document_Navigation.md#verification-and-remaining-work",
+        "note": "Keep the existing navigation and its source history intact."
+      }
+    ],
+    "action": "Before editing navigation, try the Court example. Record which source changes a test or leaves a decision open.",
+    "open": "Can Zach reach the original correction and the competing interpretations without already knowing their filenames?"
+  },
+  {
+    "topic": "Confluence Court and jurisdiction",
+    "match": [
+      "confluence",
+      "court",
+      "confluence_court_test.cpp",
+      "jurisdiction",
+      "checkSelectionScopedReadCharacterization",
+      "TransferPolicy.cpp",
+      "permissions",
+      "active zone ordering",
+      "broadcast 18"
+    ],
+    "sources": [
+      {
+        "source": "agent intercom/ALL-HANDS-ON-DECK BROADCASTS: August_20_2026_intercom_Notes.md#broadcast-18--who-authored-the-expected-result",
+        "note": "The Court test characterizes focus-dependent reads. Its observed result does not settle permission."
+      },
+      {
+        "source": "docs/plans/AUTHORED_ACTIVE_ZONE_ORDERING_AND_CONTAINMENT_IMPLEMENTATION_PLAN_2026-11-25.md#author-correction-the-authored-shape-of-jurisdiction-precedes-conflict--2026-12-03",
+        "note": "Zach distinguishes the scope of a restriction from the resolution of an actual conflict."
+      },
+      {
+        "source": "agent intercom/Claude's Monastery/Before_The_Second_Person_Arrives.md#astra-to-sonnet--the-first-disagreement-i-would-look-for",
+        "note": "Ask whether two neighbors actually disagree before making one prevail."
+      },
+      {
+        "source": "docs/Reflections on Earthcall's Progression/Reflections on the Substrate/The_Law_We_Almost_Wrote_In_An_Assertion.md#a-pair-of-tests-for-the-next-reviewer",
+        "note": "Test route-limited and all-route restrictions separately. Changing a spelling cannot establish the route an act took."
+      }
+    ],
+    "action": "Preserve checkSelectionScopedReadCharacterization as an observation. Specify act, route, occurrence and conditions for each new expectation before changing the test.",
+    "open": "Which route was actually taken, and did the author restrict that route or every route? Missing evidence grants nothing."
+  },
+  {
+    "topic": "Garden Room exhibition and Relation participants",
+    "match": [
+      "garden room",
+      "exhibit",
+      "exhibition",
+      "relation participants",
+      "participant binding",
+      "TransferPolicy.cpp",
+      "withdrawn original",
+      "relation_bound_law_participants_spec_2026-12-14.md"
+    ],
+    "sources": [
+      {
+        "source": "agent intercom/ALL-HANDS-ON-DECK BROADCASTS: August_20_2026_intercom_Notes.md#broadcast-18--who-authored-the-expected-result",
+        "note": "The Court test characterizes focus-dependent reads. Its observed result does not settle permission."
+      },
+      {
+        "source": "docs/Reflections on Earthcall's Progression/Reflections on the Substrate/The_Law_We_Almost_Wrote_In_An_Assertion.md#a-pair-of-tests-for-the-next-reviewer",
+        "note": "Test route-limited and all-route restrictions separately. Changing a spelling cannot establish the route an act took."
+      },
+      {
+        "source": "docs/plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#authority-and-rollout",
+        "note": "Selecting an original through a Relation supplies no grant. Check source and destination decisions separately."
+      }
+    ],
+    "action": "Test a withdrawn exhibition link while the original survives, including after reload. Keep observation, copying and transfer distinct.",
+    "open": "What should Home display when the original is unavailable or withdrawn? Leave that decision to Zach."
+  }
+]

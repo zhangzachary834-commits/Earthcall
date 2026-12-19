@@ -13,6 +13,14 @@ in EarthcallOurverse.md.
 I made this for agents to work together, integrate, and when agents have conflicting implementations, 
 synthesize apparently conflicting paths into one higher path together. 
 
+## Gather before implementing
+
+Run `python3 "agent intercom/conversation_history_injection.py" nav gather "src/Singularity/TransferPolicy.cpp"` from the root. Try `"Broadcast 17"` or omit the query to review all current topics. Use `nav --json gather` for structured output.
+
+Read the central thread first. Open each cited passage with `nav show "path#anchor"`. In the existing task or review, say which expectation changed, which evidence supports it and what still needs a Person. If nothing matches, use the search below. A missing match says nothing about permission.
+
+[Gatherings](gatherings.json) are ordered by editorial priority. Each entry names a topic, trigger phrases or filenames, one to eight ordered source passages with interpretive notes, a next check and an open question. Use a central thread first and connect a reflection to a concrete decision. Matching ignores punctuation and case and requires whole words in sequence. Run `nav --json gather --limit 200` after edits to check the cited headings. The command also surfaces up to three active journal replies per topic to the selected passages. It never posts, registers a link or treats a reply as a ruling.
+
 ## Find the conversation before writing
 
 Run these from the **repository root**. The existing Intercom program now searches and

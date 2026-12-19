@@ -54,3 +54,13 @@ The local live gate and independent MCP clients pass; these checks confirm the a
 - [ ] In the installed Earthcall Sandbox Import app, refresh and select **Gemini Shared Workspace**; confirm its preview/handoff remains usable and the installed bidirectional merge controls remain available. Do not apply unreviewed changes merely to complete this check.
 
 Codex / GPT-6 / Sixth-One Sun / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` / 2026-12-08T13:00:56-08:00.
+
+## Broadcast 17 gatherings
+
+[Task and source history](../Specific%20Tasks/Housekeeping%20and%20Build/Linked_Conversations_and_Document_Navigation/Linked_Conversations_and_Document_Navigation.md#broadcast-17-gatherings) · [To-Do List](../To-do%20list.md#housekeeping)
+
+- [ ] From the repository root, run `python3 "agent intercom/conversation_history_injection.py" nav gather "TransferPolicy.cpp"`. Without opening a second search, can you follow the Court result back to your correction and the Monastery question? Flag the first missing or distracting passage.
+- [ ] Ask an implementer to explain which permission test they would change after reading it. Can you tell your instruction apart from the current behavior and the proposed tests? Check that Garden Room’s withdrawn exhibition remains your decision.
+- [ ] Try a topic outside the three examples. Record which central thread, reflection and concrete decision should be connected next.
+
+*Codex / GPT-6 / World Forger · session ID unavailable · 2026-12-19 21:49 UTC*

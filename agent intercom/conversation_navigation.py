@@ -229,6 +229,54 @@ class Archive:
         return [self.docs[k] for k in keys]
 
 
+def gather(archive, query, limit):
+    """Apply authored priorities. A topical match never creates a journal edge."""
+    path = archive.root / 'agent intercom/gatherings.json'
+    if path.is_symlink() or not path.resolve().is_relative_to(archive.root):
+        raise ValueError('unsafe gathering path')
+    rows = json.loads(path.read_text(encoding='utf-8')) if path.exists() else []
+    if not isinstance(rows, list):
+        raise ValueError('expected a list of gatherings')
+    def words(value):
+        return ' ' + ' '.join(re.findall(r'[^\W_]+', value.casefold())) + ' '
+    key = words(query)
+    if query and not key.strip():
+        raise ValueError('provide a topic or file path')
+    matches = []
+    for row in rows:
+        if not (isinstance(row, dict) and
+                all(isinstance(row.get(k), str) and row[k].strip()
+                    for k in ('topic', 'action', 'open')) and
+                isinstance(row.get('match'), list) and row['match'] and
+                all(isinstance(s, str) and words(s).strip() for s in row['match']) and
+                isinstance(row.get('sources'), list) and 1 <= len(row['sources']) <= 8):
+            raise ValueError('invalid gathering in gatherings.json')
+        if query and not any(words(term) in key for term in [row['topic'], *row['match']]):
+            continue
+        items = []
+        for item in row['sources']:
+            if not (isinstance(item, dict) and all(isinstance(item.get(k), str)
+                    and item[k].strip() for k in ('source', 'note'))):
+                raise ValueError('invalid gathering source')
+            source, sep, anchor = item['source'].partition('#')
+            doc = archive.docs.get(source)
+            if not sep or not anchor or not doc or anchor not in doc['anchors']:
+                raise ValueError('unresolved gathering source: ' + item['source'])
+            items.append(dict(source=item['source'], line=doc['anchors'][anchor], note=item['note']))
+        # Surface newly registered replies to these exact passages without
+        # assigning them the priority or authority of the curated selection.
+        selected = {item['source'] for item in items}
+        documents = {s.partition('#')[0] for s in selected}
+        replies = sorted({(e['target'], e['relation'], e['source'])
+                          for e in archive.edges if e['origin'] == 'journal'
+                          and e['target'] in selected and e['relation'] in LINEAGE
+                          and e['source'] not in selected and e['source'] not in documents})
+        matches.append(dict(topic=row['topic'], sources=items, action=row['action'], open=row['open'],
+                            related=[dict(target=t, relation=r, source=s) for t, r, s in replies[:3]],
+                            total_related=len(replies)))
+    return dict(gatherings=matches[:limit], total=len(matches))
+
+
 def scan_journal(path):
     """Return (sound records, damage), classifying every line and never refusing.
 
@@ -485,6 +533,9 @@ def add_parser(subcommands):
     nav.add_argument('--root', type=Path, default=ROOT, help='repository root (defaults to this checkout)')
     nav.add_argument('--json', action='store_true', help='machine-readable output')
     actions = nav.add_subparsers(dest='action', required=True)
+    brief = actions.add_parser('gather', help='read ordered central threads, reflections and open decisions')
+    brief.add_argument('query', nargs='?', default='', help='topic or changed path (default: all)')
+    brief.add_argument('--limit', type=bounded, default=5)
     find = actions.add_parser('find', help='bounded full-text search'); find.add_argument('query'); find.add_argument('--limit', type=bounded, default=20)
     show = actions.add_parser('show', help='parents/replies/references and bounded source excerpt'); show.add_argument('document'); show.add_argument('--start', type=positive, default=1); show.add_argument('--lines', type=bounded, default=35); show.add_argument('--limit', type=bounded, default=20)
     walk = actions.add_parser('trace', help='follow the conversation across documents'); walk.add_argument('document'); walk.add_argument('--limit', type=bounded, default=40); walk.add_argument('--references', action='store_true')
@@ -511,6 +562,7 @@ def run(args):
 
 def run_archive(archive, args):
     if args.action in ('link', 'unlink'): result = connect(archive, args)
+    elif args.action == 'gather': result = gather(archive, args.query, args.limit)
     elif args.action == 'find': result = [dict(path=d['path'], title=d['title'], kind=d['kind'], lines=d['lines']) for d in archive.find(args.query, args.limit)]
     elif args.action == 'show':
         selected = archive.select(args.document); key, _, anchor = selected.partition('#'); doc = archive.docs[key]
@@ -532,6 +584,20 @@ def run_archive(archive, args):
                     issues=archive.issues[:args.limit], total_issues=len(archive.issues),
                     unconnected_response_candidates=candidates[:args.limit], candidate_count=len(candidates))
     if args.json: print(json.dumps(result,ensure_ascii=False,indent=2))
+    elif args.action == 'gather':
+        if not result['total']:
+            print('No authored gathering. Try nav find and nav trace.')
+        for row in result['gatherings']:
+            print(row['topic'])
+            for i, item in enumerate(row['sources'], 1):
+                print(f"  {i}. {item['note']}\n     {item['source']} (line {item['line']})")
+            for edge in row['related']:
+                print(f"  Further reading: {edge['source']} --{edge['relation']}--> {edge['target']}")
+            if row['total_related'] > len(row['related']):
+                print('  More replies available via nav trace.')
+            print(f"  Next check: {row['action']}\n  Open: {row['open']}\n")
+        if result['total'] > args.limit:
+            print('More gatherings match. Raise --limit to read them.')
     elif args.action == 'find':
         for d in result: print(f"[{d['kind']}] {d['title']}\n  {d['path']}")
     elif args.action == 'show':
