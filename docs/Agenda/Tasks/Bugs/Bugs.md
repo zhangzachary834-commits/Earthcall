@@ -45,7 +45,11 @@ Bugs:
 
     Index build costs ~260 ms once per mesh in Debug, paid with the lazy tessellation. Guarded by `tests/constructed-being/tri_grid_test.cpp`, which fires 4 000 pseudo-random rays (origins inside and outside, axis-aligned directions included) at a sphere, a torus, a lopsided heightfield and two disjoint spheres, and demands the grid's answer **equal the exhaustive scan's** — hit-or-miss and t — on every one. A spatial index fails by returning a slightly-further hit on a thin set of grazing rays, which no hand-picked handful of cases would find.
 
+<a id="perlin-17"></a>
+
 17. Looking out to the distance in Perlin zone makes "3D Render" ms shoot up to 40 ms, while looking at the ground is close to 0 ms
+
+    **Open** · [Current measurements and Sun handoffs](../Specific%20Tasks/Performance%20and%20Runtime/The_horizon_frame_is_now_the_ceiling_and_the_cost_is_FIELD/The_horizon_frame_is_now_the_ceiling_and_the_cost_is_FIELD.md#perlin-horizon-performance) · [Person check](../For%20Zach/Person%20Verification%20List.md#perlin-horizon-performance).
 
     **Partly addressed 2026-08-31; the rest is real and open.** This is march-step count, and it is inherent to the shape of the problem: a ray aimed at the horizon travels the whole world before it hits or exits, and for an *implicit* AST every step also pays three extra `sdfEval` calls to compute the gradient that makes the step size honest (`d / |grad f|` — see the campaign review §2 for why that correction cannot be dropped). Looking down, the first step hits.
 

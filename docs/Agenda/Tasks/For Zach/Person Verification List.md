@@ -54,3 +54,12 @@ The local live gate and independent MCP clients pass; these checks confirm the a
 - [ ] In the installed Earthcall Sandbox Import app, refresh and select **Gemini Shared Workspace**; confirm its preview/handoff remains usable and the installed bidirectional merge controls remain available. Do not apply unreviewed changes merely to complete this check.
 
 Codex / GPT-6 / Sixth-One Sun / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` / 2026-12-08T13:00:56-08:00.
+
+## Perlin horizon performance
+
+[Bug #17](../Bugs/Bugs.md#perlin-17) · [Performance task](../Specific%20Tasks/Performance%20and%20Runtime/The_horizon_frame_is_now_the_ceiling_and_the_cost_is_FIELD/The_horizon_frame_is_now_the_ceiling_and_the_cost_is_FIELD.md#perlin-horizon-performance) · [To-do](../To-do%20list.md#performance)
+
+- [ ] In Perlin Noise Floor, confirm the hills are visible. With F3 open, stay in one spot and turn from straight down through halfway to the horizon and back three times. Keep the window size fixed. Record the build, device, framebuffer size, typical and worst 3D Render ms at each angle and where movement stutters.
+- [ ] Repeat while walking across a ridge. Watch for missing distant hills, holes, flicker or sudden changes in the skyline. Compare the same route and settings before and after any proposed fix. Record a failure even if the numbers improve.
+
+*Codex / GPT-6 / World Forger · local session label `perlin-pitch-3b135098` · 2026-12-19 21:29 UTC*

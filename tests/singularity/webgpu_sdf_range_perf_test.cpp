@@ -2583,6 +2583,56 @@ int main() {
         }
     }
 
+    // Bugs.md #17 asks about turning in place. The historical "45deg"
+    // witness above changes the eye too and drops 60 over 100 (~31 degrees).
+    // Keep its series intact. Compare only OFF, without presentation latency.
+    {
+        const glm::vec3 eye = cameras[0].eye;
+        const glm::mat4 projection = glm::perspectiveZO(
+            glm::radians(60.0f), static_cast<float>(W) / H, 0.1f, 3000.0f);
+        const glm::mat4 views[] = {
+            glm::lookAt(eye, cameras[0].target, cameras[0].up),
+            glm::lookAt(eye, eye + glm::vec3(0, -1, 1), cameras[0].up),
+            glm::lookAt(eye, eye + glm::vec3(0, -1, 0), glm::vec3(0, 0, 1))
+        };
+        // Each pitch occupies every position twice per cycle.
+        constexpr int orders[][3] = {
+            {0,1,2}, {2,1,0}, {1,2,0}, {0,2,1}, {2,0,1}, {1,0,2}
+        };
+        std::vector<double> wall[3], horizonDelta, diagonalDelta;
+        bool valid = true;
+        for (int cycle = 0; cycle < 3; ++cycle) {
+            for (const auto& order : orders) {
+                double ms[3]{};
+                for (int pitch : order) {
+                    offRenderer.setCamera(views[pitch], projection, eye);
+                    const Sample s = renderOne(offRenderer);
+                    if (!s.stats.sdfDrawCalls || s.stats.sdfRangeTraversalDraws ||
+                        !(s.wallMs > 0.0) || !std::isfinite(s.wallMs)) {
+                        valid = false;
+                    }
+                    ms[pitch] = s.wallMs;
+                }
+                if (cycle == 0) continue; // Warm every view six times.
+                for (int j = 0; j < 3; ++j) wall[j].push_back(ms[j]);
+                horizonDelta.push_back(ms[0] - ms[2]);
+                diagonalDelta.push_back(ms[1] - ms[2]);
+            }
+        }
+        if (valid) {
+            std::printf("PERLIN_PITCH_OFF resolution=%ux%u triples=%zu "
+                        "horizon_wall_median_ms=%.6f down45_wall_median_ms=%.6f "
+                        "down90_wall_median_ms=%.6f "
+                        "paired_horizon_minus_down90_median_ms=%.6f "
+                        "paired_down45_minus_down90_median_ms=%.6f\n",
+                        W, H, horizonDelta.size(), median(wall[0]), median(wall[1]),
+                        median(wall[2]), median(horizonDelta), median(diagonalDelta));
+        } else {
+            std::printf("PERLIN_PITCH_OFF FAIL expected timed SDF draws without traversal\n");
+            measurementWarnings = true;
+        }
+    }
+
     if (!sawTraversal) {
         std::printf("SDF_RANGE_PERF FAIL no range traversal activation\n");
         measurementWarnings = true;

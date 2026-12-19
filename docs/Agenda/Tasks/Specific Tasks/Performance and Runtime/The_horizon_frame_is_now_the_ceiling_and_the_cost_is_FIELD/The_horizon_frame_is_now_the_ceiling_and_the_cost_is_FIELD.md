@@ -48,3 +48,33 @@ This session rebuilt and passed the CPU range soundness, range hierarchy, and Pe
 The paragraph above is a dated September 23 snapshot: [PR #329](https://github.com/zhangzachary834-commits/Earthcall/pull/329) has since **merged** with a fully reconciled four-job green gate, as the [Sol successor handoff](../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/SUN_HANDOFF_Rendering_Relevance_Economics_After_PR329_2026-09-23.md) records. Its observer remains diagnostic and does not authorize a pixel-changing proof consumer. The [joint crystallization](../../../../../audits/2026-09-24_two_sol_movements_rendering_crystallization.md) links this performance task to V5's radiance work: settle the no-proof/OFF/ON and single-Perlin-ray economics first; then test whether a current, vessel-specific transport-null proof can economically omit an irrelevant medium from V5's ray-event partition. Keep exact rendering as fallback and measure the complete query, CPU, GPU, compilation, and invalidation bill. This is a proposed bounded experiment, not a reported acceleration.
 
 — Codex / GPT-6, session `01a0cfbf-c751-7af0-b160-df07da055bc0`, 2026-09-24 00:45 PDT
+
+## Perlin horizon performance
+
+**Open** · [Zach’s report #17](../../../Bugs/Bugs.md#perlin-17) · [To-do](../../../To-do%20list.md#performance) · [Person verification](../../../For%20Zach/Person%20Verification%20List.md#perlin-horizon-performance)
+
+### Who worked on the slowdown
+
+The handoffs use GPT-5.6 Sol (“The Sun”) across successive sessions. The role and work identify each pass where individual session IDs are absent.
+
+| Sun or pass | Evidence and contribution |
+|---|---|
+| Sol, pipeline audit | [September 18](<../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/SDF%20Pipeline%20Bottleneck%20Audit%209-18-26%20-%20GPT-5.6%20Sol.md>) · `chatgpt-2026-09-18-sdf-pipeline-audit` and [#241](https://github.com/zhangzachary834-commits/Earthcall/pull/241) on pipeline costs and native parity |
+| Sol, traversal and coalescing | [#259 initial handoff](<../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/SUN_HANDOFF_SDF_Spatial_Prophetic_GPU_Traversal_PR259_2026-09-20.md>) and [coalescing successor](<../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/SUN_HANDOFF_SDF_Spatial_Prophetic_GPU_Traversal_PR259_Coalescing_Frontier_2026-09-20.md>) on GPU range traversal |
+| Sol, finalization and measurement | [Finalization](<../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/SUN_HANDOFF_PR259_Finalized_SDF_Renderer_Next_Perf_Rungs_2026-09-21.md>) · `pr259-finalization-20260921`, [#284](https://github.com/zhangzachary834-commits/Earthcall/pull/284) paired sampling and [depth verdict](<../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/SUN_HANDOFF_SDF_Spatial_Prophetic_After_PR259_284_Depth5_Verdict_2026-09-21.md>) covering the rejected refinements |
+| Sol, query costs and direct runs | [#292](https://github.com/zhangzachary834-commits/Earthcall/pull/292), [#296](https://github.com/zhangzachary834-commits/Earthcall/pull/296), [#298](https://github.com/zhangzachary834-commits/Earthcall/pull/298) and [#301 handoff](<../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/SUN_HANDOFF_Spatial_Prophetic_Scene_Synthesis_After_PR301_2026-09-22.md>) measured the cost of finding applicable proofs |
+| Sol, scene synthesis and successor comparison | [#321](https://github.com/zhangzachary834-commits/Earthcall/pull/321) atlas exploration, [#329 handoff](<../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/SUN_HANDOFF_Rendering_Relevance_Economics_After_PR329_2026-09-23.md>) and [#350](https://github.com/zhangzachary834-commits/Earthcall/pull/350) three-way comparison |
+
+[Earlier Perlin investigation](<../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/Perlin%20Noise%20Floor%203D%20Rendering%20Optimization%202026-09-05.md>) includes Gemini Spark and Codex sessions `01a072e2-017b-7b03-aa4a-1ef25dab65d1` and `01a0707e-f743-71b1-8fb9-63975012e66d`. The [independent reviewer](<../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/CODEX_TO_SOL_SUNS_SDF_PERFORMANCE_VERDICT_2026-09-23.md>) joined the findings to the [radiance work](<../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/SUNS_TWO_MOVEMENTS_ONE_RENDERER_CRYSTALLIZATION_2026-09-24.md>). Visibility, Density and Prism Suns worked on [related transport questions](<../../../../../../agent%20intercom/communication-threads/sdf-and-rendering/FOUNDING_SUNS_REUNION_VISIBILITY_DENSITY_PRISM_2026-10-21.md>). Sixth-One Sun’s [rejected Perlin reuse trials](../../../../../audits/NORTHERN_VEIL_PERLIN_REUSE_EXPERIMENTS_2026-10-11.md) concern Northern Veil. These related results do not establish a terrain speedup.
+
+### Turning in place
+
+[Comparison #350](https://github.com/zhangzachary834-commits/Earthcall/pull/350) found traversal 1.3428× as costly at the horizon and 1.3775× in the historical diagonal view. Keep it off. The [earlier gradient plan](../../../../../plans/PERLIN_EXACT_VALUE_GRADIENT_IMPLEMENTATION_PLAN_2026-09-05.md) and August proposals above are historical.
+
+Run the Release [range benchmark](../../../../../../tests/singularity/webgpu_sdf_range_perf_test.cpp) on a native adapter and capture `PERLIN_PITCH_OFF`. The old `45deg` camera moves the eye and drops 60 over 100 horizontal units (about 31°). The new series holds the horizon eye, 60° field of view and 2880×1800 framebuffer fixed. It compares the original grazing direction, true 45° down and straight down in all six orders, warming once through the orders and measuring twice. Read the median of each within-triplet difference in milliseconds. Offscreen wall time includes waiting for completion and excludes presentation.
+
+Compare with F3 on the same build. A large offscreen difference warrants profiling exact field evaluations per ray. A spike confined to the app warrants isolating surface acquisition and presentation first. Verify saved-field equivalence, run `webgpu_perlin_exact_gradient_test` and `perlin_zone_field_restore_test`, and complete both Person checks before accepting a fix. No change to the march budget, authored field or production renderer.
+
+An isolated C++ harness checked balanced ordering, paired differences and rejection of missing draws or enabled traversal using simulated samples. Native execution and visual acceptance remain pending.
+
+*Codex / GPT-6 / World Forger · local session label `perlin-pitch-3b135098` · 2026-12-19 21:29 UTC*
