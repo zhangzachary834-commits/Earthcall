@@ -8,14 +8,19 @@
 #include "Singularity/Network/WebSocketServer.hpp"
 #include "Singularity/Screen/Camera.hpp"
 #include "Singularity/Storage/SaveSystem.hpp"
+#include "Singularity/TransferPolicy.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/MathBinding.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
 #include "Person/Person.hpp"
 #include <GLFW/glfw3.h>
+#include "checkpoint_occurrence.hpp"
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <map>
 #include <set>
+#include <string_view>
 #include <chrono>
 #include <utility>
 #include <imgui.h>
@@ -27,14 +32,30 @@ static void require(bool ok, const std::string& message) {
     if (!ok) throw std::runtime_error(message);
 }
 
+#ifdef GARDEN_ROOM_VERIFY
+// Armed only after the host has recorded the independent expected ID.
+// Ignore earlier writes of companion identities within the same save.
+static fs::path interruptTarget;
+static bool interruptAfterRename=false;
+namespace SaveSystem {
+void testPublicationBoundary(const fs::path& path, bool published) {
+    if (path==interruptTarget && published==interruptAfterRename)
+        std::_Exit(published ? 84 : 83);
+}
+}
+#endif
+
 // No permanent engine listener. This host consumes desktop requests only
 // from its own trial, after dispatch, with a matching local release.
 namespace {
 struct Session {
+#ifdef GARDEN_ROOM_VERIFY
+    std::string interruption;
+#endif
     Core::Engine& app;
     LawManager& laws;
     const Json& recipe;
-    std::vector<std::string> temporary;
+    std::vector<std::string> held, temporary;
     std::string boundView;
     std::map<std::string, std::vector<std::string>> boundLawsByWork;
     bool dirty = true;
@@ -54,6 +75,7 @@ struct Session {
     ~Session() {
         bus.unsubscribe(token);
         clear();
+        for (const auto& holder : held) mgr.releaseZoneClosure(holder);
     }
     void clear() {
         for (auto& id : temporary) laws.remove(id);
@@ -227,6 +249,14 @@ struct Session {
         updateLinkAvailability();
     }
     void open() {
+        // First Mover host bridge until trial lifetimes can be authored
+        // directly. A distinct holder never borrows another mount's lease.
+        for (const auto& zone : recipe.value("heldZones",std::vector<std::string>{})) {
+            const auto holder="garden-room-session:"+zone;
+            require(mgr.heldZone(holder).empty() && mgr.holdZoneClosure(holder,index(zone)),
+                    "Cannot hold trial Zone "+zone);
+            held.push_back(holder);
+        }
         require(mgr.switchTo(index(recipe.at("start"))), "Cannot open trial");
         bind();
         settle();
@@ -301,11 +331,125 @@ struct Session {
             }
             bind();
         }
-        for (const auto* key : {"release","arrival"}) {
-            const auto type=route->at(key).get<std::string>();
-            if (!type.empty()) bus.publish(ECA::Event{type,&mgr.active(),nullptr,std::time(nullptr)});
+        // Temporary First Mover checkpoint adapter. V3 follows two actual
+        // EventScope occurrences (arrival -> request -> confirmation).
+        // Retire when Laws can pass that lineage into storage and verify
+        // the durable outcome. V1 and V2 keep their original contracts.
+        const bool byEvent=route->contains("requireEvent");
+        const auto receipt=route->find(byEvent ? "requireEvent" : "requireRebind");
+        Singular* observer=nullptr;
+        CellId priorCell{};
+        PropertyValue priorIntent;
+        Core::EventBus::SubscriptionToken listener;
+        unsigned confirmations=0;
+        const bool correlated=byEvent && recipe.at("schema")>=3;
+        std::string arrivalId, requestId;
+        unsigned arrivals=0, issued=0;
+        bool replayed=false;
+        if (receipt!=route->end()) {
+            observer=target(receipt->at("target"));
+            require(PropertyPath::parse(receipt->at("intent")).getValue(*observer,priorIntent)==
+                    PropertyPath::PathResult::Ok,"Cannot read requested change");
+            if (byEvent) {
+                require(std::holds_alternative<bool>(priorIntent),"Expected a toggle request");
+                const auto* expected=laws.find(receipt->at(std::get<bool>(priorIntent) ? "whenFalse" : "whenTrue"));
+                require(expected,"Missing confirmation Law");
+                const auto type=receipt->at("event").get<std::string>();
+                const auto* issuer=correlated ? laws.find(receipt->at("requester")) : nullptr;
+                const auto ask=correlated ? receipt->at("request").get<std::string>() : std::string{};
+                require(!correlated || (issuer && !ask.empty() && ask!=type),"Missing request Law or event");
+                listener=bus.subscribe<ECA::Event>([&,expected,type,issuer,ask](const ECA::Event& e) {
+                    // Copies retain identity. A duplicate publication of the
+                    // requested occurrence can otherwise supply a second try
+                    // after the actual attempt was denied.
+                    if (correlated && e.occurrenceId()==arrivalId) ++arrivals;
+                    if (correlated && e.occurrenceId()==requestId) replayed=true;
+                    if (e.subject!=observer) return;
+                    const auto ctx=TransferPolicy::currentContext();
+                    const auto* cause=Universe::instance().applicationEvent();
+                    if (correlated && e.type==ask && ctx.authorizingLaw==issuer &&
+                        ctx.actor==&mgr.active() && cause && cause->occurrenceId()==arrivalId) {
+                        if (++issued==1) requestId=e.occurrenceId();
+                    }
+                    if (e.type!=type || ctx.authorizingLaw!=expected || ctx.actor!=observer) return;
+                    if (!correlated || (issued==1 && cause && cause->occurrenceId()==requestId))
+                        ++confirmations;
+                });
+            } else {
+                priorCell=observer->getPropertyCell(receipt->at("property").get<std::string>());
+            }
         }
-        settle();
+        try {
+            for (const auto* key : {"release","arrival"}) {
+                const auto type=route->at(key).get<std::string>();
+                if (type.empty()) continue;
+                ECA::Event edge{type,&mgr.active(),nullptr,std::time(nullptr)};
+                if (correlated && std::string_view(key)=="arrival") arrivalId=edge.occurrenceId();
+                bus.publish(edge);
+            }
+            settle();
+        } catch (...) {
+            if (listener) bus.unsubscribe(listener);
+            throw;
+        }
+        if (listener) bus.unsubscribe(listener);
+        if (observer) {
+            require(target(receipt->at("target"))==observer,"Observer changed during arrival");
+            const auto intent=PropertyPath::parse(receipt->at("intent"));
+            PropertyValue after;
+            require(intent.getValue(*observer,after)==PropertyPath::PathResult::Ok,
+                    "Cannot confirm requested change");
+            bool confirmed;
+            if (byEvent) {
+                confirmed=(!correlated || (arrivals==1 && issued==1 && !replayed)) && confirmations==1 &&
+                          after==PropertyValue(!std::get<bool>(priorIntent));
+            } else {
+                const auto cell=observer->getPropertyCell(receipt->at("property").get<std::string>());
+                confirmed=cell!=priorCell && cell.valid() && !PropertyCellTable::instance().isExpired(cell);
+            }
+            // The marker describes the last confirmed binding, never an
+            // entry, a compensating restore, or a permission grant.
+            if (confirmed && correlated && recipe.at("schema")==4) {
+                const auto candidate=PropertyPath::parse(receipt->at("candidate").get<std::string>());
+                const auto marker=PropertyPath::parse(receipt->at("occurrence").get<std::string>());
+                confirmed=CheckpointOccurrence::matches(*observer,candidate,requestId) &&
+                          !CheckpointOccurrence::matches(*observer,marker,requestId);
+                if (confirmed) {
+                    bus.publish(ECA::Event{receipt->at("accepted").get<std::string>(),observer,
+                                           nullptr,std::time(nullptr)});
+                    settle();
+                    PropertyValue finalIntent;
+                    confirmed=target(receipt->at("target"))==observer &&
+                              CheckpointOccurrence::matches(*observer,marker,requestId) &&
+                              CheckpointOccurrence::matches(*observer,candidate,requestId) &&
+                              intent.getValue(*observer,finalIntent)==PropertyPath::PathResult::Ok &&
+                              finalIntent==after;
+                }
+#ifdef GARDEN_ROOM_VERIFY
+                if (confirmed && !interruption.empty()) {
+                    std::ofstream evidence(interruption+".id");
+                    evidence << requestId;
+                    evidence.close();
+                    require(evidence.good(), "Cannot record expected request");
+                    if (interruption=="before-save") std::_Exit(81);
+                    if (interruption=="before-rename" || interruption=="after-rename") {
+                        interruptTarget=SaveSystem::homeIdentityPath(destId);
+                        interruptAfterRename=interruption=="after-rename";
+                    }
+                }
+#endif
+            }
+            if (!confirmed) {
+                if (!propertyValueUnchanged(priorIntent,after)) {
+                    bus.publish(ECA::Event{receipt->at("refused").get<std::string>(),&mgr.active(),
+                                           nullptr,std::time(nullptr)});
+                    settle();
+                    require(intent.getValue(*observer,after)==PropertyPath::PathResult::Ok &&
+                            propertyValueUnchanged(priorIntent,after),"Request restoration failed");
+                }
+                throw std::runtime_error("Binding change refused — no checkpoint");
+            }
+        }
         if (route->at("checkpoint").get<bool>()) {
             Singular* openBtn = (destId == "SwatchHouse") ? target("room-open") : nullptr;
             if (openBtn) setSavePending(*openBtn, false);
@@ -316,6 +460,9 @@ struct Session {
                 }
                 throw std::runtime_error("Arrival save failed for " + destId);
             }
+#ifdef GARDEN_ROOM_VERIFY
+            if (correlated && interruption=="after-save") std::_Exit(82);
+#endif
         }
     }
 };
@@ -393,7 +540,8 @@ int main(int argc, char** argv) try {
             fs::exists(root/"data-home.json"), "Use the isolated launcher");
     const auto manifest=Json::parse(std::ifstream(root/"garden-room.json"));
     const std::string author="did:earthcall:dmvokvvtp4jwmhhkyzv23xanzyukspdv5aykm7okru3mdidyncga";
-    require(manifest.at("author")==author && manifest.at("schema")==1,"Unknown trial");
+    require(manifest.at("author")==author &&
+            (manifest.at("schema")==1 || manifest.at("schema")==2 || manifest.at("schema")==3 || manifest.at("schema")==4),"Unknown trial");
     SaveSystem::setSaveRoot(root.string());
     auto& app=Core::Engine::instance();
     require(app.init(1,argv), "Engine init");

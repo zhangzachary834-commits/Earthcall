@@ -9,6 +9,7 @@
 #include "ZonesOfEarth/AuthorsOfLaw/MathBinding.hpp"
 #include "support/test_harness.hpp"
 
+#include "../../scripts/checkpoint_occurrence.hpp"
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -126,9 +127,11 @@ void tick(TestSupport::BootedEngineHarness& app) {
     for (int i = 0; i < 6; ++i) app.lawManager.tick();
 }
 
-void request(TestSupport::BootedEngineHarness& app, Object& adapter, const std::string& event) {
-    Core::EventBus::instance().publish(ECA::Event{event, &adapter, nullptr, std::time(nullptr)});
+std::string request(TestSupport::BootedEngineHarness& app, Object& adapter, const std::string& event) {
+    ECA::Event edge{event, &adapter, nullptr, std::time(nullptr)};
+    Core::EventBus::instance().publish(edge);
     tick(app);
+    return edge.occurrenceId();
 }
 
 void prepare(TestSupport::BootedEngineHarness& app, bool companions = true) {
@@ -188,6 +191,16 @@ void exercise(const std::string& mode) {
     auto& chess = zone(app, "Chess");
     auto& chess2d = zone(app, "Chess2D");
     auto& canonical = object(owner, recordId);
+    const auto stamp = PropertyPath::parse("noteRequest");
+    const auto evidence = fs::path(SaveSystem::rootPath()) / "expected-note";
+    if (mode == "--2d" || mode == "--reload") {
+        std::string expected, stale;
+        std::ifstream(evidence) >> expected >> stale;
+        require(CheckpointOccurrence::matches(canonical, stamp, expected), "cold note matches exact edit");
+        if (mode == "--reload")
+            require(!stale.empty() && !CheckpointOccurrence::matches(canonical, stamp, stale),
+                    "earlier edit cannot confirm current note");
+    }
 
     // Current-main Chess schema check: zone.ecform includes object-1006 alongside all 32 pieces.
     require(chess.getOwnedObjects().size() == 61, "Chess loaded from authoritative .ecform (61 objects including object-1006)");
@@ -334,11 +347,14 @@ void exercise(const std::string& mode) {
     const auto annotation = std::string("Shared study annotation revision ") + std::to_string(revision);
     require(PropertyPath::parse("draftNote").setValue(canonical, PropertyValue(annotation)) == PropertyPath::PathResult::Ok,
             "author draftNote");
-    request(app, object(owner, "study-edit-note"), "object-clicked");
+    const auto previous = std::get<std::string>(read(canonical, "noteRequest"));
+    const auto edit = request(app, object(owner, "study-edit-note"), "object-clicked");
     require(read(canonical, "note") == PropertyValue(annotation) && read(other, "shared.note") == PropertyValue(annotation),
             "Edit note shares live through canonical and both companions");
     require(sourceState(chess) == chessBefore && sourceState(chess2d) == chess2dBefore,
             "unavailable requests and Edit note do not mutate either game");
+    require(CheckpointOccurrence::matches(canonical, stamp, edit), "authored Law recorded edit request");
+    std::ofstream(evidence) << edit << ' ' << previous;
     saveCompanions(app);
     std::cout << checks << " " << mode << " production EventBus/LawManager checks passed\n";
 }

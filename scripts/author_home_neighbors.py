@@ -515,7 +515,8 @@ def _pointer_in_rect(x0: float, y0: float, x1: float, y1: float) -> dict:
 
 # Shared by Hydrogen's standalone fixture and the connected Garden Room.
 # Author both sides in memory before either Zone identity is written.
-def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=True):
+def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=True, empty_frame=None,
+                   request_event=None, history=1, pins=()):
     target_root = _refuse_live_root(target_root)
     artwork = data_object(
         "atelier-artwork",
@@ -533,6 +534,32 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
             "revision": {"t": "int", "v": 0},
         }
     )
+
+    # The same bounded shift works for undo and redo. Every snapshot
+    # belongs to its work. A new stroke discards the entire redo branch.
+    def slot(key, n):
+        return key if n == 1 else key + str(n)
+
+    for n in range(2, history+1):
+        for key in ("undo", "redo"):
+            artwork["authoredProperties"][slot(key, n)] = _artwork_vector_field(bounds)
+            artwork["authoredProperties"][slot("can"+key.title(), n)] = _bool_val(False)
+
+    def push(key):
+        flag = "can"+key.title()
+        return [cell(slot(k,n), slot(k,n-1), "copy")
+                for n in range(history, 1, -1) for k in (key,flag)] + [
+                    cell(key, "canvas", "copy"), _set_val(flag, _bool_val(True))]
+
+    def pop(key):
+        flag = "can"+key.title()
+        return [cell("canvas", key, "copy")] + [
+            cell(slot(k,n), slot(k,n+1), "copy")
+            for n in range(1,history) for k in (key,flag)] + [
+            _set_val(slot(flag,history), _bool_val(False))]
+
+    remember = push("undo") + [_set_val(slot("canRedo",n), _bool_val(False))
+                               for n in range(1,history+1)]
 
     chrome_meta = data_object(
         "atelier-chrome",
@@ -619,9 +646,7 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
                 "atelier-artwork",
                 _all(identity("atelier-artwork"), _pointer_in_rect(x0, y0, x0 + cw, y0 + ch)),
                 [
-                    cell("undo", "canvas", "copy"),
-                    _set_val("canUndo", _bool_val(True)),
-                    _set_val("canRedo", _bool_val(False)),
+                    *remember,
                     cell(f"canvas.astDefinition.pieces.{idx}.mathNode", "brush.astDefinition.pieces.0.mathNode", "copy"),
                     {"kind": 1, "path": "revision", "operand": {"t": "int", "v": 1}},
                 ],
@@ -642,24 +667,14 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
         "atelier-tool-undo",
         "atelier-artwork",
         _all(identity("atelier-artwork"), _pointer_in_rect(0.84, 0.153, 0.945, 0.247), _cmp_eq("canUndo", _bool_val(True))),
-        [
-            cell("redo", "canvas", "copy"),
-            cell("canvas", "undo", "copy"),
-            _set_val("canUndo", _bool_val(False)),
-            _set_val("canRedo", _bool_val(True)),
-        ],
+        push("redo") + pop("undo"),
         activation=2,
     )
     add_atelier_law(
         "atelier-tool-redo",
         "atelier-artwork",
         _all(identity("atelier-artwork"), _pointer_in_rect(0.84, 0.283, 0.945, 0.377), _cmp_eq("canRedo", _bool_val(True))),
-        [
-            cell("undo", "canvas", "copy"),
-            cell("canvas", "redo", "copy"),
-            _set_val("canUndo", _bool_val(True)),
-            _set_val("canRedo", _bool_val(False)),
-        ],
+        push("undo") + pop("redo"),
         activation=2,
     )
     add_atelier_law(
@@ -667,9 +682,7 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
         "atelier-artwork",
         _all(identity("atelier-artwork"), _pointer_in_rect(0.84, 0.413, 0.945, 0.507)),
         [
-            cell("undo", "canvas", "copy"),
-            _set_val("canUndo", _bool_val(True)),
-            _set_val("canRedo", _bool_val(False)),
+            *remember,
             cell("canvas", "blank", "copy"),
         ],
         activation=2,
@@ -695,18 +708,73 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
     )
 
     bind_id = "atelier-home-bind"
-    # The directed Relation above chooses the loaded source Zone on application.
-    # The Law supplies the member and Property relative to that participant.
+    # Each author supplies a participant. Home chooses a workshop, and the
+    # workshop's own Formation chooses the original. No canvas travels on the edge.
+    original_role = "presents"
+    presented = relation("PixelAtelier", "atelier-artwork", original_role)
+    injector = "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-16"
+    presented["injected_by"] = injector
+    # The Relation codec round-trips authored Properties, while the outer
+    # seed provenance keys alone are lost on the first native save.
+    presented["authoredProperties"] = {
+        "authoring.person": value(AUTHOR),
+        "authoring.firstMover": value(injector),
+    }
+    atelier_edges = [presented]
+    # Garden Room opts into reversible display. This is local presentation
+    # intent, independent of the workshop's history and permission to read it.
+    conditions = [identity("atelier-exhibit"), {"kind": 2, "relationType": role}]
+    if empty_frame is not None:
+        injector = "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-17"
+        exhibit["authoredProperties"].update(wantsPainting=value(True), emptyFrame=empty_frame)
+        conditions.append(_cmp_eq("wantsPainting", value(True)))
+        park_id = "atelier-home-empty"
+        park = law(park_id, "atelier-exhibit",
+                   _all(identity("atelier-exhibit"), _cmp_eq("wantsPainting", value(False))),
+                   [cell("canvas", "emptyFrame", "weak")])
+
+        def announce_write(record):
+            # An OnEvent action can identify its actual triggering occurrence.
+            # A standing condition alone loses that distinction.
+            if request_event:
+                record["law"].update(activation=0, scope=0)
+                record["triggers"] = [request_event]
+            model = record["law"]["actionModel"]
+            binding, = model.pop("children")
+            model["afterWrite"] = [binding, dict(kind=10, eventType="painting-observation-bound")]
+
+        if pins:
+            exhibit["authoredProperties"]["pin"] = value("edit")
+            for letter in pins:
+                member = "presents-" + letter
+                edge = relation("PixelAtelier", "atelier-original-"+letter, member)
+                edge.update(injected_by=INJECTOR, authoredProperties={
+                    "authoring.person": value(AUTHOR), "authoring.firstMover": value(INJECTOR)})
+                atelier_edges.append(edge)
+                lid = "atelier-pin-"+letter
+                pinned = law(lid, "atelier-exhibit", _all(*conditions, _cmp_eq("pin", value(letter))),
+                             [cell("canvas", f"@viaZone({role}).via.{member}.canvas", "weak")])
+                announce_write(pinned)
+                pinned["injected_by"] = INJECTOR
+                write_record(target_root, "law", lid, pinned)
+                swatch_doc["lawRefs"].append(lid)
+            conditions.append(_cmp_eq("pin", value("edit")))
+        announce_write(park)
+        park["injected_by"] = injector
+        write_record(target_root, "law", park_id, park)
+        swatch_doc["lawRefs"].append(park_id)
     # Keep the Related condition so an initially absent edge can become true.
     observe = law(
         bind_id, "atelier-exhibit",
-        _all(identity("atelier-exhibit"), {"kind": 2, "relationType": role}),
-        [cell("canvas", f"@viaZone({role}).atelier-artwork.canvas", "weak")],
+        _all(*conditions),
+        [cell("canvas", f"@viaZone({role}).via.{original_role}.canvas", "weak")],
     )
-    observe["injected_by"] = "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-14"
+    if empty_frame is not None:
+        announce_write(observe)
+    observe["injected_by"] = injector
     write_record(target_root, "law", bind_id, observe)
     swatch_doc["lawRefs"].append(bind_id)
-    return make_zone("PixelAtelier", atelier_objects, atelier_laws, []), exhibit
+    return make_zone("PixelAtelier", atelier_objects, atelier_laws, atelier_edges), exhibit
 
 
 def install_pixel_atelier_home(target_root: Path) -> None:

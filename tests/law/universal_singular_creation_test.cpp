@@ -112,6 +112,8 @@ int main() {
     assert(relationResult);
     auto* relation = dynamic_cast<Relation*>(relationResult.newborn);
     assert(relation && relation->a() == &author && relation->b() == a.get());
+    assert(relation->type == bond->type && relation->directed == bond->directed);
+    assert(bond->a() == a.get() && bond->b() == b.get());
     assert(!derive(relationBirth));
     std::swap(relationBirth.endpointA, relationBirth.endpointB);
     assert(!derive(relationBirth)); // same undirected bond, reversed spelling
@@ -213,6 +215,26 @@ int main() {
     assert(restoredBondView && restoredBondView->relations().getAll().front().get() == restoredRelation);
     auto* restoredTime = dynamic_cast<Moment*>(find(*restored, temporalIdentity));
     assert(restoredTime && restoredTime->asSeconds() == 3.0);
+
+    // Zach's shared-source case. The existing creation algebra records actual
+    // lineage. It still requires the author to supply both participants.
+    auto* oldWork = find(*restored, "member-a");
+    auto* newWork = find(*restored, "member-b");
+    assert(oldWork && newWork);
+    auto original = std::make_shared<Relation>("presents", *restored, *oldWork, true);
+    auto& graph = restored->formation().relations();
+    graph.add(original);
+    Request branch{*original, {newWork}, &author, nullptr, restored.get(), {}, {}, {}};
+    branch.endpointB = newWork;
+    assert(!derive(branch));
+    branch.endpointA = restored.get();
+    auto* child = dynamic_cast<Relation*>(derive(branch).newborn);
+    assert(child && child->type == original->type && child->directed);
+    assert(child->a() == original->a() && child->b() == newWork && original->b() == oldWork);
+    bool linked = false;
+    for (const auto& r : graph.getAll())
+        if (r->type == "branched-from" && r->a() == child && r->b() == original.get()) linked = true;
+    assert(linked && graph.isCurrent(*original) && graph.isCurrent(*child));
 
     // Missing graph participants refuse rather than quietly dropping members.
     auto malformed = snapshot["storedSingulars"];

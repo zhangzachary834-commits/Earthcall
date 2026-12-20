@@ -28,15 +28,21 @@ link = f"@{ROOM}.room-open."
 choice = f"@{SHOP}.room-show."
 
 
-def seed(root, *, atelier=False):
+def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False):
     """Only first seeds reach here. Resume never reauthors an existing save."""
     root.mkdir()
     signature = SIGN if not atelier else (
-        "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-13 15:16 PST"
+        "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-18"
         " with Gemini 4 Hydrogen / 70a22166-cb42-458f-8eb5-b20dcddbadc7")
+    if pair:
+        signature += " / two paintings 2026-12-19"
+    if gallery:
+        signature += " / gallery 2026-12-20"
+    if collection:
+        signature += " / collection 2026-12-20"
     sw.INJECTOR = ex.INJECTOR = signature
     edition = str(uuid.uuid4())
-    manifest = dict(schema=1, start=ROOM, author=sw.AUTHOR, injected_by=signature, routes=[],
+    manifest = dict(schema=4 if exhibition else 1, start=ROOM, author=sw.AUTHOR, injected_by=signature, routes=[],
                     source=SHOP, predicate="shapeGardenGenerated", templates={ROOM: [], SHOP: []})
 
     def declare(doc, name, target, condition, actions, event=None, *, template=False, level=False):
@@ -52,7 +58,7 @@ def seed(root, *, atelier=False):
             doc["lawRefs"].append(name)
 
     def route(doc, handle, destination, condition=None, *, save=(), arrival="", checkpoint=False,
-              template=False, event="visit-requested"):
+              template=False, event="visit-requested", confirm=None):
         doc["formationRelations"].append(relation(handle, destination, "opens-view"))
         allowed = dict(kind=2, relationType="opens-view", otherId=destination)
         if condition:
@@ -63,6 +69,8 @@ def seed(root, *, atelier=False):
         manifest["routes"].append(dict(source=doc["identifier"], button=handle, destination=destination,
                                        event=event, save=list(save), arrival=arrival, checkpoint=checkpoint,
                                        release="garden-returned" if doc["identifier"] == SHOP else ""))
+        if confirm:
+            manifest["routes"][-1]["requireEvent"] = confirm
 
     valid = all_of(eq(work + "shapeGardenGenerated", True), eq(work + "gallery.edition", edition),
                    dict(kind=0, path=work + "field.expr", op=1, operand=value("")))
@@ -78,7 +86,7 @@ def seed(root, *, atelier=False):
     home = zone(ROOM, [], [], [relation("room-form", SHOP, "displays-from")])
     home.update(being="home", primary=False, name="The Garden Room")
     button(home, "room-title", "GARDEN ROOM    /    Create a work in Shape Garden", 300, 60, 680, NAVY)
-    button(home, "room-make", "Shape Garden", 188, 604, 210, TEAL)
+    button(home, "room-make", "Add sculpture" if gallery else "Shape Garden", 188, 604, 210, TEAL)
     button(home, "room-ink", "Ink studio", 418, 604, 190, NAVY)
     button(home, "room-open", "No exhibit", 628, 604, 220, TEAL, original="", listed=False, savePending=False)
     home["world"]["objects"][-1]["authoredProperties"]["serial"] = scalar
@@ -118,7 +126,7 @@ def seed(root, *, atelier=False):
                 put("@SwatchHouse.room-title.displayName", "GARDEN ROOM    /    "+W),
                 put(link+"displayName", "Open "+W)], template=True, level=True)
     if atelier:
-        connect_atelier(root, home, route, declare, signature)
+        connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection)
     write(root, "home", ROOM, home)
 
     def garden(doc):
@@ -159,6 +167,21 @@ def seed(root, *, atelier=False):
     def picker(doc):
         if atelier:
             release_picture(doc, declare)
+        if gallery:
+            # One Material root, referenced by both Zones. Home never paints it.
+            from author_basic_material_color_picker import material, solid_texture
+            page, = (o for o in doc["world"]["objects"] if o["objectID"]=="basic-pixel-canvas")
+            page["materialId"] = "material.basic-pixel-canvas"
+            canvas = material("basic-pixel-canvas", solid_texture(size=64), texture_size=64)
+            if source and (source/"zones"/INK/"zone.ecform").is_file():
+                ink = sw.migration_root(source/"zones"/INK/"zone.ecform")
+                page_old, = (o for o in ink["world"]["objects"] if o["objectID"]=="basic-pixel-canvas")
+                if page_old["materialId"] != "material.default":
+                    saved, = (m for m in ink["materials"] if "material."+m["name"]==page_old["materialId"])
+                    canvas["faceTextures"] = saved["faceTextures"]
+            doc["materialRefs"] = ["material.basic-pixel-canvas"]
+            write(root, "material", canvas["name"], dict(identifier=doc["materialRefs"][0],
+                material=canvas, authors=[sw.AUTHOR], injected_by=signature))
         button(doc, "room-ink-back", "Save & Home", 24, 650, 108, NAVY)
         route(doc, "room-ink-back", ROOM, save=["home-palette", INK])
 
@@ -167,6 +190,10 @@ def seed(root, *, atelier=False):
     (root/"persons").mkdir()
     (root/"persons/Zach.json").write_text(json.dumps(dict(displayName="Zach", soulName="Zach",
         position=[0, 0, 6], velocity=[0, 0, 0], body=dict(shape="humanoid", height=1.8), injected_by=signature)))
+    if source:
+        manifest["copiedFrom"] = dict(edition=source.parent.name, works=["atelier-original-A","atelier-original-B"])
+    if pair:
+        manifest["heldZones"] = ["atelier-presentation"]
     (root/"garden-room.json").write_text(json.dumps(manifest, indent=2))
     (root/"data-home.json").write_text(json.dumps(dict(schema=1, injected_by=signature)))
 
@@ -184,14 +211,27 @@ def release_picture(doc, declare):
              for k in ("colorPath", "opacityPath")], "zone-entered")
 
 
-def connect_atelier(root, home, route, declare, signature):
+def connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection):
     """Two simultaneous Home views. Only the workshop can edit its picture."""
     import author_home_neighbors as art
     from author_basic_material_color_picker import material, object_2d
     # One square of 16 x 16 cells, at 28 window points per cell. Use the
     # same normalized domain for the input Laws, artwork and Screen mask.
     u, v, w, h = 196/1280, 128/720, 448/1280, 448/720
-    editor, exhibit = art.author_atelier(root, home, bounds=(u, v, w, h), direct=False)
+    empty = None
+    if exhibition:
+        # Home owns a quiet inset field. The same Screen path and opacity mask
+        # remain live when the exhibit relinquishes its borrowed canvas.
+        empty = art._single_color_field((.17, .29, .34))
+        empty["v"]["astDefinition"]["pieces"].insert(0, dict(
+            mathNode=art._vec3_math_node((.055, .068, .11)),
+            where=art._rect_where_node(u+3/1280, v+3/720, u+w-3/1280, v+h-3/720)))
+    request = "painting-observation-requested"
+    if gallery:
+        art.INJECTOR = signature
+    editor, exhibit = art.author_atelier(root, home, bounds=(u, v, w, h), direct=False,
+                                        empty_frame=empty, request_event=request if exhibition else None,
+                                        history=4 if gallery else 1, pins="ABC" if gallery else ())
     name = editor["identifier"]
     objects = {obj["objectID"]: obj for obj in editor["world"]["objects"]}
     frame = dict(t="scalar_field", v=dict(mode="AST", astDefinition=dict(input="u", pieces=[
@@ -207,6 +247,73 @@ def connect_atelier(root, home, route, declare, signature):
                  (("colorPath", "canvas"), ("opacityPath", "frame"))], "zone-entered")
     button(home, "room-atelier", "Edit painting", 86, 60, 192, TEAL)
     route(home, "room-atelier", name)
+    if exhibition:
+        # Use the same released-click, arrival and save/retry route as sculpture.
+        # Only the Exhibition trial receives this control. No Zone switch is needed.
+        # Opening and compensation also request a binding. Only promote
+        # the candidate when the host has matched this particular request.
+        accepted = "painting-change-confirmed"
+        exhibit["authoredProperties"].update(paintingRequest=value(""), paintingOccurrence=value(""))
+        declare(home, "room-record-request", "atelier-exhibit", identity("atelier-exhibit"),
+                [cell("paintingRequest", "@event.occurrenceId", "copy")], request)
+        declare(home, "room-record-change", "atelier-exhibit", identity("atelier-exhibit"),
+                [cell("paintingOccurrence", "paintingRequest", "copy")], accepted)
+        control = "room-hang"
+        requested = PICTURE+"wantsPainting"
+        button(home, control, "Take down painting", 1002, 60, 192, NAVY)
+        confirm = dict(target="atelier-exhibit", intent="wantsPainting",
+                           candidate="paintingRequest", accepted=accepted, occurrence="paintingOccurrence",
+                           event="painting-observation-bound", refused="painting-change-refused",
+                           request=request, requester="room-change-painting",
+                           whenTrue="atelier-home-bind", whenFalse="atelier-home-empty")
+        route(home, control, ROOM, checkpoint=True, event="painting-change-requested",
+              arrival="painting-change-started", confirm=confirm)
+        # Every observation has its own occurrence, including restoration.
+        # Only the request descended from this click can confirm a checkpoint.
+        ask = dict(kind=10, eventType=request, publishSubject="atelier-exhibit")
+        declare(home, "room-open-painting", ROOM, identity(ROOM), [ask], "zone-entered")
+        declare(home, "room-change-painting", ROOM, identity(ROOM),
+                [art._flip_bool_map(requested), ask], "painting-change-started")
+        declare(home, "room-restore-painting-request", ROOM, identity(ROOM),
+                [art._flip_bool_map(requested), ask], "painting-change-refused")
+        if gallery:
+            # Only offer a new source when the current work is down. A
+            # refused removal therefore retains its original source.
+            declare(home, "room-unpin", "atelier-exhibit", eq("wantsPainting", False),
+                    [put("pin", "edit")], "painting-observation-bound")
+            for i,letter in enumerate("ABC"):
+                key = "room-pin-"+letter
+                button(home, key, "Hang "+letter, -300, 128+i*56, 150, TEAL)
+                for wanted in (True, False):
+                    declare(home, key+"-position-"+str(wanted).lower(), "atelier-exhibit",
+                            eq("wantsPainting", wanted),
+                            [dict(kind=0, path="@SwatchHouse."+key+".x2D",
+                                  operand=dict(t="float", v=-300. if wanted else 22.))],
+                            "painting-observation-bound")
+                route(home, key, ROOM, eq(requested, False), checkpoint=True,
+                      event=key+"-requested", arrival=key+"-started",
+                      confirm=dict(confirm, requester=key+"-change", whenTrue="atelier-pin-"+letter))
+                declare(home, key+"-change", ROOM, eq(requested, False),
+                        [put(PICTURE+"pin",letter), put(requested,True), ask], key+"-started")
+            home["materialRefs"] = ["material.basic-pixel-canvas"]
+            frame_obj = object_2d("room-ink-frame", -300, 421, 150, 150, "material.basic-pixel-canvas",
+                                  "", color=(1,1,1), z=40, properties={"pickPriority":dict(t="double",v=-1.)})
+            frame_obj.update(authors=[sw.AUTHOR], injected_by=signature)
+            home["world"]["objects"].append(frame_obj)
+            button(home, "room-ink-toggle", "Hang ink", 22, 358, 150, NAVY, shown=False)
+            route(home, "room-ink-toggle", ROOM, checkpoint=True, event="ink-toggle-requested",
+                  arrival="ink-toggle-started")
+            declare(home, "room-toggle-ink", ROOM, identity(ROOM),
+                    [art._flip_bool_map("@SwatchHouse.room-ink-toggle.shown")], "ink-toggle-started")
+            for visible in (True, False):
+                declare(home, "room-ink-position-"+str(visible).lower(), "room-ink-toggle",
+                        eq("shown", visible), [put("displayName", "Hide ink" if visible else "Hang ink"),
+                        dict(kind=0,path="@SwatchHouse.room-ink-frame.x2D",
+                             operand=dict(t="float",v=22. if visible else -300.))])
+        for wanted, label in ((True, "Take down painting"), (False, "Hang painting")):
+            declare(home, "room-hang-label-"+str(wanted).lower(), "atelier-exhibit",
+                    eq("wantsPainting", wanted), [put("@SwatchHouse.room-hang.displayName", label)],
+                    "painting-observation-bound")
     # Material-backed controls are outside the artwork field. Hydrogen's
     # original palette and history use normalized inputs, so keep their hits.
     for handle, obj in objects.items():
@@ -239,12 +346,139 @@ def connect_atelier(root, home, route, declare, signature):
             [cell(k, v, "copy") for k, v in channels.items()], level=True)
     button(editor, "atelier-save-hint", "Save & Home keeps this painting", 692, 502, 338, NAVY)
     route(editor, "atelier-close", ROOM, save=[name])
+    if pair:
+        author_pair(root, home, editor, objects, declare, gallery, source, collection)
     write(root, "zone", name, editor)
 
 
+def author_pair(root, home, editor, objects, declare, gallery, source, collection):
+    # Each original starts from the blank easel. Apply any imported
+    # canvas to the easel only after every original has been created.
+    from copy import deepcopy
+    easel = objects["atelier-artwork"]["authoredProperties"]
+    selector = "activeWork" if gallery else "second"
+    easel[selector] = value("A" if gallery else False)
+    prefix = "@PixelAtelier.atelier-artwork."
+    keys = ("canvas", "undo", "redo", "canUndo", "canRedo", "revision")
+    if gallery:
+        keys += tuple(k+str(n) for n in range(2,5) for k in ("undo","redo","canUndo","canRedo"))
+    if collection:
+        # Scope Everyone can see other Zones. A page number is meaningful
+        # only inside the authored collection that assigned it.
+        book = str(uuid.uuid4())
+        author_collection(root, editor, easel, keys, declare, book)
+    saved = {}
+    if source:
+        old = sw.migration_root(source/"zones/PixelAtelier/zone.ecform")
+        saved = {o["objectID"]: o["authoredProperties"] for o in old["world"]["objects"]}
+    for letter in ("ABC" if gallery else "AB"):
+        second = letter if gallery else letter=="B"
+        x = 870 if letter=="B" else 692
+        handle = "atelier-select-" + letter
+        work = "atelier-original-" + letter
+        original = sw.data_object(work, {})
+        original["authoredProperties"].update({k: deepcopy(easel[k]) for k in keys})
+        if source and letter in "AB":
+            canvas = saved[work]["canvas"]
+            if canvas["t"] != "vector_field" or len(canvas["v"]["astDefinition"]["pieces"]) != 257:
+                raise ValueError("Expected a complete Atelier canvas")
+            original["authoredProperties"]["canvas"] = deepcopy(canvas)
+        if collection:
+            original["authoredProperties"].update(isPainting=value(True), book=value(book), paintingKey=value(letter),
+                page=dict(t="double",v=float(ord(letter)-64)), caption=value("PAINTING "+letter+"    /    16 x 16"))
+        editor["world"]["objects"].append(original)
+        button(editor, handle, "Painting "+letter, x, 436 if letter=="C" else 378, 160, TEAL)
+        attach = [cell(prefix+k, "@PixelAtelier."+work+"."+k, "share") for k in keys]
+        attach.append(put("@PixelAtelier.atelier-label.displayName", "PAINTING "+letter+"    /    16 x 16"))
+        if collection:
+            attach.append(cell(prefix+"page", "@PixelAtelier."+work+".page", "copy"))
+        declare(editor, "atelier-choose-"+letter, handle, identity(handle),
+                [*attach, put(prefix+selector, second)], "object-clicked")
+        declare(editor, "atelier-resume-"+letter, "PixelAtelier", eq(prefix+selector, second),
+                attach, "zone-entered")
+    if source:
+        easel["canvas"] = deepcopy(saved["atelier-original-A"]["canvas"])
+        if original["authoredProperties"]["canvas"] != easel["blank"]:
+            raise ValueError("A new painting inherited an existing canvas")
+    presentation = zone("atelier-presentation", [], [], [])
+    for doc, path in ((editor, prefix), (home, PICTURE)):
+        name = doc["identifier"]
+        declare(presentation, "release-on-exit-"+name, name,
+                all_of(eq("@screen-channel.output.colorPath", path+"canvas"),
+                       eq("@screen-channel.output.opacityPath", path+"frame")),
+                [dict(kind=14, path="@screen-channel", propertyName="output."+k)
+                 for k in ("colorPath", "opacityPath")], "zone-exited")
+    write(root, "zone", presentation["identifier"], presentation)
+
+
+def author_collection(root, editor, easel, keys, declare, book):
+    """The prototype is never a selectable original. Only a successful
+    Create runs its children, advances the count and attaches the newborn."""
+    from copy import deepcopy
+    prefix = "@PixelAtelier.atelier-artwork."
+    number = lambda n: dict(t="double", v=float(n))
+    easel.update(page=number(1), total=number(3))
+    blank = sw.data_object("atelier-sheet", {"isPainting":False, "paintingKey":"", "book":book,
+                                             "caption":"ORIGINAL    /    16 x 16"})
+    blank["authoredProperties"].update({k:deepcopy(easel[k]) for k in keys}, page=number(0))
+    editor["world"]["objects"].append(blank)
+    button(editor, "atelier-new", "+ New painting", 870, 436, 160, GOLD)
+    attach = [cell(prefix+k, k, "share") for k in keys] + [
+        cell(prefix+"activeWork", "paintingKey", "copy"),
+        cell("@PixelAtelier.atelier-label.displayName", "caption", "copy")]
+    create = dict(kind=11, path="@PixelAtelier.atelier-sheet", children=[
+        dict(kind=1, path=prefix+"total", operand=number(1)),
+        cell("page", prefix+"total", "copy"),
+        cell(prefix+"page", "page", "copy"),
+        cell("paintingKey", "@event.occurrenceId", "copy"),
+        put("isPainting", True), *attach])
+    declare(editor, "atelier-create", "atelier-new", identity("atelier-new"), [create], "object-clicked")
+    for handle, text, x, delta, bound in (
+            ("atelier-prev","Previous",692,-1,dict(kind=0,path=prefix+"page",op=4,operand=number(1))),
+            ("atelier-next","Next",870,1,dict(kind=0,path=prefix+"page",op=2,operandPath=prefix+"total"))):
+        button(editor, handle, text, x, 198, 160, NAVY)
+        declare(editor, handle+"-request", handle, bound,
+                [dict(kind=1,path=prefix+"page",operand=number(delta)),
+                 dict(kind=10,eventType="atelier-page-requested")], "object-clicked")
+    for lid, event, match in (
+        ("atelier-turn-page","atelier-page-requested",dict(kind=0,path="page",op=0,operandPath=prefix+"page")),
+        ("atelier-resume-created","zone-entered",all_of(dict(kind=0,path="page",op=4,operand=number(3)),
+             dict(kind=0,path="paintingKey",op=0,operandPath=prefix+"activeWork")))):
+        # Scope Everyone lets the authored predicate find the participant
+        # without registering a new per-painting click handler or Law.
+        record = law(lid, "atelier-sheet", all_of(eq("book", book), eq("isPainting", True), match), attach, event=event)
+        record["law"].update(scope=1,targets=[])
+        write(root,"law",lid,record)
+        editor["lawRefs"].append(lid)
+
+
+def verify_collection(root, previous, count):
+    """Independently check native identity, continuity and origin after each process."""
+    doc = sw.migration_root(root/"zones/PixelAtelier/zone.ecform")
+    edges = {(r["entityA"], r["type"], r["entityB"]) for r in doc["formationRelations"]}
+    born = {}
+    for obj in doc["world"]["objects"]:
+        props = obj.get("authoredProperties", {})
+        if props.get("isPainting") != value(True) or props["page"]["v"] <= 3:
+            continue
+        name = obj["objectID"]
+        if ((name, "branched-from", "atelier-sheet") not in edges or
+                (name, "authored-by", sw.AUTHOR) not in edges):
+            raise SystemExit("Missing prototype or author for "+name)
+        key = props["paintingKey"]["v"]
+        if not key or key in born:
+            raise SystemExit("Missing or repeated painting key")
+        born[key] = (name, props["page"]["v"])
+    if (len(born) != count or len({name for name, _ in born.values()}) != count or
+            {n for _, n in born.values()} != set(range(4, 4+count)) or
+            not previous.items() <= born.items()):
+        raise SystemExit("Collection changed identity, size or order")
+    return born
+
+
 def build(stage, verify):
-    # Reuse the exact configured app objects, flags and libraries. Only the
-    # entry point differs. Neither install nor replace the engine executable.
+    # Reuse configured flags and libraries. Replace the entry point and,
+    # for verification only, compile storage with a publication probe.
     build_dir = REPO / "build"
     target = build_dir / "CMakeFiles/earthcall_webgpu.dir"
     src = REPO / "scripts/garden_room_main.cpp"
@@ -255,15 +489,21 @@ def build(stage, verify):
             subprocess.run(command, cwd=build_dir, check=True, stdout=log, stderr=subprocess.STDOUT)
         run(["cmake", "--build", ".", "--target", "earthcall_webgpu", "-j6"])
         if not verify and exe.exists() and all(p.stat().st_mtime_ns < exe.stat().st_mtime_ns
-                for p in (src, build_dir/"earthcall_webgpu", target/"flags.make", target/"link.txt")):
+                for p in (src, src.with_name("checkpoint_occurrence.hpp"), build_dir/"earthcall_webgpu", target/"flags.make", target/"link.txt")):
             return exe
         flags = dict(line.split(" = ", 1) for line in (target/"flags.make").read_text().splitlines()
                      if " = " in line)
-        run(["/usr/bin/c++", *shlex.split(flags["CXX_DEFINES"]), *shlex.split(flags["CXX_INCLUDES"]),
-             *shlex.split(flags["CXX_FLAGS"]), *(["-DGARDEN_ROOM_VERIFY"] if verify else []),
-             "-c", str(src), "-o", str(obj)])
+        compiler = ["/usr/bin/c++", *shlex.split(flags["CXX_DEFINES"]),
+                    *shlex.split(flags["CXX_INCLUDES"]), *shlex.split(flags["CXX_FLAGS"])]
+        run([*compiler, *(["-DGARDEN_ROOM_VERIFY"] if verify else []), "-c", str(src), "-o", str(obj)])
         link = shlex.split((target/"link.txt").read_text())
         link[next(i for i, arg in enumerate(link) if arg.endswith("/src/entry.cpp.o"))] = str(obj)
+        if verify:
+            storage = Path("src/Singularity/Storage/SaveSystem.cpp")
+            probe = stage/"storage-probe.o"
+            run([*compiler, "-DEARTHCALL_TEST_PUBLICATION_BOUNDARY", "-c", str(REPO/storage), "-o", str(probe)])
+            slot, = (i for i, arg in enumerate(link) if arg.endswith("/"+str(storage)+".o"))
+            link[slot] = str(probe)
         link[link.index("-o")+1] = str(exe)
         run(link)
     return exe
@@ -276,13 +516,37 @@ def main():
     mode.add_argument("--verify", action="store_true", help="Exercise a separate disposable copy")
     mode.add_argument("--verify-safety", action="store_true", help="Exercise Pass 3 save, entry, link, and scale checks")
     parser.add_argument("--atelier", action="store_true", help="Use the separate Garden Room with Pixel Atelier")
+    parser.add_argument("--exhibition", action="store_true", help="Use a separate Atelier with reversible hanging")
+    parser.add_argument("--collection", action="store_true", help="Create and browse new originals")
+    parser.add_argument("--gallery", action="store_true", help="Three paintings, deeper history and a shared Ink frame")
+    parser.add_argument("--pair", action="store_true", help="Open two paintings in a separate exhibition")
+    resume = parser.add_mutually_exclusive_group()
+    for edition in (1, 2, 3):
+        resume.add_argument(f"--resume-exhibition-v{edition}", action="store_const", const=edition,
+                            dest="resume", help=f"Open an existing v{edition} trial")
     args = parser.parse_args()
+    if args.collection:
+        args.gallery = True
+    if args.gallery:
+        args.pair = True
+    if args.pair:
+        args.exhibition = True
+    if args.resume:
+        if args.verify or args.verify_safety or args.exhibition:
+            parser.error("Resume opens an existing trial only")
+        args.exhibition = True
+    if args.exhibition:
+        args.atelier = True
     parent = REPO/"scratch/capture-verification"
     parent.mkdir(parents=True, exist_ok=True)
     verify_mode = args.verify or args.verify_safety
     if args.atelier and args.verify_safety:
         parser.error("The safety suite targets the original Garden Room layout")
     room_dir = "garden-room-atelier-v1" if args.atelier else "garden-room-v1"
+    if args.exhibition:
+        room_dir = f"garden-room-exhibition-v{args.resume or (7 if args.collection else 6 if args.gallery else 5 if args.pair else 4)}"
+        if args.resume and not (parent/room_dir/"data/garden-room.json").is_file():
+            parser.error(f"No v{args.resume} trial to reopen")
     stage = Path(tempfile.mkdtemp(prefix="garden-check-", dir=parent)) if verify_mode else parent/room_dir
     print(stage, flush=True)
     stage.mkdir(exist_ok=True)
@@ -293,7 +557,9 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise SystemExit("The Garden Room is already running")
-        (stage/"AGENTS.md").write_text("Isolated Garden Room trial. No inhabited saves.\n")
+        if not (stage/"AGENTS.md").exists():
+            (stage/"AGENTS.md").write_text("Disposable verification.\n" if verify_mode else
+                "Playable Garden Room. Preserve authored work and all prior saves.\n")
         (stage/"saves").mkdir(exist_ok=True)
         for name in ("src", "imgui"):
             if not (stage/name).exists():
@@ -303,7 +569,10 @@ def main():
         if not data.exists():
             with tempfile.TemporaryDirectory(dir=stage) as fresh:
                 initial = Path(fresh)/"data"
-                seed(initial, atelier=args.atelier)
+                source = parent/"garden-room-exhibition-v5"/"data"
+                import_previous = args.gallery and not verify_mode and (source/"zones/PixelAtelier/zone.ecform").exists()
+                seed(initial, atelier=args.atelier, exhibition=args.exhibition, pair=args.pair,
+                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection)
                 initial.rename(data)
         elif (not (data/"garden-room.json").is_file() or data.is_symlink()
               or any(p.is_symlink() for p in data.rglob("*"))):
@@ -313,13 +582,15 @@ def main():
         if args.prepare:
             return
         env = {k: v for k, v in os.environ.items() if not k.startswith("EARTHCALL_")}
-        def run_phase(exe_path, substage, phase, log_name=None):
+        def run_phase(exe_path, substage, phase, log_name=None, *, expected_exit=0):
             log_path = stage/((log_name or phase or "session")+".log")
             print("Session log", log_path, flush=True)
             with log_path.open("w") as log:
-                subprocess.run([str(exe_path), phase], cwd=substage, env=dict(env, EARTHCALL_DATA=str(substage/"data")),
-                               check=True, timeout=120 if verify_mode else None, stdout=log,
+                result = subprocess.run([str(exe_path), phase], cwd=substage, env=dict(env, EARTHCALL_DATA=str(substage/"data")),
+                               check=False, timeout=120 if verify_mode else None, stdout=log,
                                stderr=subprocess.STDOUT, pass_fds=(lock.fileno(),))
+            if result.returncode != expected_exit:
+                raise SystemExit(f"{phase} exited {result.returncode}, expected {expected_exit}. See {log_path}")
             print((log_name or phase or "Trial")+" finished", flush=True)
 
         def make_substage(name, *, copy_from=None):
@@ -385,12 +656,95 @@ def main():
             return
 
         if args.verify and args.atelier:
-            for phase in ("paint", "repaint", "revisit"):
+            phases = ["paint", "repaint", "revisit"]
+            pairs = [("together", "repaint-home"), ("repainted", "revisit-home")]
+            if args.exhibition:
+                phases[2:2] = ["unhang", "rehang"]
+                pairs.extend([("taken-down", "still-down"), ("still-down", "edited-off-wall"),
+                              ("still-down", "still-down-after-denial"), ("together", "rehung"),
+                              ("repainted", "restored-painting")])
+            if args.pair:
+                phases.extend(["pair-paint", "pair-reopen", "pair-sanctum"])
+                pairs.extend([("pair-paint-home", "pair-cold-home"),
+                              ("pair-paint-home", "pair-reopen-home"),
+                              ("pair-paint-easel", "pair-reopen-easel")])
+            if args.collection:
+                books = make_substage("books", copy_from=data)
+                previous = {}
+                for step, count in (("book-create", 3), ("book-reopen", 4), ("book-return", 4)):
+                    run_phase(exe, books, step)
+                    previous = verify_collection(books/"data", previous, count)
+            if args.gallery:
+                gallery = make_substage("gallery", copy_from=data)
+                for step in ("gallery-create", "gallery-undo", "gallery-return"):
+                    run_phase(exe, gallery, step)
+                if not filecmp.cmp(gallery/"gallery-create-ink.png", gallery/"gallery-undo-ink.png", shallow=False):
+                    raise SystemExit("Ink frame changed across restart")
+            for phase in phases:
+                if phase == "rehang":
+                    # Interrupt a separate copy so no failed attempt can be
+                    # hidden by a later successful retry in the same process.
+                    trial = make_substage("interruption", copy_from=data)
+                    shutil.copyfile(stage/"unhang.id", trial/"unhang.id")
+                    identity = trial/"data"/"homes"/ROOM/"home.ecform"
+                    prior = identity.read_bytes()
+                    run_phase(exe, trial, "before-save", expected_exit=81)
+                    if identity.read_bytes() != prior:
+                        raise SystemExit("Interrupted request replaced Home before save")
+                    run_phase(exe, trial, "after-save", expected_exit=82)
+                    committed = identity.read_bytes()
+                    if committed == prior:
+                        raise SystemExit("Confirmed request did not replace Home")
+                    # Simulate stale staging debris. Even a complete earlier
+                    # identity at the newer timestamp must not win on reopen.
+                    with identity.with_suffix(".ecform.tmp-abandoned").open("xb") as debris:
+                        debris.write(prior)
+                    run_phase(exe, trial, "recover")
+
+                    # Interrupt the actual atomicWriteFile on each side of
+                    # rename. Leave the complete losing file beside Home.
+                    edge = make_substage("publication", copy_from=data)
+                    shutil.copyfile(stage/"unhang.id", edge/"unhang.id")
+                    final = edge/"data"/"homes"/ROOM/"home.ecform"
+
+                    def verify_hanging(path, attempt):
+                        saved = sw.migration_root(path)
+                        item, = (o for o in saved["world"]["objects"] if o["objectID"] == "atelier-exhibit")
+                        props = item["authoredProperties"]
+                        expected = (edge/(attempt+".id")).read_text()
+                        if (not expected or props["wantsPainting"] != value(True)
+                                or props["paintingOccurrence"] != value(expected)):
+                            raise SystemExit(f"Wrong painting request in {path}")
+
+                    run_phase(exe, edge, "before-rename", expected_exit=83)
+                    staged, = final.parent.glob("home.ecform.tmp-*")
+                    verify_hanging(staged, "before-rename")
+                    if final.read_bytes() != prior:
+                        raise SystemExit("Staging changed the published Home")
+                    run_phase(exe, edge, "after-rename", expected_exit=84)
+                    verify_hanging(final, "after-rename")
+                    verify_hanging(staged, "before-rename")
+                    if (edge/"before-rename.id").read_bytes() == (edge/"after-rename.id").read_bytes():
+                        raise SystemExit("The second request reused the abandoned occurrence")
+                    run_phase(exe, edge, "recover-rename")
                 run_phase(exe, stage, phase)
-            for before, after in (("together", "repaint-home"), ("repainted", "revisit-home")):
+                if phase == "unhang":
+                    # Check the saved projection AND the cell payload. The visible
+                    # frame alone cannot establish what this checkpoint retained.
+                    saved = sw.migration_root(data/"homes"/ROOM/"home.ecform")
+                    item, = (o for o in saved["world"]["objects"] if o["objectID"] == "atelier-exhibit")
+                    props = item["authoredProperties"]
+                    view, = (b for b in item["propertyCellBindings"] if b["property"] == "canvas")
+                    frame, = (b for b in item["propertyCellBindings"] if b["property"] == "emptyFrame")
+                    if (props["wantsPainting"] != value(False) or view["mode"] != "Weak"
+                            or frame["mode"] != "Shared" or view["cellKey"] != frame["cellKey"]
+                            or not (props["canvas"] == props["emptyFrame"] == view["value"] == frame["value"])):
+                        raise SystemExit("Home checkpoint did not relinquish the painting")
+                    print("Saved exhibit and weak binding both contain only the local frame", flush=True)
+            for before, after in pairs:
                 if not filecmp.cmp(stage/(before+".png"), stage/(after+".png"), shallow=False):
                     raise SystemExit(f"Painting or sculpture changed between {before} and {after}")
-            print("Both side-by-side Home views survived restart byte for byte")
+            print(f"{len(pairs)} pairs of Home views matched byte for byte")
             return
         for phase in (["choose", "edit", "remove", "return"] if args.verify else [""]):
             run_phase(exe, stage, phase)

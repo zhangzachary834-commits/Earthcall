@@ -357,6 +357,11 @@ struct ActionNode {
     // registry invocation.
     std::vector<ActionNode> children;
 
+    // Opt-in Sequence [one write, Publish]. Keep both ordinary children
+    // visible to path, authority and Prophetic analysis. Serialized under
+    // "afterWrite" instead of "children" so older readers run neither part.
+    bool afterWrite = false;
+
     nlohmann::json toJson() const;
     static ActionNode fromJson(const nlohmann::json& j);
 

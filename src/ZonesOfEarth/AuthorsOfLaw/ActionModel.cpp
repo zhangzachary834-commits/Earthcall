@@ -19,6 +19,7 @@
 #include <iomanip>
 #include <limits>
 #include <sstream>
+#include <stdexcept>
 #include <string_view>
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -326,7 +327,7 @@ nlohmann::json ActionNode::toJson() const {
         case Kind::Parallel: {
             nlohmann::json kids = nlohmann::json::array();
             for (const auto& c : children) kids.push_back(c.toJson());
-            j["children"] = kids;
+            j[afterWrite ? "afterWrite" : "children"] = kids;
             break;
         }
         case Kind::Spawn: {
@@ -478,36 +479,53 @@ ActionNode ActionNode::fromJson(const nlohmann::json& j) {
     if (j.contains("relationType")) n.propertyName = j["relationType"].get<std::string>();
     if (j.contains("function")) n.mapFunction = OntoMath::Piecewise::fromJson(j["function"]);
     if (j.contains("bindings")) n.bindings = mathBindingsFromJson(j["bindings"]);
-    if (j.contains("children")) {
+    if (j.contains("afterWrite")) {
+        if (n.kind != Kind::Sequence || j.contains("children") || !j["afterWrite"].is_array())
+            throw std::invalid_argument("afterWrite requires a Sequence with only the guarded pair");
+        n.afterWrite = true;
+        for (const auto& c : j["afterWrite"]) {
+            if (!c.is_object() || !c.contains("kind"))
+                throw std::invalid_argument("afterWrite requires explicit action kinds");
+            n.children.push_back(fromJson(c));
+        }
+    } else if (j.contains("children")) {
         for (const auto& c : j["children"]) n.children.push_back(fromJson(c));
     }
     return n;
 }
 
 namespace {
-// @viaZone(role).member.property is an application-time weak Map source.
-// Related is existential. Here we require one current edge and a live, bound
-// participant. Saved names alone cannot choose a replacement after a reload.
-Zone* observationZone(Singular& subject, const std::string& role) {
-    auto& world = Universe::instance();
-    const Relation* selected = nullptr;
-    for (const auto* edge : world.relations()) {
+// Related is existential. A single-source Map needs a unique bound endpoint.
+// Keep the candidate scope and currency check together. In particular a loaded
+// Zone's own Formation may be absent from the active Relation set.
+template<class Edges, class Current>
+Singular* soleOutgoingEndpoint(Singular& subject, const std::string& role,
+                               const Edges& edges, Current current) {
+    Singular* selected = nullptr;
+    for (const auto& edge : edges) {
         if (!edge || !edge->directed || edge->type != role) continue;
         if (edge->a() ? edge->a() != &subject : edge->aId() != subject.getIdentifier()) continue;
-        if (!world.isRelationCurrent(*edge)) continue;
+        if (!current(*edge)) continue;
         if (selected || !edge->a() || !edge->b()) return nullptr;
-        selected = edge;
+        selected = edge->b();
     }
+    return selected;
+}
+
+Zone* observationZone(Singular& subject, const std::string& role) {
+    auto& world = Universe::instance();
+    const auto* selected = soleOutgoingEndpoint(subject, role, world.relations(),
+        [&](const Relation& r) { return world.isRelationCurrent(r); });
     if (!selected) return nullptr;
 
     // A loaded original may be outside the current presentation. Check
     // identity against both sets without choosing by focus or load order.
-    const auto name = selected->bId();
+    const auto name = selected->getIdentifier();
     if (name.empty()) return nullptr;
     Zone* found = nullptr;
     const auto admit = [&](Zone* z) {
         if (!z || z->getIdentifier() != name) return true;
-        if (z != selected->b()) return false;
+        if (z != selected) return false;
         found = z;
         return true;
     };
@@ -517,9 +535,69 @@ Zone* observationZone(Singular& subject, const std::string& role) {
     }
     return found;
 }
+
+// @viaZone(workshop-role).via.original-role.property. Only the selected
+// Formation supplies the second role. Pending edges can prevent a proof of
+// uniqueness but cannot supply a live endpoint. Never enter or activate it.
+Singular* observationMember(Zone& zone, const std::string& role) {
+    const auto& formation = zone.formation();
+    const auto& graph = formation.relations();
+    for (const auto& pending : formation.getPendingRelations()) {
+        if (pending && pending->directed && pending->type == role &&
+            (pending->a() ? pending->a() == &zone : pending->aId() == zone.getIdentifier()))
+            return nullptr;
+    }
+    // Direct bind() can move an endpoint without changing the manager's index.
+    auto* member = soleOutgoingEndpoint(zone, role, graph.getAll(),
+        [&](const Relation& r) { return graph.isCurrent(r); });
+    if (!member || member == &zone || Universe::instance().isUnmade(member) ||
+        !formation.hasMember(member)) return nullptr;
+    // A saved endpoint name must still identify this one Formation member.
+    const auto name = member->getIdentifier();
+    if (name.empty()) return nullptr;
+    for (auto* other : formation.getMembers())
+        if (other && other != member && other->getIdentifier() == name) return nullptr;
+    return member;
+}
+
+bool parseObservationRole(const std::string& token, std::string_view prefix, std::string& role) {
+    if (token.rfind(prefix, 0) != 0 || token.size() <= prefix.size() + 1 ||
+        token.back() != ')' || token.find_first_of("()", prefix.size()) != token.size() - 1)
+        return false;
+    role = token.substr(prefix.size(), token.size() - prefix.size() - 1);
+    return true;
+}
 } // namespace
 
 ECA::ActionExecutor ActionNode::compile() const {
+    if (afterWrite) {
+        // Enable only operations with a single, observable write outcome.
+        // The author chooses the event and its participants. No inference
+        // from final values, other children, or a Law reaching its actions.
+        if (kind != Kind::Sequence || children.size() != 2 ||
+            children[1].kind != Kind::Publish || children[1].eventType.empty() ||
+            children[0].path.empty() || !children[0].children.empty() || !children[1].children.empty() ||
+            !(children[0].kind == Kind::Set ||
+              (children[0].kind == Kind::Map && children[0].bindings.size() == 1 &&
+               children[0].bindings.begin()->second.mode == BindingMode::ObserveWeak))) {
+            return [](const ECA::Event&, Singular&) {
+                emitEffect("Sequence", false, "afterWrite expects Set or weak Map followed by Publish");
+            };
+        }
+        return [write=children[0].compile(), publish=children[1].compile()]
+               (const ECA::Event& e, Singular& target) {
+            // A nested Law has its own TraceScope. Even direct execution
+            // without a Law must observe just this invocation's outcome.
+            std::optional<TraceScope> standalone;
+            if (!activeTrace()) standalone.emplace();
+            auto& nodes = activeTrace()->nodes;
+            const auto before = nodes.size();
+            write(e, target);
+            if (nodes.size() != before + 1 || !nodes[before].wrote) return;
+            publish(e, target);
+            Core::EventBus::instance().publish(ExecutedEvent{"Sequence", &target, std::time(nullptr)});
+        };
+    }
     switch (kind) {
         case Kind::Set: {
             const PropertyPath::CompiledPath p = path.compile();
@@ -1153,34 +1231,40 @@ ECA::ActionExecutor ActionNode::compile() const {
             const PropertyPath::CompiledPath target = path.compile();
             const OntoMath::Piecewise f = mapFunction;
             const MathBindings binds = bindings;
-            std::string viaRole;
+            std::string viaRole, memberRole;
             constexpr std::string_view viaPrefix = "@viaZone(";
             for (const auto& entry : binds) {
                 const auto& parts = entry.second.path.segments;
                 if (parts.empty() || parts.front().rfind(viaPrefix, 0) != 0) continue;
-                const auto& head = parts.front();
+                // Preserve every three-segment literal member spelling.
+                const bool byRole = parts.size() == 4 && parts[1] == "via" &&
+                    !parts[2].empty() && parts[2].find_first_of("()@") == std::string::npos;
                 if (binds.size() != 1 || entry.second.mode != BindingMode::ObserveWeak ||
-                    parts.size() != 3 || head.size() <= viaPrefix.size() + 1 || head.back() != ')' ||
-                    head.find_first_of("()", viaPrefix.size()) != head.size() - 1 ||
+                    (parts.size() != 3 && !byRole) || !parseObservationRole(parts.front(), viaPrefix, viaRole) ||
                     target.path.segments.size() != 1 || target.path.segments.front().empty() ||
                     target.path.segments.front().front() == '@') {
                     return [](const ECA::Event&, Singular&) {
-                        emitEffect("Map", false, "expected one weak @viaZone(role).member.property and local target");
+                        emitEffect("Map", false, "expected one weak @viaZone(role).member.property or @viaZone(role).via.role.property and local target");
                     };
                 }
-                viaRole = head.substr(viaPrefix.size(), head.size() - viaPrefix.size() - 1);
+                if (byRole) memberRole = parts[2];
             }
-            return [target, f, binds, viaRole](const ECA::Event& event, Singular& subject) {
+            return [target, f, binds, viaRole, memberRole](const ECA::Event& event, Singular& subject) {
                 const Law* authorizingLaw = dynamic_cast<const Law*>(event.object);
                 // Check if any bound variable uses cell operations
                 for (const auto& [varName, bEntry] : binds) {
                     if (bEntry.mode == BindingMode::ShareCell ||
                         bEntry.mode == BindingMode::UniqueCell ||
                         bEntry.mode == BindingMode::ObserveWeak) {
-                        std::size_t srcStart = viaRole.empty() ? 0 : 1;
-                        Singular* srcRoot = viaRole.empty()
-                            ? resolveLawRoot(subject, bEntry.path, srcStart)
-                            : observationZone(subject, viaRole);
+                        std::size_t srcStart = 0;
+                        Singular* srcRoot = nullptr;
+                        if (viaRole.empty()) {
+                            srcRoot = resolveLawRoot(subject, bEntry.path, srcStart);
+                        } else if (auto* zone = observationZone(subject, viaRole)) {
+                            srcStart = memberRole.empty() ? 1 : 3;
+                            srcRoot = memberRole.empty() ? static_cast<Singular*>(zone)
+                                                         : observationMember(*zone, memberRole);
+                        }
                         if (!srcRoot) {
                             emitEffect("Map", false, "cannot resolve source for cell binding");
                             return;
@@ -1190,9 +1274,10 @@ ECA::ActionExecutor ActionNode::compile() const {
                             // Reuse Zone-local PropertyPath traversal. Refuse shadowing
                             // by a Zone Property, nested components and missing slots
                             // before the ordinary cell path can promote either side.
-                            if (!srcSlot.owner || srcSlot.owner == srcRoot ||
-                                srcSlot.owner->getIdentifier() != bEntry.path.segments[1] ||
-                                srcSlot.rootPropertyId != bEntry.path.joinedIds()[2][0] ||
+                            if (!srcSlot.owner || (memberRole.empty()
+                                    ? srcSlot.owner == srcRoot || srcSlot.owner->getIdentifier() != bEntry.path.segments[1]
+                                    : srcSlot.owner != srcRoot) ||
+                                srcSlot.rootPropertyId != bEntry.path.joinedIds().back()[0] ||
                                 !srcSlot.dynamicSlot || !srcSlot.owner->hasDynamicProperty(srcSlot.rootPropertyId) ||
                                 srcSlot.cellMode == CellOwnershipMode::Weak ||
                                 srcSlot.cellMode == CellOwnershipMode::Unique) {
@@ -1959,7 +2044,10 @@ std::string ActionNode::describe() const {
         case Kind::Drive:
             return "drive " + path.toString() +
                    (input.empty() ? " from event-time" : " from " + input.toString());
-        case Kind::Sequence: return "sequence(" + std::to_string(children.size()) + ")";
+        case Kind::Sequence:
+            if (afterWrite && children.size()==2)
+                return "after write (" + children[0].describe() + ") " + children[1].describe();
+            return "sequence(" + std::to_string(children.size()) + ")";
         case Kind::Parallel: return "parallel(" + std::to_string(children.size()) + ")";
         case Kind::Spawn: return "spawn(" + conceptId + ")";
         case Kind::Map: {

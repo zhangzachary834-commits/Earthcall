@@ -32,6 +32,11 @@ extern char** environ;
 
 namespace SaveSystem {
 
+#ifdef EARTHCALL_TEST_PUBLICATION_BOUNDARY
+// Supplied only by a separately linked test executable. No runtime switch.
+void testPublicationBoundary(const std::filesystem::path&, bool published);
+#endif
+
 namespace {
 std::string g_saveRoot;
 
@@ -656,7 +661,13 @@ static bool atomicWriteFile(const std::string& path,
     }
 
     std::error_code ec;
+#ifdef EARTHCALL_TEST_PUBLICATION_BOUNDARY
+    testPublicationBoundary(finalPath, false);
+#endif
     std::filesystem::rename(temporary, finalPath, ec);
+#ifdef EARTHCALL_TEST_PUBLICATION_BOUNDARY
+    if (!ec) testPublicationBoundary(finalPath, true);
+#endif
     if (ec) {
         const std::string renameError = ec.message();
         std::error_code ignored;

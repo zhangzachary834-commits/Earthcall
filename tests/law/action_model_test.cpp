@@ -1,4 +1,8 @@
 #include "ZonesOfEarth/AuthorsOfLaw/ActionModel.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/PropheticRete.hpp"
+#include "Singularity/Core/EventBus.hpp"
+#include "Singularity/TransferPolicy.hpp"
 #include "ConstructedBeing/Singular/Object/Object.hpp"
 #include "ConstructedBeing/Singular/Property/ComputedProperty.hpp"
 #include "json.hpp"
@@ -7,8 +11,80 @@
 
 using json = nlohmann::json;
 
+// The same operator used in the Exhibition, exercised without a Zone,
+// workstation, display, or knowledge of any particular cell identity.
+static void testAfterWrite() {
+    using Result = PropertyPath::PathResult;
+    Object study("study");
+    study.setDynamicProperty("move", std::string("e4"));
+    study.setDynamicProperty("note", std::string("first"));
+    auto action=ActionNode::sequence({ActionNode::set("move",std::string("e5")),
+                                      ActionNode::publish("move-recorded")});
+    action.afterWrite=true;
+    const auto spec=action.toJson();
+    assert(spec.contains("afterWrite") && !spec.contains("children"));
+    auto restored=ActionNode::fromJson(spec);
+    assert(restored.toJson()==spec && restored.describe().find("move-recorded")!=std::string::npos);
+    Prophetic::LawFacts facts;
+    Prophetic::analyzeAction(restored,facts);
+    assert(facts.opaqueWrites && facts.writes.size()==1);
+    unsigned echoes=0;
+    auto& bus=Core::EventBus::instance();
+    const auto listener=bus.subscribe<ECA::Event>([&](const ECA::Event& e) {
+        if (e.type=="move-recorded" && e.subject==&study) ++echoes;
+    });
+    Law record("record-study-move",{&study});
+    record.setActionModel(restored);
+    auto apply=[&]() -> const ActionNode::Trace& {
+        assert(record.applyTo(study)==Law::ApplicationResult::Applied);
+        return record.applicationLog().back().trace;
+    };
+    const auto& landed=apply();
+    assert(echoes==1 && landed.nodes.size()==2 && landed.nodes[0].wrote && landed.nodes[1].wrote);
+    const auto& repeat=apply();
+    assert(echoes==1 && repeat.nodes.size()==1 && repeat.nodes[0].reason==Result::Unchanged);
+    // A successful sibling cannot lend its result to a failed request.
+    record.setActionModel(ActionNode::sequence({ActionNode::set("note",std::string("next")),restored}));
+    const auto& sibling=apply();
+    assert(echoes==1 && sibling.nodes.size()==2 && sibling.nodes[0].wrote && !sibling.nodes[1].wrote);
+    assert(PropertyPath::parse("move").setValue(study,std::string("e4"))==Result::Ok);
+    PolicyRule deny;
+    deny.op=AccessOp::Write;
+    deny.targetBearer=&study;
+    deny.pathPattern="move";
+    deny.allow=false;
+    deny.governingLaw=&record;
+    auto& policy=TransferPolicy::instance();
+    policy.addPolicyRule(deny);
+    record.setActionModel(restored);
+    const auto& denied=apply();
+    assert(echoes==1 && denied.nodes.size()==1 && denied.nodes[0].reason==Result::AccessDenied);
+    policy.clearPolicyRules();
+    // Direct invocation also scopes its result and restores the ambient trace.
+    const auto run=restored.compile();
+    run(ECA::Event{},study);
+    run(ECA::Event{},study);
+    assert(echoes==2 && !ActionNode::activeTrace());
+    auto invalid=restored;
+    invalid.children[0]=ActionNode::sequence({ActionNode::set("move",std::string("c5"))});
+    record.setActionModel(invalid);
+    assert(!apply().anyWrote() && echoes==2);
+    auto both=spec;
+    both["children"]=spec["afterWrite"];
+    bool refused=false;
+    try { (void)ActionNode::fromJson(both); } catch (const std::invalid_argument&) { refused=true; }
+    assert(refused);
+    // Existing Sequence remains unconditional even when Set was unchanged.
+    restored.afterWrite=false;
+    record.setActionModel(ActionNode::fromJson(restored.toJson()));
+    const auto& legacy=apply();
+    assert(legacy.nodes.size()==2 && legacy.nodes[0].reason==Result::Unchanged && echoes==3);
+    bus.unsubscribe(listener);
+}
+
 int main() {
     std::cout << "Testing ActionModel...\n";
+    testAfterWrite();
     {
         ActionNode setNode = ActionNode::set("position.x", 10.5);
         assert(setNode.kind == ActionNode::Kind::Set);

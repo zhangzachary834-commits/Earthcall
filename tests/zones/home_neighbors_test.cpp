@@ -505,6 +505,109 @@ void exerciseParticipants() {
     std::cout << checks << " participant checks passed\n";
 }
 
+// Keep a Property on the Relation itself alongside a role-selected observation.
+// Changing an endpoint and binding a cell are independently meaningful acts.
+void exerciseMemberRoles() {
+    Object display("receiver"), first("dial-a"), second("different-id"), outside("outside");
+    display.setDynamicProperty("shown", -1.0);
+    first.setDynamicProperty("reading", 12.0);
+    second.setDynamicProperty("reading", 34.0);
+    outside.setDynamicProperty("reading", 56.0);
+    Zone station("station", "default");
+    station.addToFormation({&first, &second});
+    Relation route("measures", display, station, true);
+    auto& world = Universe::instance();
+    world.setActiveZones({&station});
+    world.setProvider([&](std::vector<Singular*>& v) { v = {&station, &display, &first, &second}; });
+    world.setRelationProvider([&](std::vector<Relation*>& v) { v = {&route}; });
+    auto& graph = station.formation().relations();
+    const std::string source = "@viaZone(measures).via.sends.reading";
+    Law observe("observe-instrument", {&display});
+    observe.setActionModel(ActionNode::fromJson(ActionNode::weakCell("shown", source).toJson()));
+    auto apply = [&](bool expected, const std::string& label) {
+        require(observe.applyTo(display) == Law::ApplicationResult::Applied, label + " applied");
+        const auto& record = observe.applicationLog().back();
+        require(!record.trace.nodes.empty() && record.changedSomething() == expected, label);
+    };
+    apply(false, "a member alone supplies no role");
+    auto edge = std::make_shared<Relation>("sends", first, station, true);
+    graph.add(edge);
+    graph.add(std::make_shared<Relation>("sends", station, second, false));
+    apply(false, "reverse and undirected inner edges do not qualify");
+    edge->bind(&station, &outside);
+    apply(false, "other endpoint must participate in this Formation");
+    edge->bind(&station, &first);
+    edge->forgetEndpoint(&first);
+    apply(false, "a matching local name cannot repair a forgotten endpoint");
+    edge->bind(&station, &first);
+    second.setObjectID(first.getIdentifier());
+    apply(false, "two local members with the saved name refuse");
+    second.setObjectID("different-id");
+    for (const auto& invalid : {ActionNode::shareCell("shown", source),
+                                ActionNode::weakCell("shown", "@viaZone(measures).other.sends.reading"),
+                                ActionNode::weakCell("shown", "@viaZone(measures).via.sends.missing")}) {
+        Law rejected("invalid-role", {&display});
+        rejected.setActionModel(invalid);
+        require(rejected.applyTo(display) == Law::ApplicationResult::Applied &&
+                !rejected.applicationLog().back().changedSomething(), "only one weak whole slot qualifies");
+    }
+    auto& policy = TransferPolicy::instance();
+    for (auto op : {AccessOp::BorrowWeak, AccessOp::Write}) {
+        PolicyRule deny;
+        deny.op = op;
+        deny.targetBearer = op == AccessOp::BorrowWeak ? &first : &display;
+        deny.pathPattern = op == AccessOp::BorrowWeak ? "reading" : "shown";
+        deny.allow = false;
+        deny.governingLaw = &observe;
+        policy.addPolicyRule(deny);
+        apply(false, "policy governs the selected bearer");
+        require(observe.applicationLog().back().trace.nodes.front().reason ==
+                PropertyPath::PathResult::AccessDenied, "actual denial");
+        policy.clearPolicyRules();
+    }
+    require(!display.hasPropertyCell("shown") && !first.hasPropertyCell("reading") &&
+            !second.hasPropertyCell("reading") && !outside.hasPropertyCell("reading"),
+            "no promotion on failure");
+    apply(true, "first reading");
+    edge->setDynamicProperty("sample", -1.0);
+    Law sample("sample-reading", {&display});
+    sample.setActionModel(ActionNode::weakCell("sample", "@station.dial-a.reading"));
+    require(sample.applyTo(*edge) == Law::ApplicationResult::Applied &&
+            edge->getPropertyCellMode("sample") == CellOwnershipMode::Weak &&
+            edge->getPropertyCell("sample") == first.getPropertyCell("reading"),
+            "a Relation can itself observe a cell");
+    edge->bind(&station, &second);
+    require(num(display, "shown") == 12.0, "retarget alone does not replace a binding");
+    apply(true, "same compiled Law selects differently named instrument");
+    require(PropertyPath::parse("reading").setValue(first, 17.0) == PropertyPath::PathResult::Ok &&
+            num(*edge, "sample") == 17.0 && num(display, "shown") == 34.0 &&
+            display.getPropertyCell("shown") == second.getPropertyCell("reading"),
+            "Relation's own cell stays with first while the Law follows second");
+    auto successor = std::make_shared<Relation>("sends", station, first, true);
+    graph.add(successor);
+    apply(false, "two current inner edges refuse");
+    require(num(display, "shown") == 34.0, "failed selection preserves existing observation");
+    // Withdrawal and expiry have different causes. Losing the last owner
+    // must refuse a read, even with another candidate in this Formation.
+    PropertyValue lost;
+    require(second.unbindPropertyCell("reading") &&
+            PropertyPath::parse("shown").getValue(display, lost) == PropertyPath::PathResult::ExpiredCell,
+            "owner loss never fabricates a reading");
+    apply(false, "ambiguous selection cannot rescue an expired observation");
+    require(PropertyPath::parse("shown").getValue(display, lost) == PropertyPath::PathResult::ExpiredCell,
+            "failure leaves the expired binding alone");
+    graph.add(std::make_shared<Relation>("superseded-by", *edge, *successor, true));
+    apply(true, "Relation between Relations establishes the current participant");
+    require(num(display, "shown") == 17.0, "only current original observed");
+    auto pending = std::make_shared<Relation>("sends", station.getIdentifier(), "unavailable", true);
+    require(!station.formation().addRelation(pending), "unresolved rival waits");
+    apply(false, "pending rival cannot establish uniqueness");
+    world.setRelationProvider(nullptr);
+    world.setProvider(nullptr);
+    world.clearActiveZones();
+    std::cout << checks << " participant checks including member roles passed\n";
+}
+
 void exerciseAtelierHome() {
     TestSupport::BootedEngineHarness app("Zach");
     setupApp(app);
@@ -557,6 +660,33 @@ void exerciseAtelierHome() {
     require(near(bgRight.r, 0.055) && near(bgRight.g, 0.068) && near(bgRight.b, 0.11),
             "right toolbar region is plain backdrop (zero buttons at Home)");
 
+    // In memory only, after restart. Keep the saved Home Law and first hop.
+    auto& workshop = zone(app, "PixelAtelier");
+    auto* bind = app.lawManager.find("atelier-home-bind");
+    std::shared_ptr<Relation> presentation;
+    for (const auto& r : workshop.formation().relations().getAll()) {
+        if (!r || r->type != "presents") continue;
+        require(!presentation && r->directed && r->a() == &workshop && r->b() == &original,
+                "the workshop's authored presentation resolved after restart");
+        presentation = r;
+    }
+    require(bind && presentation, "saved Law and presentation available");
+    require(str(*presentation, "authoring.person") == kAuthorId &&
+            str(*presentation, "authoring.firstMover").find("01a1fc29-5539-7f12-bc32-783dde165cfc") !=
+                std::string::npos, "the saved Relation carries its seed attribution");
+    auto alternate = std::make_shared<Object>("other-painting");
+    alternate->setDynamicProperty("canvas", std::make_shared<OntoMath::VectorField>(*vf));
+    workshop.addObject(alternate);
+    const auto originalCell = original.getPropertyCell("canvas");
+    auto successor = std::make_shared<Relation>("presents", workshop, *alternate, true);
+    auto& graph = workshop.formation().relations();
+    graph.add(successor);
+    graph.add(std::make_shared<Relation>("superseded-by", *presentation, *successor, true));
+    require(bind->applyTo(exhibit) == Law::ApplicationResult::Applied &&
+            exhibit.getPropertyCell("canvas") == alternate->getPropertyCell("canvas") &&
+            exhibit.getPropertyCell("canvas").valid() && exhibit.getPropertyCell("canvas") != originalCell &&
+            original.getPropertyCell("canvas") == originalCell && presentation->b() == &original &&
+            !graph.isCurrent(*presentation), "same Home Law selects another original, preserving history");
     std::cout << checks << " Atelier Home artwork-only checks passed\n";
 }
 
@@ -585,7 +715,7 @@ int main(int argc, char** argv) {
             const std::string mode = argv[1];
             const fs::path root = argv[2];
             SaveSystem::setSaveRoot(root.string());
-            if (mode == "--participants") exerciseParticipants();
+            if (mode == "--participants") { exerciseParticipants(); exerciseMemberRoles(); }
             else if (mode == "--living") exerciseLivingInstrument();
             else if (mode == "--atelier-save") exerciseAtelierSave(root);
             else if (mode == "--atelier-reopen") exerciseAtelierReopen(root);

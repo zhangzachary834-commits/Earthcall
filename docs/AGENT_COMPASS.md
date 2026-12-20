@@ -10,7 +10,36 @@ Read Zach's [manifesto](core/Earthcall%20Ourverse%20Manifesto/EarthcallOurverse.
 
 The minimum-maximum principle admits the smallest substrate invariants that preserve the expressive ceiling. A low-level opcode, codec, matrix, or device adapter carries mechanism; categories, behavior, resource policy, and meaning remain authored. [Geometry execution doctrine](architecture/mathematics/GEOMETRY_EXECUTION_SUBSTRATE_MANIFESTO.md) explains this boundary. An existing hardcoded shortcut is migration debt, not authorization to duplicate it.
 
+## Disclosing a gap in the general architecture
+
+Zach’s direction, December 17, 2026. **Tell him before writing the C++.** If the gap emerges mid-task, update him then. Include code in existing methods, hosts, launchers, First Mover tools and generated code. A demo can depend on a hardcoded decision even when the engine diff is empty.
+
+1. **Show the gap.** Trace the closest existing Law, Relation, Property or channel. Say what a Person can author today, the exact operation still missing, and what would stop working without the proposed code. Distinguish an untested possibility from a demonstrated limit.
+2. **Always brainstorm the general solution first.** Try composing existing primitives. If that falls short, propose the smallest reusable capability, show it serving a second unrelated use, and name the choices that stay in authored data. Explain why the chosen approach is needed now.
+3. **Name the boundary.** Identify the file and the decision C++ will make. Distinguish an irreducible machine operation, a temporary implementation of variable behavior, and code used only to test a claim. A reusable C++ helper can still encode a choice that belongs to a Person.
+4. **Keep temporary code accountable.** Zach permits a narrow temporary device driver when the general route is missing or still maturing. This disclosure requires no extra approval round. Mark the exception beside the code and record its scope, proposed replacement and removal test in the relevant task or plan. Preserve the other refusals, authority checks, consent and save protections. The [first two memory Laws](architecture/ontology/PROPERTY_STORAGE_AND_ONTOMATH_BINDING.md#5c-temporary-device-driver-first-movers-2026-11-20) illustrate the rationale. The temporary implementation earns no new permission.
+
+**Lead the final answer with the actual dependency.** Say what shipped as authored data, what still needs C++, and what remains to replace or prove. Identify test-only C++ separately. A passing demonstration proves the exercised behavior. Never claim unqualified compliance with all seven refusals while relying on a temporary exception.
+
+**Historical example of an upfront message for [Garden Room v1](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#evidence-before-a-save)**
+
+> I need temporary C++ in the desktop host for the save check. Laws already choose the painting and rebind the exhibit. I haven’t found a way for the save Law to confirm that this particular write succeeded. Without that evidence Home could save a failed request. I’ll check for a changed live cell in this single-writer trial. A general result for a specific Law action could let both an exhibition and a chess study author when to save or retry. I’d remove the host check once those Laws can distinguish success, denial and an unrelated writer changing the same slot.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T19:35:20-08:00 PST. Zach supplied the disclosure requirement and temporary device-driver allowance. Codex supplied the example and verification criteria.*
+
 ## Law authoring and Singular creation
+
+For a Publish conditional on one successful Set or weak Map, use [`afterWrite`](architecture/law/LAW_AND_CREATION_SYSTEM.md#publishing-after-a-specific-write). [Exhibition v2](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#publishing-the-outcome-of-one-write) uses the result and retains a temporary host adapter for checkpointing. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T19:46:37-08:00 PST.*
+
+[Gallery v6](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#gallery-with-independent-hanging-and-ink-studio) is a separate inhabited room. Preserve v4, v5 and v6 independently. Its Home pins a weak observation, and the separate Ink frame shares a Material. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T00:06:38-08:00 PST.*
+
+[Two Paintings](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#two-paintings-and-the-sanctum) is the separate v5 trial. Authored Laws select the work and release its Screen paths. The host holds the presentation Zone. Preserve both v4 and v5 saves. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-19T23:42:13-08:00 PST.*
+
+To distinguish two requests to the same Law and subject, follow [Exhibition v3](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#following-a-particular-request-through-two-laws). An OnEvent Law has a triggering Event occurrence. The temporary host correlates synchronous publications only. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T22:30:01-08:00 PST.*
+
+For [v4 and chess](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#which-request-survived-reopening), CopyValue can carry `@event.occurrenceId` through native saves. Distinguish a request from a confirmed result. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-18T17:35:55-08:00 PST.*
+
+The [rename trial](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#which-request-crossed-the-rename) tests abrupt exit before and after publication. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-19T17:51:46-08:00 PST.*
 
 - Start with the [CLI guide](architecture/law/LAW_AUTHORING_CLI_GUIDE.md), [Law Line task](Agenda/Tasks/Specific%20Tasks/Law%20and%20Reasoning/Law_Line/Law_Line.md), and [Law and Creation](architecture/law/LAW_AND_CREATION_SYSTEM.md). Syntax denotes authored Lexemes, Relations, and exact ActionModels; extend that vocabulary through its Metalaws and shared compiler rather than introducing a parallel command language.
 - Law Line appearance is authored on Lexemes/Zones; its [review corrections](audits/LAW_LINE_APPEARANCE_REVIEW_2026-10-14.md) separate fresh Lexeme hydration, canonical live-state preservation and explicit snapshot restoration. Terminal text clips/styles whole Unicode display clusters and admits printable glyphs; focused tests do not establish native-terminal acceptance.
@@ -55,7 +84,9 @@ Authorship does not establish consent to every future movement. Current Law moti
 
 ## Zones, time, and modality routes
 
-For a weak Map source through one directed Relation, use the [participant contract](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#first-executable-contract). Selection occurs when the Law applies. Changing the edge alone does not revoke an existing handle or guarantee a new activation. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-14T19:56:12-08:00 PST.*
+For a weak Map source, select a [Zone and literal member](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#first-executable-contract) or [a Zone and its presented member by role](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#the-workshop-chooses-the-original). Selection occurs when the Law applies. Changing an edge alone does not revoke an existing handle or guarantee a new activation. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-16T23:04:38-08:00 PST.*
+
+For an example of explicitly replacing a weak observation, see [reversible exhibition](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#reversible-exhibition-at-home). The Home choice and its desktop checkpoint check establish only local presentation. Continuing authority requires separate evidence. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T18:20:45-08:00 PST.*
 
 Zach’s [connected Garden Room](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#painting-and-sculpture-together-december-13) uses `Run Garden Room Atelier.command` and a separate first seed. Use `python3 scripts/garden_room.py --atelier --verify` for the Home-first editing witness. The old Garden Room retains its existing data and recipe. Keep the isolated Living Instrument and chess evidence distinct from the [Person walk](Agenda/Tasks/For%20Zach/Person%20Verification%20List.md#early-digital-home-across-cooperating-zones). *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-13T15:24:56-08:00 PST.*
 

@@ -27,7 +27,8 @@ from author_basic_material_color_picker import object_2d  # noqa: E402
 from home_swatch_trial import tool_document  # noqa: E402
 
 AUTHOR = "did:earthcall:dmvokvvtp4jwmhhkyzv23xanzyukspdv5aykm7okru3mdidyncga"
-INJECTOR = "Antigravity / Gemini 4 Hydrogen / 70a22166-cb42-458f-8eb5-b20dcddbadc7 / 2026-12-13"
+INJECTOR = ("Antigravity / Gemini 4 Hydrogen / 70a22166-cb42-458f-8eb5-b20dcddbadc7 / 2026-12-13"
+            " with Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-18")
 OWNER = "chess-study-record"
 RECORD = "chess-study-position"
 PIECE_FIELDS = ("chessColor", "chessRole", "gridX", "gridY", "hasMoved", "onBoard")
@@ -133,7 +134,7 @@ def build(root):
     fields = {key: False if isinstance(v, bool) else -1 for key, _, v in schemas[0]}
     metadata = {"ready": False, "revision": 0, "sourceZone": "", "note": ""}
     canonical = {**fields, **metadata,
-                 "draftNote": "",
+                 "draftNote": "", "noteRequest": "",
                  "activeViewLane": "",
                  "scopeDescription": "Coordinates only; not a legal game position"}
     canonical.update({f"pieceIdentity.{i}": pid for i, pid in enumerate(pieces)})
@@ -197,7 +198,10 @@ def build(root):
     note_lid = "chess-study-control-edit-note"
     note_rec = law(
         note_lid, "study-edit-note", identity("study-edit-note"),
-        [cell(f"@{OWNER}.{RECORD}.note", f"@{OWNER}.{RECORD}.draftNote", "copy")],
+        # Request evidence alone. A later failed write can still leave this
+        # ID, so a consumer must verify the result separately.
+        [cell(f"@{OWNER}.{RECORD}.noteRequest", "@event.occurrenceId", "copy"),
+         cell(f"@{OWNER}.{RECORD}.note", f"@{OWNER}.{RECORD}.draftNote", "copy")],
         event="object-clicked",
     )
     note_rec["law"]["scope"] = 0

@@ -115,6 +115,11 @@ def tool_document(folder):
     path = folder / "zone.ecform"
     if not path.exists():
         return json.loads((folder / "zone.json").read_bytes())
+    return migration_root(path)
+
+
+def migration_root(path):
+    """Decode the isolated fixture's native envelope for a Zone or Home."""
     raw = path.read_bytes()
     prefix = b"\x81\xadMigrationRoot"
     if not raw.startswith(prefix) or len(raw) <= len(prefix):

@@ -217,12 +217,12 @@ from it — manifesto requirement satisfied structurally).
 
 ```cpp
 struct ActionNode {
-    // Serialized as integers and append-only. Current values are 0..22.
+    // Serialized as integers and append-only. Current values are 0..25.
     enum class Kind { Set, Add, Scale, Lerp, Drive, Sequence, Parallel, Spawn,
                       Map, Flow, Publish, Create, AddProperty, AddElement,
                       RemoveProperty, RemoveElement, Destroy, Synthesize,
                       PlayAudio, AuthorZone, AddRelation, WritePixel,
-                      ElevatePixels };
+                      ElevatePixels, FileRead, FileWrite, CodecTransform };
     Kind kind = Kind::Set;
 
     PropertyPath path;                             // what changes
@@ -236,13 +236,37 @@ struct ActionNode {
     std::string conceptId;
     std::vector<PropertyMapping> mappings;
 
-    std::vector<std::shared_ptr<ActionNode>> children;      // Sequence / Parallel
+    std::vector<ActionNode> children;      // includes Sequence / Parallel
+    bool afterWrite = false;              // guarded Sequence pair
 
     nlohmann::json toJson() const;
     static ActionNode fromJson(const nlohmann::json&);
     ECA::ActionExecutor compile() const;
 };
 ```
+
+#### Publishing after a specific write
+
+Zach asked agents to identify missing general mechanisms before writing a device driver. The [Exhibition](../../plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#publishing-the-outcome-of-one-write) exposed a missing distinction. A Law can reach its actions even when a particular write is refused. A normal Sequence proceeds through its children even on refusal.
+
+The [C++ compiler](../../../src/ZonesOfEarth/AuthorsOfLaw/ActionModel.cpp) now supports an opt-in form of Sequence. Place the two actions in `afterWrite` instead of `children`. This example is an action model inside a Law.
+
+```json
+{
+  "kind": 5,
+  "afterWrite": [
+    {"kind": 0, "path": "move", "operand": {"t": "string", "v": "e5"}},
+    {"kind": 10, "eventType": "move-recorded"}
+  ]
+}
+```
+
+* The first child is a Set or a Map with one weak binding. The second is a Publish. Both remain ordinary children for path inspection, Kernel guards and Prophetic analysis. No serialized kind was added.
+* Only a single positive write outcome from that invocation runs Publish. A denied write, an unchanged Set or an unresolved source supplies no such outcome. A successful weak bind reports the binding operation. It supplies no continuing authorization, comparison of pixels or proof of a durable save. Use an edge or event to request it.
+* The reader rejects mixed `children` and `afterWrite` encodings. Unsupported pairs refuse at compilation or execution. Older readers that look only for `children` see an empty Sequence and can lose the pair on resave. Use a compatible reader. The new Exhibition manifest requires version 2.
+* The [focused test](../../../tests/law/action_model_test.cpp) exercises the action model directly. This pass adds no Law Line sentence or general result variable. Publication has its own outcome and cannot undo the first write.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T19:46:37-08:00 PST.*
 
 `WritePixel` and `ElevatePixels` are Screen-modality acts, not new domain kinds.
 `WritePixel` reads face, local `u`/`v`, and color from PropertyPaths. `ElevatePixels`

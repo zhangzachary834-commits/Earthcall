@@ -302,3 +302,72 @@ Use **Edit painting**, choose ink, paint cells and press **Save & Home**. Shape 
 The [participant specification](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md) separates common mechanisms from Garden Room conventions. In fresh trials the outgoing exhibition Relation selects the original's Zone. The Law still specifies the local member, Property and weak operation. The existing hand-painted trials retain their old Law and their work. The expected visual result is unchanged.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-14T19:56:12-08:00 PST.*
+
+## December 16 · The workshop chooses its painting
+
+The [two-role observation](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#the-workshop-chooses-the-original) now lets Home choose the workshop and the workshop choose its original. The Home Law still specifies the two roles, the whole `canvas` Property and weak observation. A new isolated trial has the same controls and appearance. Existing trials keep their authored bindings. A different presentation takes effect on the next application of the Law. The next decision concerns what a viewer may continue to see when a presentation ends.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-16T23:04:38-08:00 PST.*
+
+## December 17 · Taking down a painting
+
+[Run Garden Room Exhibition.command](../../Run%20Garden%20Room%20Exhibition.command) opens a separate trial. Use **Take down painting**, edit in Pixel Atelier and return with **Save & Home**. The frame should stay empty through a restart until **Hang painting** selects the current work. The first implementation uses authored weak rebinding, a local field and a [host checkpoint check](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#reversible-exhibition-at-home). The original Atelier launcher keeps its previous layout and saves. Zach still decides what should happen when the workshop itself withdraws its offer.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T18:20:45-08:00 PST.*
+
+## December 17 · Exhibition v2
+
+The [Exhibition launcher](../../Run%20Garden%20Room%20Exhibition.command) now opens `scratch/capture-verification/garden-room-exhibition-v2/data`. This fresh seed keeps v1 intact. Reopen v1 from the checkout with `python3 scripts/garden_room.py --resume-exhibition-v1`. The two editions have independent work and history.
+
+V2 uses the new C++ [guarded Sequence](../architecture/law/LAW_AND_CREATION_SYSTEM.md#publishing-after-a-specific-write) and a temporary host check for an event from the expected Law. The two binding Laws publish `painting-observation-bound` on success. The label Laws now consume that event. [Scope, rollback and remaining gaps](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#publishing-the-outcome-of-one-write) include the competing-writer test. All 41 selected regression targets passed. The v2 walkthrough matched all 18 earlier captures. A separate copy of v1 passed paint, repaint and revisit with the rebuilt host.
+
+The new trial's `data/garden-room.json` holds the schema 2 recipe. The new action pair and corresponding triggers are in `data/laws/<id>/law.json` for `atelier-home-bind`, `atelier-home-empty`, `room-hang-label-true` and `room-hang-label-false`. The fixture retains Zach's author DID and this session's First Mover attribution. No earlier save was upgraded in place.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T19:48:10-08:00 PST.*
+
+## December 17 · Exhibition v3
+
+[Run Garden Room Exhibition.command](../../Run%20Garden%20Room%20Exhibition.command) opened `scratch/capture-verification/garden-room-exhibition-v3/data` at this stage. The [request and confirmation check](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#following-a-particular-request-through-two-laws) uses existing Event identities and a temporary C++ host adapter. The controls and expected pixels are unchanged. This separate seed does not import earlier work. To open your earlier room, run `python3 scripts/garden_room.py --resume-exhibition-v2` or `python3 scripts/garden_room.py --resume-exhibition-v1` in the main checkout.
+
+The new `data/garden-room.json` names both steps. In `data/laws/<id>/law.json`, `room-open-painting` requests observation on entry, `room-change-painting` and `room-restore-painting-request` request it after changing intent, and `atelier-home-bind` and `atelier-home-empty` listen for those requests. The new trial retains the fixture's Zach author DID, authority zero and this session's injector attribution. The v1 and v2 originals and inhabited data home remain untouched.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T22:30:01-08:00 PST.*
+
+## December 18 · Exhibition v4
+
+[Run Garden Room Exhibition.command](../../Run%20Garden%20Room%20Exhibition.command) opens a separate first seed under `scratch/capture-verification/garden-room-exhibition-v4/data`. The two new Laws and their Properties are described in [which request survived reopening](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#which-request-survived-reopening). Older rooms stay separate. Use `python3 scripts/garden_room.py --resume-exhibition-v3` in the main checkout for v3, or substitute v2 or v1. Reproduce on disposable data with `python3 scripts/garden_room.py --exhibition --verify` and `ctest --test-dir build -R '^cross_zone_chess_study_test$' --output-on-failure` after building the test.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-18T17:35:55-08:00 PST.*
+
+## Two paintings and the Sanctum
+
+Zach painted a mosaic in v4, asked how to make another without clearing it and saw the picture remain in the Sanctum after the controls disappeared. The original launcher and v4 data remain separate. [Run Garden Room Two Paintings.command](../../Run%20Garden%20Room%20Two%20Paintings.command) starts v5 with two blank originals. Its data lives in `scratch/capture-verification/garden-room-exhibition-v5/data`. Treat it as inhabited once used. No transfer or migration of v4 is implied.
+
+**Temporary host C++ dependency.** [The trial host](../../scripts/garden_room_main.cpp) reads optional `heldZones` from the trial manifest, uses existing ZoneManager holders for the session and releases only the holders it acquired. No engine changes. The host determines lifetime. The same mechanism could keep a music or caption Zone participating. Retire the adapter when a Person can author the participation lifetime through ordinary Zone composition and the same tests pass without the host lease. This trial still uses the legacy switch events for changes in presentation. They establish no fact about a Person’s residence.
+
+**Authored work.** [The seed](../../scripts/garden_room.py) gives PixelAtelier two independent Singulars, `atelier-original-A` and `atelier-original-B`. The two selection controls and four choose/resume Laws bind the existing easel to the selected work’s canvas, undo, redo, both history flags and revision using ShareCell. Ink belongs to the easel. Home still follows the existing presentation Relation and observes the selected canvas weakly. Save & Home saves the Atelier, including both originals and the selection. An unoccupied frame stays empty until Hang painting. Clear changes the selected painting. It creates no new identity.
+
+**Why the picture lingered.** An outgoing Zone’s own exit Law failed the Sanctum trial. The event enters the queue just before switchTo removes outgoing Laws without another holder. The additional `atelier-presentation` Zone keeps two authored exit Laws available. Each relinquishes the color and opacity paths only if both still name its own view. Another presentation replacing even one path defeats the match. This policy is specific to those two path pairs. Identical path spellings alone cannot distinguish independent presenters.
+
+**Native witness.** Run `python3 scripts/garden_room.py --pair --verify` on a desktop. In `garden-check-nmy1qur8`, both histories survived a process restart. The Home canvas was a weak reference to B’s cell. Ten image pairs matched byte for byte. Exiting Home and exiting the Atelier directly both removed the pair in the Sanctum. Replacing only the mask preserved both paths. Seven rebuilt tests passed across interaction, memory, Zone switching, Home, closure and persistence. See [the walkthrough](../../scratch/probes/garden_room_walk.hpp).
+
+**Limits.** These are two pre-authored works. Next, create an arbitrary number of originals through the Singular creation mechanism and generate selectors. Before extending selection to differently governed works, exercise denial partway through the six binds and require all-or-nothing selection or refusal of edits. Separate selection for display from selection for editing if the author wants independent arrangements. The v4 room has no held presentation Zone and retains the original Sanctum behavior.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-19T23:42:13-08:00 PST.*
+
+## Gallery with independent hanging and Ink Studio
+
+Zach saved two paintings, discovered the single-step undo, watched the exhibit follow the easel, and asked where to hang the Ink Studio drawing and add a sculpture. He also discovered that shared ink reaches beyond the four presets. Keep that path. The presets are suggestions.
+
+[Run Garden Room Gallery.command](../../Run%20Garden%20Room%20Gallery.command) uses a separate v6 directory under `scratch/capture-verification/garden-room-exhibition-v6/data`. Preserve it as inhabited. On first seed the [launcher](../../scripts/garden_room.py) takes the saved v5 originals A and B and Ink canvas when available. These are copies. It starts with a blank C and fresh histories, leaving the original rooms independent. It does not import sculpture, selection or prior undo. The initial Gallery seed was checked against Zach’s saved A and B and painted texture. C initially inherited a copy of A in the populated draft. The template now populates the easel after constructing all originals. The unplayed draft was retained and only C’s canvas corrected before handoff.
+
+* **Edit painting** selects A, B or C. The [Atelier recipe](../../scripts/author_home_neighbors.py) generates four snapshot positions per direction using CopyValue and availability flags. A fresh edit invalidates redo. Undo counts individual painted cells or a clear, not whole gestures. Each painting retains its own history through shared slots. This costs full field copies and larger saves. Test before increasing depth.
+* **Take down painting** reveals **Hang A**, **Hang B** and **Hang C**. Each asks for a weak observation of an original selected by a workshop Relation. The usual **Hang painting** follows the easel. These routes reuse the existing request and confirmation check. A pin follows edits to its chosen original.
+* **Hang ink** and **Hide ink** control a second frame. The material reference `material.basic-pixel-canvas` names one shared Material root in both Home and BasicPixelChanger. Its texture survives restart. Hiding moves the frame out of view and does not revoke access. Ink Studio saves via **Save & Home**. **Share ink** instead publishes a color to the palette for **Apply Home ink** in Shape Garden.
+* **Add sculpture** opens Shape Garden. Create a solid, click the solid and choose **Exhibit … at Home**. **Remove sculpture** withdraws the exhibit while the original remains in the workshop.
+
+**Evidence.** New C++ is confined to [the native probe](../../scratch/probes/garden_room_walk.hpp). Existing host dependencies remain. Run `python3 scripts/garden_room.py --gallery --verify` on a desktop. In `garden-check-yhahr3z3` the Gallery retained an A pin while editing B, undid and redid four changes after reopening, invalidated redo upon a new edit, then displayed C and B. Ink stroke and paper survived native capture and cold reopen. Ten existing comparison pairs and seven supporting tests passed. A disposable copy of the populated seed also displayed A, B alongside Ink, and blank C. No live Data Home was changed.
+
+**Remaining.** Replace fixed slots with authored creation. Test partial refusal during history shifts and selection, including denial of a receipt following a successful change of pin. These multi-write operations have no atomicity guarantee. The shared Ink material needs a separate access review before multi-Person use.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T00:06:38-08:00 PST.*

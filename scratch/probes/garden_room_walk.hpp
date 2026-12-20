@@ -2,6 +2,7 @@
 // Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-12 22:12 PST
 #pragma once
 #include "home_swatch_offscreen.hpp"
+#include "Singularity/TransferPolicy.hpp"
 #include "Singularity/Screen/ScreenRecorder.hpp"
 #include "Singularity/Screen/ScreenChannel.hpp"
 #include "../../third_party/stb/stb_image.h"
@@ -85,7 +86,246 @@ static void run(Session& session,const std::string& phase) {
         return result;
     };
     require(&mgr.active()==&home,"Start at Home");
-    if (phase=="paint" || phase=="repaint" || phase=="revisit") {
+    if (phase.rfind("book-",0)==0) {
+        click(176,80);
+        auto& easel=*Session::target("atelier-artwork");
+        auto page=[&](int n) {
+            require(read(easel,"page")==PropertyValue(double(n)),"Expected page "+std::to_string(n));
+            Singular* selected=nullptr;
+            for(auto& o:mgr.active().getOwnedObjects()) {
+                if (!o || !o->hasDynamicProperty("isPainting") || read(*o,"isPainting")!=PropertyValue(true)) continue;
+                if (read(*o,"page")!=PropertyValue(double(n))) continue;
+                require(!selected,"Duplicate page");
+                selected=o.get();
+            }
+            require(selected && read(*selected,"paintingKey")==read(easel,"activeWork") &&
+                    read(easel,"activeWork")!=PropertyValue(std::string{}),"Expected original "+std::to_string(n));
+            for(auto key:{"canvas","undo","redo","undo4","redo4","revision"})
+                require(selected->getPropertyCell(key).valid() &&
+                        selected->getPropertyCell(key)==easel.getPropertyCell(key),std::string("Detached ")+key);
+            std::cerr<<"Selected "<<n<<" "<<selected->getIdentifier()<<std::endl;
+        };
+        auto painted=[&](int column) {
+            auto field=std::get<std::shared_ptr<OntoMath::VectorField>>(read(easel,"canvas"));
+            for(int i=0;i<5;i++) {
+                auto c=field->astDefinition.evaluate({{"u",(210.+28*i)/1280.},{"v",142./720}});
+                require(c && glm::length(std::get<glm::vec3>(*c)-(column==i ? glm::vec3(1,.84f,0):glm::vec3(1)))<.01f,
+                        "Wrong paint at "+std::to_string(i));
+            }
+        };
+        auto create=[&](int n) {
+            const auto count=mgr.active().getOwnedObjects().size();
+            click(945,457);
+            require(mgr.active().getOwnedObjects().size()==count+1,"Create one original");
+            page(n);
+            painted(-1);
+            require(read(easel,"canUndo")==PropertyValue(false),"Independent history");
+            click(210+28*(n-4),142);
+            painted(n-4);
+        };
+        if (phase=="book-create") {
+            page(1);
+            click(740,220); page(1);
+            click(945,457,true); page(1);
+            for(int n=4;n<=6;++n) create(n);
+            click(940,220); page(6);
+            click(740,220); page(5); painted(1);
+            capture("new-original");
+        } else if (phase=="book-reopen") {
+            page(5); painted(1);
+            click(1140,144); painted(-1);
+            click(1140,238); painted(1);
+            click(740,220); page(4); painted(0);
+            click(740,220); page(3);
+            click(940,220); page(4); painted(0);
+            create(7);
+        } else {
+            page(7); painted(3);
+            click(772,399); page(1);
+            for (int n=2;n<=7;++n) {
+                click(940,220); page(n);
+                if (n>=4) painted(n-4);
+            }
+        }
+        click(1140,610);
+        require(Session::target("atelier-exhibit")->getPropertyCell("canvas")==easel.getPropertyCell("canvas"),
+                "Home follows created original");
+        return;
+    }
+    if (phase=="portfolio") {
+        // Run only on a disposable copy of a populated Gallery.
+        capture("portfolio-A");
+        click(100,380);
+        click(1098,82);
+        click(97,206);
+        capture("portfolio-B");
+        click(176,80);
+        capture("portfolio-editor");
+        click(772,458);
+        capture("portfolio-C");
+        return;
+    }
+    if (phase.rfind("gallery-",0)==0) {
+        auto& atelier=*mgr.zones()[Session::index("PixelAtelier")];
+        auto& view=*Session::target("atelier-exhibit");
+        auto pinned=[&](const std::string& letter) {
+            auto* original=atelier.formation().findMemberByIdentifier("atelier-original-"+letter);
+            require(original && view.getPropertyCell("canvas").valid() &&
+                    view.getPropertyCellMode("canvas")==CellOwnershipMode::Weak &&
+                    view.getPropertyCell("canvas")==original->getPropertyCell("canvas"),"Pin "+letter);
+        };
+        auto ink=[&]() {
+            auto& frame=*Session::target("room-ink-frame");
+            require(std::get<float>(read(frame,"x2D"))>0,"Ink frame visible");
+            capture(phase+"-ink");
+            int w=0,h=0,c=0;
+            std::unique_ptr<stbi_uc,decltype(&stbi_image_free)> image(
+                stbi_load((phase+"-ink.png").c_str(),&w,&h,&c,4),stbi_image_free);
+            require(image && w>=640 && h>=360,"Read ink frame");
+            bool stroke=false, paper=false;
+            for (int y=430*h/720;y<560*h/720;++y)
+                for (int x=30*w/1280;x<160*w/1280;++x) {
+                    const auto* rgb=image.get()+4*(y*w+x);
+                    stroke |= rgb[0]>200 && rgb[1]<160 && rgb[2]<160;
+                    paper |= rgb[0]>240 && rgb[1]>240 && rgb[2]>240;
+                }
+            require(stroke && paper,"Shared Ink stroke and paper survive rendering");
+        };
+        if (phase=="gallery-create") {
+            click(510,626);
+            click(410,350);
+            click(76,672);
+            click(100,380);
+            ink();
+            click(1098,82);
+            capture("choices");
+            click(97,150);
+            pinned("A");
+            click(176,80);
+            click(950,399);
+            for (int x=0;x<4;++x) click(210+28*x,142);
+            click(1140,610);
+            pinned("A");
+        } else if (phase=="gallery-undo") {
+            pinned("A");
+            ink();
+            click(176,80);
+            auto& easel=*Session::target("atelier-artwork");
+            require(read(easel,"activeWork")==PropertyValue(std::string("B")),"Editing B independently");
+            auto verify=[&](int n) {
+                auto field=std::get<std::shared_ptr<OntoMath::VectorField>>(read(easel,"canvas"));
+                for (int x=0;x<4;++x) {
+                    auto color=field->astDefinition.evaluate({{"u",(210.+28*x)/1280.},{"v",142./720}});
+                    require(color && glm::length(std::get<glm::vec3>(*color)-
+                            (x<n ? glm::vec3(1,.84f,0) : glm::vec3(1)))<.01f, "History depth "+std::to_string(n));
+                }
+            };
+            verify(4);
+            for(int n=3;n>=0;--n) {click(1140,144); verify(n);}
+            for(int n=1;n<=4;++n) {click(1140,238); verify(n);}
+            click(1140,144);
+            click(350,142);
+            require(read(easel,"canRedo")==PropertyValue(false),"Stroke clears redo");
+            click(772,458);
+            require(read(easel,"activeWork")==PropertyValue(std::string("C")) &&
+                    read(easel,"canUndo")==PropertyValue(false),"Fresh C");
+            click(406,338);
+            click(1140,610);
+            pinned("A");
+            click(1098,82);
+            click(97,262);
+            pinned("C");
+        } else {
+            pinned("C");
+            ink();
+            click(1098,82);
+            click(97,206);
+            pinned("B");
+            click(100,380);
+            require(std::get<float>(read(*Session::target("room-ink-frame"),"x2D"))<0,"Ink hidden");
+        }
+        return;
+    }
+    if (phase=="pair-sanctum") {
+        auto* screen=Singularity::Screen::ScreenChannel::find(session.laws);
+        require(screen && read(*screen,"output.colorPath")==PropertyValue(std::string("@SwatchHouse.atelier-exhibit.canvas")), "Home has picture");
+        const auto sanctum=mgr.findZoneIndex("Sanctum of Beginnings");
+        auto leave=[&]() {
+            require(mgr.switchTo(sanctum),"Enter Sanctum");
+            session.settle();
+            require(!screen->hasDynamicProperty("output.colorPath") &&
+                    !screen->hasDynamicProperty("output.opacityPath"),"Picture remained in Sanctum");
+        };
+        leave();
+        capture("sanctum-from-home");
+        require(mgr.switchTo(Session::index("PixelAtelier")),"Enter Atelier directly");
+        session.settle();
+        require(read(*screen,"output.colorPath")==PropertyValue(std::string("@PixelAtelier.atelier-artwork.canvas")),
+                "Atelier shows the easel");
+        leave();
+        require(mgr.switchTo(Session::index("SwatchHouse")),"Revisit Home");
+        session.settle();
+        // Another presenter has replaced only the mask. The outgoing
+        // presenter no longer owns the exact pair and must leave it alone.
+        const std::string mask="@PixelAtelier.atelier-artwork.frame";
+        screen->setDynamicProperty("output.opacityPath",PropertyValue(mask));
+        require(mgr.switchTo(sanctum),"Enter Sanctum with another mask");
+        session.settle();
+        require(read(*screen,"output.opacityPath")==PropertyValue(mask) &&
+                read(*screen,"output.colorPath")==PropertyValue(std::string("@SwatchHouse.atelier-exhibit.canvas")),
+                "Unrelated Screen pair was removed");
+        return;
+    }
+    if (phase=="pair-paint" || phase=="pair-reopen") {
+        if (phase=="pair-reopen") capture("pair-cold-home");
+        click(176,80);
+        auto& easel=*Session::target("atelier-artwork");
+        auto& a=*Session::target("atelier-original-A");
+        auto& b=*Session::target("atelier-original-B");
+        auto selected=[&](Singular& work) {
+            for (auto key : {"canvas","undo","redo","canUndo","canRedo","revision"})
+                require(easel.getPropertyCell(key).valid() && easel.getPropertyCell(key)==work.getPropertyCell(key),
+                        std::string("Attached ")+work.getIdentifier()+" "+key);
+        };
+        auto center=[&](Singular& work) {
+            auto field=std::get<std::shared_ptr<OntoMath::VectorField>>(read(work,"canvas"));
+            return std::get<glm::vec3>(*field->astDefinition.evaluate({{"u",406./1280},{"v",338./720}}));
+        };
+        const glm::vec3 teal(0,.8f,.85f), gold(1,.84f,0), white(1);
+        require(glm::length(center(a)-teal)<.01f,"First painting retained");
+        if (phase=="pair-paint") {
+            selected(a);
+            click(950,399);
+            selected(b);
+            require(glm::length(center(b)-white)<.01f,"Second starts blank");
+            click(110,270);
+            click(406,338);
+        }
+        selected(b);
+        capture(phase+"-easel");
+        require(glm::length(center(b)-gold)<.01f,"Second painted");
+        click(1140,144);
+        require(glm::length(center(b)-white)<.01f,"Second undo");
+        click(772,399);
+        selected(a);
+        require(glm::length(center(a)-teal)<.01f,"First untouched");
+        click(1140,144);
+        require(glm::length(center(a)-gold)<.01f,"First undo");
+        click(1140,238);
+        click(950,399);
+        click(1140,238);
+        require(glm::length(center(b)-gold)<.01f && glm::length(center(a)-teal)<.01f,"Independent redo");
+        click(1140,610);
+        auto& view=*Session::target("atelier-exhibit");
+        require(glm::length(center(view)-gold)<.01f && view.getPropertyCell("canvas")==b.getPropertyCell("canvas")
+                && view.getPropertyCellMode("canvas")==CellOwnershipMode::Weak,"Home observes the second original");
+        capture(phase+"-home");
+        return;
+    }
+    const bool renameTrial=phase=="before-rename" || phase=="after-rename" || phase=="recover-rename";
+    if (renameTrial || phase=="paint" || phase=="repaint" || phase=="revisit" ||
+        phase=="unhang" || phase=="rehang" || phase=="before-save" ||
+        phase=="after-save" || phase=="recover") {
         auto& atelier=*mgr.zones()[Session::index("PixelAtelier")];
         auto& exhibit=*Session::target("atelier-exhibit");
         auto* screen=Singularity::Screen::ScreenChannel::find(session.laws);
@@ -116,6 +356,196 @@ static void run(Session& session,const std::string& phase) {
             require(rgb[1]>150 && (teal ? rgb[0]<32 && rgb[2]>150 : rgb[0]>210 && rgb[2]<32),
                     "Visible artwork color");
         };
+        auto* work=atelier.formation().findMemberByIdentifier("atelier-artwork");
+        require(work,"Workshop retains its original outside the active view");
+        auto& original=*work;
+        auto displayed=[&](bool wanted) {
+            require(&mgr.active()==&home && read(open,"listed")==PropertyValue(true),
+                    "Only the painting changes at Home");
+            require(read(exhibit,"wantsPainting")==PropertyValue(wanted) &&
+                    std::get<std::string>(read(*Session::target("room-hang"),"displayName"))==
+                        (wanted ? "Take down painting" : "Hang painting"),"Painting action label");
+            const auto* label=session.laws.find(wanted ? "room-hang-label-true" : "room-hang-label-false");
+            require(label && !label->applicationLog().empty() &&
+                    label->applicationLog().back().targetId==exhibit.getIdentifier(),
+                    "An authored Law consumed the write event");
+            const auto observed=exhibit.getPropertyCell("canvas");
+            require(observed.valid() && exhibit.getPropertyCellMode("canvas")==CellOwnershipMode::Weak &&
+                    observed==(wanted ? original.getPropertyCell("canvas") : exhibit.getPropertyCell("emptyFrame")) &&
+                    (observed==original.getPropertyCell("canvas"))==wanted, "Correct observation target");
+        };
+        auto empty=[&](const std::string& name) {
+            displayed(false);
+            auto field=std::get<std::shared_ptr<OntoMath::VectorField>>(read(exhibit,"canvas"));
+            require(field && field->astDefinition.pieces.size()==2,"Empty frame has no artwork grid");
+            capture(name);
+            int w=0,h=0,c=0;
+            std::unique_ptr<stbi_uc,decltype(&stbi_image_free)> pixels(
+                stbi_load((name+".png").c_str(),&w,&h,&c,4),stbi_image_free);
+            require(pixels && w>0 && h>0,"Read empty frame");
+            const auto* rgb=pixels.get()+4*((338*h/720)*w+(406*w/1280));
+            require(rgb[0]<60 && rgb[1]<60 && rgb[2]<80,"No painting in rendered center");
+        };
+        auto denyChange=[&](bool currentlyShown, bool competingWriter=false, bool sameLaw=false,
+                            bool replay=false) {
+            const auto homeFile=fs::current_path()/"data/homes/SwatchHouse/home.ecform";
+            const auto saved=fs::last_write_time(homeFile);
+            PolicyRule deny;
+            deny.allow=false;
+            deny.op=currentlyShown ? AccessOp::Write : AccessOp::BorrowWeak;
+            deny.targetBearer=currentlyShown ? &exhibit : &original;
+            deny.pathPattern="canvas";
+            deny.governingLaw=session.laws.find(currentlyShown ? "atelier-home-empty" : "atelier-home-bind");
+            require(deny.governingLaw,"Binding Law available");
+            // A different Law can bind the SAME slot and publish the SAME
+            // spelling before the denied request settles. Neither is proof.
+            auto& bus=Core::EventBus::instance();
+            Law other("independent-writer",{session.app.getPerson()});
+            const auto before=exhibit.getPropertyCell("canvas");
+            bool intervened=false, denied=false, siblingWrote=false;
+            std::string requestedId, siblingId;
+            if (competingWriter) {
+                exhibit.setDynamicProperty("otherCanvas",read(exhibit,"emptyFrame"));
+                auto pair=ActionNode::sequence({ActionNode::weakCell("canvas","otherCanvas"),
+                                                 ActionNode::publish("painting-observation-bound")});
+                pair.afterWrite=true;
+                other.setActionModel(pair);
+            }
+            if (sameLaw) {
+                // Allow the second attempt after the first refusal. It may
+                // carry a fresh occurrence or be a replay of the first.
+                deny.filter=[&](const AccessContext& ctx) {
+                    const auto* cause=Universe::instance().applicationEvent();
+                    return ctx.authorizingLaw==deny.governingLaw && cause &&
+                           !denied;
+                };
+            }
+            const auto token=bus.subscribe<Law::AppliedEvent>([&](const Law::AppliedEvent& event) {
+                if (event.law!=deny.governingLaw || event.target!=&exhibit ||
+                    event.result!=Law::ApplicationResult::Applied) return;
+                const auto& trace=event.law->applicationLog().back().trace;
+                const auto* cause=Universe::instance().applicationEvent();
+                if (sameLaw && cause && cause->occurrenceId()==siblingId) {
+                    siblingWrote=trace.nodes.size()==2 && trace.nodes[0].wrote && trace.nodes[1].wrote &&
+                                 exhibit.getPropertyCell("canvas")!=before;
+                    return;
+                }
+                if (denied || trace.nodes.empty() ||
+                    trace.nodes.front().reason!=PropertyPath::PathResult::AccessDenied) return;
+                denied=true;
+                if (sameLaw) {
+                    require(cause && cause->type=="painting-observation-requested","Missing request occurrence");
+                    requestedId=cause->occurrenceId();
+                    ECA::Event sibling=replay ? *cause : ECA::Event{
+                        cause->type,cause->subject,cause->object,cause->timestamp(),cause->author};
+                    siblingId=sibling.occurrenceId();
+                    bus.publish(sibling);
+                } else if (competingWriter) {
+                    other.applyTo(exhibit);
+                    const auto& nodes=other.applicationLog().back().trace.nodes;
+                    intervened=nodes.size()==2 && nodes[0].wrote && nodes[1].wrote &&
+                               exhibit.getPropertyCell("canvas")!=before;
+                }
+            });
+            auto& policy=TransferPolicy::instance();
+            policy.addPolicyRule(deny);
+            clickExpectFail(1098,82,"Binding change refused");
+            bus.unsubscribe(token);
+            require(denied,"TransferPolicy denied the requested change before recovery");
+            if (sameLaw) {
+                require(siblingWrote && !requestedId.empty() && (siblingId==requestedId)==replay,
+                        "The same Law and observer succeeded on the second attempt");
+                std::cerr<<(replay ? "Replay" : "Same Law")<<" denied "<<requestedId
+                         <<", succeeded "<<siblingId<<std::endl;
+            }
+            if (competingWriter) {
+                require(intervened,"Independent writer ran inside denied dispatch");
+                exhibit.unbindPropertyCell("otherCanvas");
+                exhibit.removeDynamicProperty("otherCanvas");
+            }
+            displayed(currentlyShown);
+            require(fs::last_write_time(homeFile)==saved,"Refusal never checkpoints the request");
+            policy.clearPolicyRules();
+        };
+        const auto stamp=PropertyPath::parse("paintingOccurrence");
+        auto verifyRequest=[&](const std::string& name, bool current) {
+            std::string expected;
+            std::ifstream(name+".id") >> expected;
+            require(!expected.empty() && CheckpointOccurrence::matches(exhibit,stamp,expected)==current,
+                    "Unexpected checkpoint occurrence for "+name);
+        };
+        if (renameTrial || phase=="before-save" || phase=="after-save" || phase=="recover") {
+            const bool committed=phase=="recover" || phase=="recover-rename";
+            verifyRequest("unhang",!committed);
+            if (committed || phase=="after-rename" || phase=="after-save")
+                verifyRequest(renameTrial ? "before-rename" : "before-save",false);
+            require(read(exhibit,"wantsPainting")==PropertyValue(committed),"Cold checkpoint intent");
+            if (committed) {
+                verifyRequest(renameTrial ? "after-rename" : "after-save",true);
+                displayed(true);
+                return;
+            }
+            session.interruption=phase;
+            click(1098,82);
+            throw std::runtime_error("Missed interruption");
+        }
+        if (phase=="revisit" && session.recipe.at("schema")==4) {
+            verifyRequest("rehang",true);
+            verifyRequest("unhang",false);
+        }
+        if (phase=="unhang") {
+            session.interruption=phase;
+            displayed(true);
+            click(1098,82,true);
+            displayed(true);
+            denyChange(true);
+            click(1098,82);
+            empty("taken-down");
+            return;
+        }
+        if (phase=="rehang") {
+            if (session.recipe.at("schema")==4) verifyRequest("unhang",true);
+            empty("still-down");
+            denyChange(false);
+            denyChange(false,true);
+            if (session.recipe.at("schema")>=3) {
+                denyChange(false,false,true);
+                denyChange(false,false,true,true);
+            }
+            if (session.recipe.at("schema")==4) {
+                for (const auto& [writer,path] : {std::pair{"room-record-request","paintingRequest"},
+                                                 std::pair{"room-record-change","paintingOccurrence"}}) {
+                    PolicyRule deny;
+                    deny.allow=false;
+                    deny.op=AccessOp::Write;
+                    deny.targetBearer=&exhibit;
+                    deny.pathPattern=path;
+                    deny.governingLaw=session.laws.find(writer);
+                    require(deny.governingLaw,"Missing checkpoint writer");
+                    TransferPolicy::instance().addPolicyRule(deny);
+                    clickExpectFail(1098,82,"Binding change refused");
+                    TransferPolicy::instance().clearPolicyRules();
+                    displayed(false);
+                    verifyRequest("unhang",true);
+                }
+            }
+            session.interruption=phase;
+            empty("still-down-after-denial");
+            click(176,80);
+            click(1140,144); // Undo while the painting is off the wall.
+            picture("unlisted-undo",true,false);
+            click(1140,610);
+            empty("edited-off-wall");
+            click(1098,82);
+            displayed(true);
+            picture("rehung",false,false);
+            click(176,80);
+            click(1140,238);
+            click(1140,610);
+            displayed(true);
+            picture("restored-painting",false,true);
+            return;
+        }
         if (phase=="paint") {
             click(176,80,true);
             require(&mgr.active()==&home,"Captured entry refused");

@@ -7,7 +7,7 @@ Its Christ-centered telos is Zach’s [Earthcall Ourverse Manifesto](docs/core/E
 Don't use subagents because they tend to take up an enormous amount of tokens (120k just for basic lookups, which kills my usage quotas).
 If you are using Github Connector, you can run tests and build using Github Actions. 
 
----
+> **Before adding C++ to supply missing functionality, tell Zach up front.** Name the gap, what would be hardcoded and where (including hosts and tools), and brainstorm how Persons could author it across unrelated uses. Zach permits a narrow temporary device driver. Follow the [disclosure and replacement rule](docs/AGENT_COMPASS.md#disclosing-a-gap-in-the-general-architecture) and lead the final report with any remaining C++ dependency.
 ## The Seven Refusals.
 Zach: I had Opus 5 write these because they came up constantly. Learn them cold; everything else is detail.
 1. **No new C++ class for a domain noun.** Not `RobotEntity`, not `Vehicle`, not `Tree`,
@@ -38,7 +38,7 @@ Zach: I had Opus 5 write these because they came up constantly. Learn them cold;
    second permission system, one was built here and deleted. → `ontology/NO_BLACK_BOX.md`
 7. **No new methods to define variable behavior**: The order of behavior, representation, and resource allocation
    depend on Person-authored Laws, represented by data. Methods should be only the absolute invariants necessary to represent
-   all artifacts of human intention: a First Mover developer tool or irreducible Singularity Sense-Act substrate component. (Zach wrote Refusal 7 by hand, not Opus 5) → [Zach's temporary exception for the first two device-driver memory Laws](docs/architecture/ontology/PROPERTY_STORAGE_AND_ONTOMATH_BINDING.md#5c-temporary-device-driver-first-movers-2026-11-20).
+   all artifacts of human intention: a First Mover developer tool or irreducible Singularity Sense-Act substrate component. (Zach wrote Refusal 7 by hand, not Opus 5) → [Disclose new C++ and design its general replacement](docs/AGENT_COMPASS.md#disclosing-a-gap-in-the-general-architecture) · [First two device-driver memory Laws](docs/architecture/ontology/PROPERTY_STORAGE_AND_ONTOMATH_BINDING.md#5c-temporary-device-driver-first-movers-2026-11-20).
 
 The general form of all seven: **no subsystem may define what a thing IS.** Subsystems define how the machine senses and acts; Persons author what things are in-world from primitives every subsystem can see.
 Refusal 6 is the corollary: no subsystem may define what a thing's state *means* by keeping it where no law can look. Both refusals are instances of what I currently call the "minimum-maximum principle": We want the minimum viable set of invariants/abstractions that allow the maximum generative, logical, and teleological expressibility. Take the maximum expressive ceiling that one may ordinarily associate with many abstractions and find the minimum invariants necessary to achieve that same expressibility without any loss. When it is mathematically impossible to express one particular thing without a certain abstraction on this particular Singularity/machine substrate, that abstraction is an invariant channel.
