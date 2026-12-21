@@ -516,7 +516,7 @@ def _pointer_in_rect(x0: float, y0: float, x1: float, y1: float) -> dict:
 # Shared by Hydrogen's standalone fixture and the connected Garden Room.
 # Author both sides in memory before either Zone identity is written.
 def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=True, empty_frame=None,
-                   request_event=None, history=1, pins=()):
+                   request_event=None, history=1, pins=(), pointer_guard=None):
     target_root = _refuse_live_root(target_root)
     artwork = data_object(
         "atelier-artwork",
@@ -611,6 +611,9 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
     atelier_laws = []
 
     def add_atelier_law(lid: str, subject: str, cond: dict, actions: list[dict], *, activation: int = 2, event: str | None = None):
+        # A held workshop can supply works while another view owns the pointer.
+        if pointer_guard is not None and subject == "atelier-artwork" and not event:
+            cond = _all(pointer_guard, cond)
         rec = law(lid, subject, cond, actions, event=event)
         rec["injected_by"] = INJECTOR
         rec["law"]["activation"] = 0 if event else activation

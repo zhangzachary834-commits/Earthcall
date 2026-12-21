@@ -371,3 +371,33 @@ Zach saved two paintings, discovered the single-step undo, watched the exhibit f
 **Remaining.** Replace fixed slots with authored creation. Test partial refusal during history shifts and selection, including denial of a receipt following a successful change of pin. These multi-write operations have no atomicity guarantee. The shared Ink material needs a separate access review before multi-Person use.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T00:06:38-08:00 PST.*
+
+
+## Creating new paintings
+
+Zach asked whether an artist could keep creating paintings beyond A, B and C. [Collection v7](../../Run%20Garden%20Room%20Collection.command) gives Pixel Atelier **+ New painting**. Each press appends a blank 16 × 16 original and selects it. **Previous** and **Next** browse in creation order. A/B/C remain shortcuts. Use **Save & Home** to persist. Take down a fixed pin before using **Hang painting** to follow the easel. Only A/B/C have independent pins so far.
+
+The First Mover script `scripts/garden_room.py` seeds a separate `scratch/capture-verification/garden-room-exhibition-v7/data` with Zach as author. This launch carried over v5 A, B and Ink textures and left C blank. Preserve each inhabited version independently. The collection is a fork and later edits do not sync.
+
+No new production C++ or device-driver exception was needed. The existing Create action branches the blank `atelier-sheet` Singular. Successful creation runs child actions that advance the count, assign an ordinal and copy the event occurrence ID as a stable key. The easel shares the selected work’s cells, including its own four-step undo and redo history. Authored Laws filter candidates by collection and painting status, using page for navigation and key for resumption. The engine records prototype and author Relations. The controls and Laws stay constant as the collection grows.
+
+The C++ walkthrough in `scratch/probes/garden_room_walk.hpp` exercised pages 4–6, reopened on 5, checked undo and redo, crossed the C boundary, created 7 after restart and reopened again. The scoped rerun covered all three collection phases. The earlier wider run matched ten Home image pairs byte for byte and eight focused CTests passed. A disposable copy exercised the populated editor. A/B canvas data and Ink face textures matched v5 exactly. Person acceptance remains open.
+
+There is no authored slot ceiling. Candidate scans and eager history storage still grow with the collection. Test large collections before making capacity promises. Future work includes visible titles, arbitrary independent pins and atomic selection if a transfer is partially denied.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T01:02:15-08:00 PST.*
+
+
+## Pinning any current painting
+
+Zach asked to finish independent exhibition before expanding across workshops. In [Pins v8](../../Run%20Garden%20Room%20Pins.command), save the chosen original with **Save & Home**, take down any existing painting, then choose **Pin current**. **Hang painting** still follows the easel. A/B/C shortcuts and the separate Ink frame remain. The v8 trial in `scratch/capture-verification/garden-room-exhibition-v8/data` starts from v5 A/B and Ink and a blank C. It does not import later v7 creations or synchronize rooms. Zach is the recorded author. Preserve every inhabited version separately.
+
+No new production C++ was needed. The Python First Mover authors one button and a fixed set of Laws. The existing host still holds Zones and confirms checkpoints. A request copies the active work key to the Home exhibit, checks it against the named workshop easel and observes the canvas weakly through `@viaZone(weak-atelier-artwork).via.presents.canvas`. The confirmation event promotes the pending selection. Later requests find the original by collection, painting predicate and saved key using an Everyone Law. The painting supplies a weak observation to Home. A page ordinal can change without defining the identity of the pin.
+
+**Two failures shaped this pass.** A cold Home could not find the original until the session held Pixel Atelier. That hold also let a Home click on Hang A pick a pale palette swatch in the editor. The four-stroke undo test caught this. All 272 raw pointer Laws in this trial now require the editor’s color and opacity paths to be presented together. This is a local input rule for these views. A Zone hold supplies participation and does not establish Person containment.
+
+**Verification.** Run `python3 scripts/garden_room.py --pins --verify` on a Mac desktop. The C++ walkthrough checks weak cell identity on page 4 while editing 5, compares Home images across a cold restart, repins 5 while editing A, restarts again and returns to following the easel. Eight focused CTests passed with desktop access. The three pin phases also ran on a disposable copy of the populated room. Person acceptance remains open.
+
+**Next.** Initial pinning and restoration have different actors and routes. Test both under independently scoped TransferPolicy decisions. Check missing and duplicate keys, denied key copies, interrupted promotion, revocation and failed compensation before claiming coherent reconfiguration. A held editor and a collection sweep impose resource costs. Measure them before scaling. This pass proves the generated-work path on an intact collection, without proving an arbitrary catalog or universal access guarantees.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T18:02:49-08:00 PST.*

@@ -86,6 +86,44 @@ static void run(Session& session,const std::string& phase) {
         return result;
     };
     require(&mgr.active()==&home,"Start at Home");
+    if (phase.rfind("pin-",0)==0) {
+        auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
+        auto& exhibit=*Session::target("atelier-exhibit");
+        auto* tool=studio.formation().findMemberByIdentifier("atelier-artwork");
+        require(tool!=nullptr,"Missing easel");
+        auto& desk=*tool;
+        auto pinned=[&](int n,int editing) {
+            require(read(desk,"page")==PropertyValue(double(editing)),"Unexpected editing page");
+            int hits=0;
+            for (auto& o:studio.getOwnedObjects()) {
+                if (!o || !o->hasDynamicProperty("isPainting") || read(*o,"isPainting")!=PropertyValue(true)
+                    || read(*o,"page")!=PropertyValue(double(n))) continue;
+                ++hits;
+                require(read(exhibit,"pin")==PropertyValue(std::string("current")) &&
+                        read(exhibit,"pinnedKey")==read(*o,"paintingKey"),"Wrong durable pin");
+                require(exhibit.getPropertyCellMode("canvas")==CellOwnershipMode::Weak &&
+                        exhibit.getPropertyCell("canvas").valid() &&
+                        exhibit.getPropertyCell("canvas")==o->getPropertyCell("canvas"),"Detached pin");
+                if(n!=editing) require(exhibit.getPropertyCell("canvas")!=desk.getPropertyCell("canvas"),
+                                       "Pin followed editor");
+            }
+            require(hits==1,"Missing or duplicate page");
+        };
+        if (phase=="pin-create") {
+            click(176,80); click(945,457); click(210,142); click(1140,610);
+            click(1098,82); capture("pin-choices"); click(98,316); pinned(4,4);
+            click(176,80); click(945,457); click(238,142); click(1140,610);
+            pinned(4,5); capture("four");
+        } else if (phase=="pin-reopen") {
+            pinned(4,5); capture("four-again");
+            click(1098,82); click(98,316); pinned(5,5);
+            click(176,80); click(772,399); click(1140,610); pinned(5,1);
+        } else {
+            pinned(5,1); click(1098,82); click(1098,82);
+            require(exhibit.getPropertyCell("canvas")==desk.getPropertyCell("canvas"),"Return to follow");
+        }
+        return;
+    }
     if (phase.rfind("book-",0)==0) {
         click(176,80);
         auto& easel=*Session::target("atelier-artwork");

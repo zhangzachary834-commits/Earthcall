@@ -28,7 +28,7 @@ link = f"@{ROOM}.room-open."
 choice = f"@{SHOP}.room-show."
 
 
-def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False):
+def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False, pinning=False):
     """Only first seeds reach here. Resume never reauthors an existing save."""
     root.mkdir()
     signature = SIGN if not atelier else (
@@ -40,6 +40,8 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
         signature += " / gallery 2026-12-20"
     if collection:
         signature += " / collection 2026-12-20"
+    if pinning:
+        signature += " / independent pins 2026-12-20"
     sw.INJECTOR = ex.INJECTOR = signature
     edition = str(uuid.uuid4())
     manifest = dict(schema=4 if exhibition else 1, start=ROOM, author=sw.AUTHOR, injected_by=signature, routes=[],
@@ -126,7 +128,7 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
                 put("@SwatchHouse.room-title.displayName", "GARDEN ROOM    /    "+W),
                 put(link+"displayName", "Open "+W)], template=True, level=True)
     if atelier:
-        connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection)
+        connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning)
     write(root, "home", ROOM, home)
 
     def garden(doc):
@@ -194,6 +196,10 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
         manifest["copiedFrom"] = dict(edition=source.parent.name, works=["atelier-original-A","atelier-original-B"])
     if pair:
         manifest["heldZones"] = ["atelier-presentation"]
+        if pinning:
+            # Cold Home entry needs the workshop in the Everyone sweep.
+            # Held participation does not select the editor for display.
+            manifest["heldZones"].append("PixelAtelier")
     (root/"garden-room.json").write_text(json.dumps(manifest, indent=2))
     (root/"data-home.json").write_text(json.dumps(dict(schema=1, injected_by=signature)))
 
@@ -211,7 +217,7 @@ def release_picture(doc, declare):
              for k in ("colorPath", "opacityPath")], "zone-entered")
 
 
-def connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection):
+def connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning):
     """Two simultaneous Home views. Only the workshop can edit its picture."""
     import author_home_neighbors as art
     from author_basic_material_color_picker import material, object_2d
@@ -229,9 +235,14 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
     request = "painting-observation-requested"
     if gallery:
         art.INJECTOR = signature
+    # Only the presented editor accepts raw pointer rectangles. In particular,
+    # Home pin choices overlap palette swatches in physical screen coordinates.
+    guard = all_of(*(eq("@screen-channel.output."+key, "@PixelAtelier.atelier-artwork."+prop)
+                     for key, prop in (("colorPath","canvas"), ("opacityPath","frame"))))
     editor, exhibit = art.author_atelier(root, home, bounds=(u, v, w, h), direct=False,
                                         empty_frame=empty, request_event=request if exhibition else None,
-                                        history=4 if gallery else 1, pins="ABC" if gallery else ())
+                                        history=4 if gallery else 1, pins="ABC" if gallery else (),
+                                        pointer_guard=guard if pinning else None)
     name = editor["identifier"]
     objects = {obj["objectID"]: obj for obj in editor["world"]["objects"]}
     frame = dict(t="scalar_field", v=dict(mode="AST", astDefinition=dict(input="u", pieces=[
@@ -348,6 +359,41 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
     route(editor, "atelier-close", ROOM, save=[name])
     if pair:
         author_pair(root, home, editor, objects, declare, gallery, source, collection)
+    if pinning:
+        book = next(o for o in editor["world"]["objects"] if o["objectID"]=="atelier-sheet")["authoredProperties"]["book"]["v"]
+        exhibit["authoredProperties"]["pinnedKey"] = value("")
+        key = "room-pin-current"
+        button(home, key, "Pin current", -300, 296, 150, GOLD)
+        for wanted in (True, False):
+            declare(home, key+"-position-"+str(wanted).lower(), "atelier-exhibit",
+                    eq("wantsPainting", wanted),
+                    [dict(kind=0, path="@SwatchHouse."+key+".x2D",
+                          operand=dict(t="float", v=-300. if wanted else 22.))],
+                    "painting-observation-bound")
+        route(home, key, ROOM, eq(requested, False), checkpoint=True,
+              event=key+"-requested", arrival=key+"-started",
+              confirm=dict(confirm, requester=key+"-change", whenTrue="atelier-pin-current"))
+        declare(home, key+"-change", ROOM, eq(requested, False),
+                [cell(PICTURE+"pinnedKey", "@PixelAtelier.atelier-artwork.activeWork", "copy"),
+                 put(PICTURE+"pin","pinning"), put(requested,True), ask], key+"-started")
+        # Only the observed write for this click can confirm the checkpoint.
+        # Subsequent entries look up the original independently of the easel.
+        def observe(lid, condition, dst, src, everyone=False):
+            rec = law(lid, "atelier-exhibit", condition, [], event=request)
+            rec["law"].update(scope=1 if everyone else 0, targets=[] if everyone else ["atelier-exhibit"],
+                actionModel=dict(kind=5,afterWrite=[cell(dst,src,"weak"),
+                    dict(kind=10,eventType="painting-observation-bound",publishSubject="atelier-exhibit")]))
+            write(root,"law",lid,rec)
+            home["lawRefs"].append(lid)
+        via = "@viaZone(weak-atelier-artwork).via.presents."
+        observe("atelier-pin-current", all_of(identity("atelier-exhibit"), eq("wantsPainting", True),
+                eq("pin","pinning"), art._cmp_ne("pinnedKey",value("")),
+                art._cmp_eq_path("pinnedKey","@PixelAtelier.atelier-artwork.activeWork")), "canvas", via+"canvas")
+        declare(home,"room-confirm-pin","atelier-exhibit",eq("pin","pinning"),
+                [put("pin","current")],accepted)
+        observe("atelier-restore-pin",all_of(eq("book",book),eq("isPainting",True),
+                eq(PICTURE+"wantsPainting",True),eq(PICTURE+"pin","current"),
+                art._cmp_eq_path("paintingKey",PICTURE+"pinnedKey")),PICTURE+"canvas","canvas",True)
     write(root, "zone", name, editor)
 
 
@@ -517,6 +563,7 @@ def main():
     mode.add_argument("--verify-safety", action="store_true", help="Exercise Pass 3 save, entry, link, and scale checks")
     parser.add_argument("--atelier", action="store_true", help="Use the separate Garden Room with Pixel Atelier")
     parser.add_argument("--exhibition", action="store_true", help="Use a separate Atelier with reversible hanging")
+    parser.add_argument("--pins", action="store_true", help="Pin any current original independently")
     parser.add_argument("--collection", action="store_true", help="Create and browse new originals")
     parser.add_argument("--gallery", action="store_true", help="Three paintings, deeper history and a shared Ink frame")
     parser.add_argument("--pair", action="store_true", help="Open two paintings in a separate exhibition")
@@ -525,6 +572,8 @@ def main():
         resume.add_argument(f"--resume-exhibition-v{edition}", action="store_const", const=edition,
                             dest="resume", help=f"Open an existing v{edition} trial")
     args = parser.parse_args()
+    if args.pins:
+        args.collection = True
     if args.collection:
         args.gallery = True
     if args.gallery:
@@ -544,7 +593,7 @@ def main():
         parser.error("The safety suite targets the original Garden Room layout")
     room_dir = "garden-room-atelier-v1" if args.atelier else "garden-room-v1"
     if args.exhibition:
-        room_dir = f"garden-room-exhibition-v{args.resume or (7 if args.collection else 6 if args.gallery else 5 if args.pair else 4)}"
+        room_dir = f"garden-room-exhibition-v{args.resume or (8 if args.pins else 7 if args.collection else 6 if args.gallery else 5 if args.pair else 4)}"
         if args.resume and not (parent/room_dir/"data/garden-room.json").is_file():
             parser.error(f"No v{args.resume} trial to reopen")
     stage = Path(tempfile.mkdtemp(prefix="garden-check-", dir=parent)) if verify_mode else parent/room_dir
@@ -572,7 +621,7 @@ def main():
                 source = parent/"garden-room-exhibition-v5"/"data"
                 import_previous = args.gallery and not verify_mode and (source/"zones/PixelAtelier/zone.ecform").exists()
                 seed(initial, atelier=args.atelier, exhibition=args.exhibition, pair=args.pair,
-                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection)
+                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection, pinning=args.pins)
                 initial.rename(data)
         elif (not (data/"garden-room.json").is_file() or data.is_symlink()
               or any(p.is_symlink() for p in data.rglob("*"))):
@@ -668,6 +717,12 @@ def main():
                 pairs.extend([("pair-paint-home", "pair-cold-home"),
                               ("pair-paint-home", "pair-reopen-home"),
                               ("pair-paint-easel", "pair-reopen-easel")])
+            if args.pins:
+                pins = make_substage("pins", copy_from=data)
+                for step in ("pin-create","pin-reopen","pin-return"):
+                    run_phase(exe,pins,step)
+                if not filecmp.cmp(pins/"four.png", pins/"four-again.png", shallow=False):
+                    raise SystemExit("Pinned Home changed across restart")
             if args.collection:
                 books = make_substage("books", copy_from=data)
                 previous = {}
