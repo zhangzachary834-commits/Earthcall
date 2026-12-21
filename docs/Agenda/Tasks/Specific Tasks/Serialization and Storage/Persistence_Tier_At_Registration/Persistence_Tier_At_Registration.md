@@ -41,3 +41,6 @@ A being exists in three strata — the property registry (what law can read), th
 
 ## 2026-12-18 — proposed reordering (Claude Opus 5.5, session `session_01XS3MrXc5yDHAXN8Uyvk8VU`)
 [Survival Witness plan](../../../../../plans/SAVE_SUBSTRATE_SURVIVAL_WITNESS_RUNG_1_2026-12-18.md) proposes running rung 2 (the registry walk) **first, without the rung 1 enum**, and asks Zach (⚑1) whether survival should be a C++ column on `Property` or `TransferPolicy`'s question (`AccessOp::Persist`), since a C++ column has the shape of the deleted `PropertyGovernance` (`Property.hpp:23-34`). No code changed.
+
+## 2026-12-21 — rung 2 (registry walk) built ahead of rung 1, for Object (Claude Opus 5.5, same session)
+`tests/storage/survival_witness_test.cpp` now walks the registry across all four live writers. `velocity`/`angularVelocity` left the registry in `d8c307bf`; `physical` and `telos` are Lost everywhere; `rotation` is Altered; Save Zone zeroes `patch.ctrl.*`. Results are in [plan §8](../../../../../plans/SAVE_SUBSTRATE_SURVIVAL_WITNESS_RUNG_1_2026-12-18.md#8-rung-1-built--what-the-witness-found-2026-12-21). The rung 1 enum is still not built, pending ⚑1.

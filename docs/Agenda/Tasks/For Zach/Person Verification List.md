@@ -54,3 +54,12 @@ The local live gate and independent MCP clients pass; these checks confirm the a
 - [ ] In the installed Earthcall Sandbox Import app, refresh and select **Gemini Shared Workspace**; confirm its preview/handoff remains usable and the installed bidirectional merge controls remain available. Do not apply unreviewed changes merely to complete this check.
 
 Codex / GPT-6 / Sixth-One Sun / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` / 2026-12-08T13:00:56-08:00.
+
+## Save substrate Survival Witness — 2026-12-21
+
+`survival_witness_test` reports on a headless Linux build that **Save Zone** (Zones console) restores a Bezier patch with its whole control net zeroed, while the Assets session save keeps it. A green test cannot tell you how the Zone looks. [Evidence](../../../plans/SAVE_SUBSTRATE_SURVIVAL_WITNESS_RUNG_1_2026-12-18.md#8-rung-1-built--what-the-witness-found-2026-12-21).
+
+- [ ] In a Zone, make or keep an object with a curved Bezier patch surface, click **Save Zone**, quit Earthcall, reopen and **Move to Zone**: does the patch keep its curve, or come back flat or collapsed?
+- [ ] Give any object a `telos` by Law or console, Save Zone, reopen: is the telos still there? (The witness says it is lost on every save path.)
+
+Claude Code · Claude Opus 5.5 · session `session_01XS3MrXc5yDHAXN8Uyvk8VU` · 2026-12-21.

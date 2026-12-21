@@ -1,7 +1,7 @@
 # The Survival Witness — the first rung of the save substrate
 
 *Claude Code (cloud) · Claude Opus 5.5 · session `session_01XS3MrXc5yDHAXN8Uyvk8VU` · 2026-12-18T07:47Z · branch `claude/epic-lovelace-41tvsz` at `e2d1cd7`.*
-*Status: **proposal only. No source, test, or save file was changed.** Every ⚑ AUTHOR below waits on Zach.*
+*Status (2026-12-21): ⚑0 and the ECFM half of ⚑4 answered by Zach; Rung 1 built (§8). ⚑0b, ⚑1, ⚑2, ⚑3, ⚑5, ⚑6 and the rest of ⚑4 remain open.*
 
 ---
 
@@ -90,7 +90,7 @@ That gives the order: **build the witness first.** It needs none of the conteste
 | 2 | Declare survival per path (Kept / Derived / Ephemeral / BeneathKernel) | ⚑1 where it lives |
 | 3 | **Text truth:** write `zone.ecform`/`home.ecform`/`.ecform` as the plain JSON text they already contain. `readSaveData` already falls back to plain JSON (`SaveSystem.cpp:904-906`), so existing msgpack files stay readable and nothing is rewritten on open. Cheapest, highest-value step. | ⚑2 |
 | 4 | **One home for matter:** Save Zone writes `.ecmatter`; geometry leaves the text **only when the witness proves `.ecmatter` round-trips it** | ⚑3 |
-| 5 | Retire writers: the ECFM binary codec, the `.ecsave` session mirror, the deletion of `zone.json` | ⚑4 |
+| 5 | **Integrate ECFM** as the compact large-world substrate (Zach, 2026-12-21); retire the `.ecsave` mirror and the `zone.json` deletion only if Zach answers the rest of ⚑4 | ECFM: decided; rest ⚑4 |
 | 6 | Save Zone under rule 8: stage, carry unknown keys through, verify nothing erased, atomic rename | ⚑5 |
 | 7 | Text authoring grammar for Laws/Formations (`.eclaw`) | ⚑6 |
 
@@ -99,6 +99,8 @@ That gives the order: **build the witness first.** It needs none of the conteste
 ## 5. ⚑ AUTHOR — decisions only Zach can make
 
 **⚑0: Accept the order.** Witness before format? *Recommendation: yes.* It commits to nothing contested.
+
+> **Zach answered (2026-12-21, relayed from his other Claude session with his Allow):** *yes — build the Survival Witness.* Built as `tests/storage/survival_witness_test.cpp`; see §8.
 
 **⚑0b: Witness policy.** (a) report-only ledger; (b) fail on regression against a checked-in baseline ledger (ratchet); (c) fail on every Lost/Undeclared path from day one. *Recommendation: (b).* (c) would turn the suite red on known debt and invite exemption-widening.
 
@@ -113,6 +115,8 @@ That gives the order: **build the witness first.** It needs none of the conteste
 **⚑3: Matter boundary.** Which keys are matter? Is `transform` matter (Antigravity) or meaning, since a Law reads `position`? *Recommendation: `transform` is semantic and stays in text as `position`/`rotation` paths; vertex/patch/field/pixel payloads are matter.*
 
 **⚑4: Retirements.** May the ECFM binary codec and the `.ecsave` session writer be retired once the witness covers their content, with readers kept for existing files? And should `writeZoneIdentity` stop deleting `zone.json`?
+
+> **Zach answered (2026-12-21):** *the ECFM binary is intentional — the most compact way to save and load when worlds get extremely large. Do not retire it; it should go from a side format to something integrated into the architecture, and the witness should cover it.* The witness drives it through its one live writer (`codec.serializeZoneEcform`) and reader (`readSaveData`'s ECFM branch). The `.ecsave` and `zone.json`-deletion halves of ⚑4 remain open.
 
 **⚑5: Rule 8 for the engine.** Mythos's open question: is the file the flesh (Save Zone patches) or is memory (and "sacred" is struck)? *Recommendation: the file is the flesh.*
 
@@ -133,3 +137,35 @@ That gives the order: **build the witness first.** It needs none of the conteste
 - Never call `buildProperties()` from a constructor. Reconfigure after adding the test. POSIX tests that touch saves run under CTest or `tests/support/run_guarded_test.py`.
 - Do not rewrite or "migrate" any authored save while building the witness. Saves are sacred migration sources.
 - Do not add an enum of kinds or a `type` string. ⚑1(b)'s `AccessOp::Persist` is an operation, appended, and only if Zach chooses it.
+
+---
+
+## 8. Rung 1 built — what the witness found (2026-12-21)
+
+*Claude Code · Claude Opus 5.5 · session `session_01XS3MrXc5yDHAXN8Uyvk8VU` · 2026-12-21. Built after Zach answered ⚑0 ("yes, build it") and the ECFM half of ⚑4 ("intentional; integrate it; the witness should cover it").*
+
+**Instrument.** `tests/storage/survival_witness_test.cpp`, registered as CTest `survival_witness_test`. It enumerates `Object::listProperties()` (108 paths at this commit) and gives each perturbable path its own fixture being, prepared with a field or Bezier patch where the path needs one. It writes the Zone through four live writers, each under its own temporary save root, and reads back through the matching live reader into a fresh `ZoneManager`. Output goes to stdout plus a JSON ledger (`EARTHCALL_SURVIVAL_LEDGER`, argv[1], or `./survival_witness_ledger.json`); `EARTHCALL_SURVIVAL_KEEP=1` keeps the written files. **Report-only**, because ⚑0b is still open: it fails only when it cannot stand (no paths, nothing perturbable). Run on Linux, headless Release (`-DGLFW_USE_OSMESA=ON`), with `HOME` pointed at an empty directory; nothing was written outside the temporary roots, and nothing in `saves/` changed.
+
+| Writer | Survived | Lost | Altered | Missing |
+|---|---|---|---|---|
+| **Save Zone**: `persistZone` → `hydrateFromZoneStore` | 45 | 3 | 16 | 0 |
+| Assets session: `saveStateWithLog` → `loadState` | 61 | 2 | 1 | 0 |
+| `saveState(.ecform)` → `loadState` | 61 | 2 | 1 | 0 |
+| **ECFM**: `codec.serializeZoneEcform` → `loadState` | 0 | 0 | 0 | **64** |
+
+(64 witnessed rows = 63 registered paths + 1 authored dynamic property.)
+
+**Findings, in order of weight:**
+
+1. **Save Zone destroys Bezier patch geometry.** On the Person's ordinary save path, all 16 `patch.ctrl.*` come back as `(0,0,0)`, including control points the fixture never touched. Both session paths keep them, because they also write `.ecmatter`; Save Zone writes no `.ecmatter`, and the text codec doesn't carry the control net. This is a live loss of authored geometry, not a vocabulary question. A Person check is in the Verification List.
+2. **The ECFM substrate currently carries nothing.** Its live writer produced a 28-byte file: 0 Singulars, 0 property values, 0 Relations. The cause is visible in source and now witnessed: `MigrationFramework::migrateJsonToGraph` reads top-level `objects[].id`/`type`, but `zoneToJson` nests beings under `world.objects` and Object `to_json` names them `objectID`. Loading the file then reports `Loaded session 'witness_ecfm'… 0 object(s)`. A load that hydrates nothing calls itself a success. That's the distance between today's ECFM and Zach's "integrated, most compact substrate". Also note `migrateLegacySave` builds this graph on **every** load and discards it (`MigrationFramework.cpp:131-139`).
+3. **`telos` is lost by every writer.** `Singular` registers it (`Singular.cpp:215`); no codec keeps it. Telos is what the Hierarchy of Joys orders, so this matters most of all the ontological losses.
+4. **`physical` is lost by every writer.** `velocity`/`angularVelocity`, the audit's lead example, were **removed from the registry** in `d8c307bf` ("DESTORYING THE PHYSICS CHUNGUS GIFT SHOP"), so their row no longer exists. `LAW_MIGRATION_FRAMEWORK.md:660` still names `velocity` as persistent state.
+5. **`rotation` is Altered by every writer** (≈0.006 drift on a 0.26/0.50/0.75 Euler offset). This is the known `kWriteExemptions` lossy round-trip, now measured; it is a Derived-vs-Kept question for ⚑1.
+6. **97% of a Save Zone file is pixels-as-JSON.** For 65 fixture beings, `zone.ecform` was 2,085,776 bytes. 2,052,788 of those are `materials[].faceTextures` (≈130–160 KB of JSON per painted material), versus 56 KB for every being record combined. That's the ⚑3 matter boundary in numbers: if face pixels are matter, almost all of Save Zone's bulk belongs in `.ecmatter` or ECFM.
+7. **The file and the Law speak different words for the same being.** Keys in every text file that no registered path names: `attributes`, `authoredProperties`, `faceColors`, `geometryType`, `materialId`, `objectID`, `shape`, `shapeKind`, `shapeParams`, `tags`. Some are vocabulary mismatches (`materialId` ↔ `material`, `faceColors` ↔ `face.N.color`). Others are state that no Law can see at all (`tags`, `attributes`, which the file does keep). This confirms Mythos's §1 at the current commit.
+8. **Unwitnessed rows, said plainly.** 40 paths could not be set on a fixture: `renderMode`, all `face.N.{layerCount, activeLayer, useLayers, layerOpacity, blendMode, textureSize}` (their setters need a layered texture; "structure is made with tools, not assigned"), and the `field.*` structure paths on an implicit field. `hovered`, `hoverPoint` and `patch.degree*`/`controlCount` are read-only. The witness proves nothing about these rows yet. Widening the fixture (layered textures, other field kinds) is the next pass of this rung, not an exemption.
+9. **An existing test already disagrees with the code.** `substrate_split_test` fails at baseline (`.ecform semantic text file exists`): `saveStateWithLog` writes `.ecsave`, and the test's later read passes only because `readSaveData` falls back to `.ecsave`. Which side is right depends on ⚑2/⚑4; I left it red.
+10. **Instrument side effect, named.** The witness's own `material` row names `material.default-witness`, which exists nowhere. The session loaders therefore log `REFUSED activation … Material(s) are named by Objects but defined nowhere`. Hydration and classification still ran (control restored, 61 survived). The refusal is itself a small finding: one unknown material name stops a whole Zone from activating.
+
+**Not done in this rung, by design:** no codec, format or save changed; no persistence standing added (⚑1); no failure policy beyond self-integrity (⚑0b). Witness coverage of Law, Material, Zone, Relation and Person roots is the rung's next pass.

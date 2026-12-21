@@ -500,6 +500,10 @@ System OpenSSL/zlib/libuuid were found without the macOS `local_deps` flags. `we
 
 **Disk budget (2026-10-17).** A full *Debug* default build (~840 targets, each test linking `earthcall_core` with debug info) exceeds a cloud session's disk allowance: it hit "No space left on device" at 26 GB with ~600 links still to go. For the full suite in the cloud, use a `Release` tree (`-DCMAKE_BUILD_TYPE=Release`), and keep Debug for focused targets. `earthcall_webgpu` (the app) cannot link on Linux, because it uses the vendored macOS `libwgpu_native.a` and Apple window surfaces. Pass `-k 0` so ninja continues past it, and do not count it as a regression.
 
+## Survival Witness (2026-12-21)
+
+`survival_witness_test` walks `Object::listProperties()` and writes one fixture being per path through every live save writer (Save Zone, Assets session, `saveState`, the ECFM codec property). It reads each back through the matching live reader and prints Survived/Lost/Altered/Missing per path, plus a JSON ledger (`EARTHCALL_SURVIVAL_LEDGER`; `EARTHCALL_SURVIVAL_KEEP=1` keeps the files). It is **report-only** until Zach answers ⚑0b. Red rows are findings, so never add exemptions to quiet them. It builds and runs on the headless Linux lane; it uses temporary save roots, not `RealSaveTreeGuard`. [Plan and first results](plans/SAVE_SUBSTRATE_SURVIVAL_WITNESS_RUNG_1_2026-12-18.md#8-rung-1-built--what-the-witness-found-2026-12-21). Claude Code · Claude Opus 5.5 · session `session_01XS3MrXc5yDHAXN8Uyvk8VU` · 2026-12-21.
+
 ## Software WebGPU lane (lavapipe) — 2026-10-17
 
 Offscreen `webgpu_*` witnesses can execute Earthcall's **real WGSL pipelines** in a Linux container with no GPU, on Mesa's software Vulkan device:
