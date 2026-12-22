@@ -28,7 +28,7 @@ link = f"@{ROOM}.room-open."
 choice = f"@{SHOP}.room-show."
 
 
-def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False, pinning=False):
+def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False, pinning=False, coherent=False, compact=False, deferred=False):
     """Only first seeds reach here. Resume never reauthors an existing save."""
     root.mkdir()
     signature = SIGN if not atelier else (
@@ -42,6 +42,12 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
         signature += " / collection 2026-12-20"
     if pinning:
         signature += " / independent pins 2026-12-20"
+    if coherent:
+        signature += " / coherent selection 2026-12-20"
+    if compact:
+        signature += " / compact history 2026-12-20"
+    if deferred:
+        signature += " / on-demand field decoding 2026-12-21"
     sw.INJECTOR = ex.INJECTOR = signature
     edition = str(uuid.uuid4())
     manifest = dict(schema=4 if exhibition else 1, start=ROOM, author=sw.AUTHOR, injected_by=signature, routes=[],
@@ -128,7 +134,7 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
                 put("@SwatchHouse.room-title.displayName", "GARDEN ROOM    /    "+W),
                 put(link+"displayName", "Open "+W)], template=True, level=True)
     if atelier:
-        connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning)
+        connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred)
     write(root, "home", ROOM, home)
 
     def garden(doc):
@@ -217,7 +223,7 @@ def release_picture(doc, declare):
              for k in ("colorPath", "opacityPath")], "zone-entered")
 
 
-def connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning):
+def connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred):
     """Two simultaneous Home views. Only the workshop can edit its picture."""
     import author_home_neighbors as art
     from author_basic_material_color_picker import material, object_2d
@@ -242,7 +248,7 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
     editor, exhibit = art.author_atelier(root, home, bounds=(u, v, w, h), direct=False,
                                         empty_frame=empty, request_event=request if exhibition else None,
                                         history=4 if gallery else 1, pins="ABC" if gallery else (),
-                                        pointer_guard=guard if pinning else None)
+                                        pointer_guard=guard if pinning else None, compact_history=compact, deferred=deferred)
     name = editor["identifier"]
     objects = {obj["objectID"]: obj for obj in editor["world"]["objects"]}
     frame = dict(t="scalar_field", v=dict(mode="AST", astDefinition=dict(input="u", pieces=[
@@ -358,7 +364,7 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
     button(editor, "atelier-save-hint", "Save & Home keeps this painting", 692, 502, 338, NAVY)
     route(editor, "atelier-close", ROOM, save=[name])
     if pair:
-        author_pair(root, home, editor, objects, declare, gallery, source, collection)
+        author_pair(root, home, editor, objects, declare, gallery, source, collection, coherent)
     if pinning:
         book = next(o for o in editor["world"]["objects"] if o["objectID"]=="atelier-sheet")["authoredProperties"]["book"]["v"]
         exhibit["authoredProperties"]["pinnedKey"] = value("")
@@ -397,7 +403,7 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
     write(root, "zone", name, editor)
 
 
-def author_pair(root, home, editor, objects, declare, gallery, source, collection):
+def author_pair(root, home, editor, objects, declare, gallery, source, collection, coherent):
     # Each original starts from the blank easel. Apply any imported
     # canvas to the easel only after every original has been created.
     from copy import deepcopy
@@ -412,7 +418,7 @@ def author_pair(root, home, editor, objects, declare, gallery, source, collectio
         # Scope Everyone can see other Zones. A page number is meaningful
         # only inside the authored collection that assigned it.
         book = str(uuid.uuid4())
-        author_collection(root, editor, easel, keys, declare, book)
+        author_collection(root, editor, easel, keys, declare, book, coherent)
     saved = {}
     if source:
         old = sw.migration_root(source/"zones/PixelAtelier/zone.ecform")
@@ -432,8 +438,17 @@ def author_pair(root, home, editor, objects, declare, gallery, source, collectio
         if collection:
             original["authoredProperties"].update(isPainting=value(True), book=value(book), paintingKey=value(letter),
                 page=dict(t="double",v=float(ord(letter)-64)), caption=value("PAINTING "+letter+"    /    16 x 16"))
+        if coherent:
+            original["authoredProperties"].update(previousPage=dict(t="double",v=float(ord(letter)-65)),
+                                                   nextPage=dict(t="double",v=float(ord(letter)-63)))
         editor["world"]["objects"].append(original)
         button(editor, handle, "Painting "+letter, x, 436 if letter=="C" else 378, 160, TEAL)
+        if coherent:
+            group = selection_group(keys, "@PixelAtelier."+work+".")
+            declare(editor, "atelier-choose-"+letter, handle, identity(handle), [group], "object-clicked")
+            declare(editor, "atelier-resume-"+letter, "PixelAtelier", eq(prefix+selector, second),
+                    [group], "zone-entered")
+            continue
         attach = [cell(prefix+k, "@PixelAtelier."+work+"."+k, "share") for k in keys]
         attach.append(put("@PixelAtelier.atelier-label.displayName", "PAINTING "+letter+"    /    16 x 16"))
         if collection:
@@ -457,7 +472,16 @@ def author_pair(root, home, editor, objects, declare, gallery, source, collectio
     write(root, "zone", presentation["identifier"], presentation)
 
 
-def author_collection(root, editor, easel, keys, declare, book):
+def selection_group(keys, source=""):
+    # The same authored unit for clicks, page turns, birth and restart.
+    prefix="@PixelAtelier.atelier-artwork."
+    return dict(kind=5, bindTogether=[cell(prefix+k,source+k,"share") for k in keys]+[
+        cell(prefix+"activeWork",source+"paintingKey","copy"),
+        cell(prefix+"page",source+"page","copy"),
+        cell("@PixelAtelier.atelier-label.displayName",source+"caption","copy")])
+
+
+def author_collection(root, editor, easel, keys, declare, book, coherent):
     """The prototype is never a selectable original. Only a successful
     Create runs its children, advances the count and attaches the newborn."""
     from copy import deepcopy
@@ -472,22 +496,44 @@ def author_collection(root, editor, easel, keys, declare, book):
     attach = [cell(prefix+k, k, "share") for k in keys] + [
         cell(prefix+"activeWork", "paintingKey", "copy"),
         cell("@PixelAtelier.atelier-label.displayName", "caption", "copy")]
+    assign_page = [cell(prefix+"page", "page", "copy")]
+    if coherent:
+        # Previous/Next select by adjacency. No speculative write to the easel.
+        blank["authoredProperties"].update(previousPage=number(0), nextPage=number(0))
+        assign_page = [cell("previousPage","page","copy"),dict(kind=1,path="previousPage",operand=number(-1)),
+                       cell("nextPage","page","copy"),dict(kind=1,path="nextPage",operand=number(1))]
+        attach = [selection_group(keys)]
     create = dict(kind=11, path="@PixelAtelier.atelier-sheet", children=[
         dict(kind=1, path=prefix+"total", operand=number(1)),
         cell("page", prefix+"total", "copy"),
-        cell(prefix+"page", "page", "copy"),
+        *assign_page,
         cell("paintingKey", "@event.occurrenceId", "copy"),
         put("isPainting", True), *attach])
     declare(editor, "atelier-create", "atelier-new", identity("atelier-new"), [create], "object-clicked")
+    turns = []
     for handle, text, x, delta, bound in (
             ("atelier-prev","Previous",692,-1,dict(kind=0,path=prefix+"page",op=4,operand=number(1))),
             ("atelier-next","Next",870,1,dict(kind=0,path=prefix+"page",op=2,operandPath=prefix+"total"))):
         button(editor, handle, text, x, 198, 160, NAVY)
+        if coherent:
+            event = handle+"-requested"
+            # Freeze the origin for this sweep. Otherwise a later candidate
+            # could see the newly committed page and advance a second time.
+            editor["world"]["objects"][-1]["authoredProperties"]["originPage"]=number(0)
+            origin="@PixelAtelier."+handle+".originPage"
+            declare(editor, handle+"-request", handle, bound,
+                    [cell("originPage",prefix+"page","copy"),dict(kind=10,eventType=event)], "object-clicked")
+            turns.append((handle+"-turn",event,all_of(
+                dict(kind=0,path="nextPage" if delta<0 else "previousPage",op=0,operandPath=origin),
+                dict(kind=0,path=prefix+"page",op=0,operandPath=origin))))
+            continue
         declare(editor, handle+"-request", handle, bound,
                 [dict(kind=1,path=prefix+"page",operand=number(delta)),
                  dict(kind=10,eventType="atelier-page-requested")], "object-clicked")
+    if not coherent:
+        turns.append(("atelier-turn-page","atelier-page-requested",dict(kind=0,path="page",op=0,operandPath=prefix+"page")))
     for lid, event, match in (
-        ("atelier-turn-page","atelier-page-requested",dict(kind=0,path="page",op=0,operandPath=prefix+"page")),
+        *turns,
         ("atelier-resume-created","zone-entered",all_of(dict(kind=0,path="page",op=4,operand=number(3)),
              dict(kind=0,path="paintingKey",op=0,operandPath=prefix+"activeWork")))):
         # Scope Everyone lets the authored predicate find the participant
@@ -496,6 +542,30 @@ def author_collection(root, editor, easel, keys, declare, book):
         record["law"].update(scope=1,targets=[])
         write(root,"law",lid,record)
         editor["lawRefs"].append(lid)
+
+
+def verify_history(root, deferred=False):
+    """Inspect the native save independently of any live aliases."""
+    doc = sw.migration_root(root/"zones/PixelAtelier/zone.ecform")
+    for obj in doc["world"]["objects"]:
+        props = obj.get("authoredProperties", {})
+        if props.get("isPainting") != value(True) and obj["objectID"] != "atelier-artwork":
+            continue
+        for kind in ("undo","redo"):
+            for suffix in ("","2","3","4"):
+                available = props["can"+kind.title()+suffix]["v"]
+                field = props[kind+suffix]
+                if deferred:
+                    if field["t"] != "string" or bool(field["v"]) != available:
+                        raise ValueError(f"Invalid stored snapshot {kind}{suffix}")
+                    if not available:
+                        continue
+                    field = json.loads(field["v"])
+                    if field["t"] != "vector_field":
+                        raise ValueError("Expected an archived vector field")
+                pieces = field["v"]["astDefinition"]["pieces"]
+                if len(pieces) != (257 if available else 1):
+                    raise ValueError(f"{obj['objectID']} retained incorrect {kind}{suffix} history")
 
 
 def verify_collection(root, previous, count):
@@ -563,6 +633,9 @@ def main():
     mode.add_argument("--verify-safety", action="store_true", help="Exercise Pass 3 save, entry, link, and scale checks")
     parser.add_argument("--atelier", action="store_true", help="Use the separate Garden Room with Pixel Atelier")
     parser.add_argument("--exhibition", action="store_true", help="Use a separate Atelier with reversible hanging")
+    parser.add_argument("--deferred", action="store_true", help="Decode retained history only on undo or redo")
+    parser.add_argument("--compact", action="store_true", help="Allocate full history fields only when used")
+    parser.add_argument("--coherent", action="store_true", help="Group selection transfers under one admission")
     parser.add_argument("--pins", action="store_true", help="Pin any current original independently")
     parser.add_argument("--collection", action="store_true", help="Create and browse new originals")
     parser.add_argument("--gallery", action="store_true", help="Three paintings, deeper history and a shared Ink frame")
@@ -572,6 +645,12 @@ def main():
         resume.add_argument(f"--resume-exhibition-v{edition}", action="store_const", const=edition,
                             dest="resume", help=f"Open an existing v{edition} trial")
     args = parser.parse_args()
+    if args.deferred:
+        args.compact = True
+    if args.compact:
+        args.coherent = True
+    if args.coherent:
+        args.pins = True
     if args.pins:
         args.collection = True
     if args.collection:
@@ -593,7 +672,10 @@ def main():
         parser.error("The safety suite targets the original Garden Room layout")
     room_dir = "garden-room-atelier-v1" if args.atelier else "garden-room-v1"
     if args.exhibition:
-        room_dir = f"garden-room-exhibition-v{args.resume or (8 if args.pins else 7 if args.collection else 6 if args.gallery else 5 if args.pair else 4)}"
+        editions = [("10.1",args.deferred), (10,args.compact), (9,args.coherent), (8,args.pins), (7,args.collection),
+                    (6,args.gallery), (5,args.pair)]
+        edition = args.resume or next((v for v, enabled in editions if enabled), 4)
+        room_dir = f"garden-room-exhibition-v{edition}"
         if args.resume and not (parent/room_dir/"data/garden-room.json").is_file():
             parser.error(f"No v{args.resume} trial to reopen")
     stage = Path(tempfile.mkdtemp(prefix="garden-check-", dir=parent)) if verify_mode else parent/room_dir
@@ -621,7 +703,7 @@ def main():
                 source = parent/"garden-room-exhibition-v5"/"data"
                 import_previous = args.gallery and not verify_mode and (source/"zones/PixelAtelier/zone.ecform").exists()
                 seed(initial, atelier=args.atelier, exhibition=args.exhibition, pair=args.pair,
-                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection, pinning=args.pins)
+                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection, pinning=args.pins, coherent=args.coherent, compact=args.compact, deferred=args.deferred)
                 initial.rename(data)
         elif (not (data/"garden-room.json").is_file() or data.is_symlink()
               or any(p.is_symlink() for p in data.rglob("*"))):
@@ -717,6 +799,15 @@ def main():
                 pairs.extend([("pair-paint-home", "pair-cold-home"),
                               ("pair-paint-home", "pair-reopen-home"),
                               ("pair-paint-easel", "pair-reopen-easel")])
+            if args.compact:
+                history = make_substage("history", copy_from=data)
+                identities = {}
+                for phase in ("history-fill","history-drain","history-return"):
+                    run_phase(exe,history,phase)
+                    verify_history(history/"data", args.deferred)
+                    identities = verify_collection(history/"data", identities, 7)
+            if args.coherent:
+                run_phase(exe,make_substage("selection",copy_from=data),"selection-denied")
             if args.pins:
                 pins = make_substage("pins", copy_from=data)
                 for step in ("pin-create","pin-reopen","pin-return"):

@@ -6,6 +6,7 @@
 #include "ConstructedBeing/Singular/Object/Object.hpp"
 #include "ConstructedBeing/Singular/Property/ComputedProperty.hpp"
 #include "json.hpp"
+#include "Singularity/OntoMath/Field.hpp"
 #include <cassert>
 #include <iostream>
 
@@ -82,9 +83,122 @@ static void testAfterWrite() {
     bus.unsubscribe(listener);
 }
 
+// A study switches a shared position and a separate note together. No
+// painting paths or host are involved. The last check can veto the first.
+static void testBindTogether() {
+    Object study("study");
+    for (const auto& k:{"positionA","positionB","preview","noteA","caption"})
+        study.setDynamicProperty(k,std::string(k));
+    auto select=ActionNode::sequence({ActionNode::shareCell("preview","positionA"),
+                                      ActionNode::copyCell("caption","noteA")});
+    select.bindTogether=true;
+    const auto spec=select.toJson();
+    assert(spec.contains("bindTogether") && !spec.contains("children"));
+    const auto decoded=ActionNode::fromJson(spec);
+    assert(decoded.toJson()==spec && decoded.bindTogether);
+    for (auto key:{"children","afterWrite"}) {
+        auto mixed=spec;
+        mixed[key]=json::array();
+        bool refused=false;
+        try { (void)ActionNode::fromJson(mixed); }
+        catch (const std::invalid_argument&) { refused=true; }
+        assert(refused);
+    }
+    Law choose("choose-study",{&study});
+    auto apply=[&](const ActionNode& model) {
+        choose.setActionModel(model);
+        assert(choose.applyTo(study)==Law::ApplicationResult::Applied);
+        return choose.applicationLog().back().trace;
+    };
+    auto caption=[&] {
+        PropertyValue v;
+        assert(study.getDynamicProperty("caption",v));
+        return std::get<std::string>(v);
+    };
+    auto& policy=TransferPolicy::instance();
+    PolicyRule deny;
+    deny.op=AccessOp::Write;
+    deny.allow=false;
+    deny.targetBearer=&study;
+    deny.pathPattern="caption";
+    deny.governingLaw=&choose;
+    policy.addPolicyRule(deny);
+    auto denied=apply(decoded);
+    assert(!denied.anyWrote() && denied.nodes.at(0).reason==PropertyPath::PathResult::AccessDenied);
+    assert(!study.hasPropertyCell("positionA") && !study.hasPropertyCell("preview") && caption()=="caption");
+    policy.clearPolicyRules();
+    assert(apply(decoded).anyWrote());
+    const auto prior=study.getPropertyCell("preview");
+    assert(prior.valid() && prior==study.getPropertyCell("positionA") && caption()=="noteA");
+    auto another=decoded;
+    another.children[0]=ActionNode::shareCell("preview","positionB");
+    for (const auto& invalid:{ActionNode::copyCell("caption","missing"),
+                             ActionNode::shareCell("preview","noteA"),
+                             ActionNode::shareCell("positionB","noteA"),
+                             ActionNode::weakCell("caption","noteA"),
+                             ActionNode::set("caption",std::string("bad")),
+                             ActionNode::copyCell("caption","position.x")}) {
+        another.children[1]=invalid;
+        assert(!apply(another).anyWrote());
+        assert(study.getPropertyCell("preview")==prior && !study.hasPropertyCell("positionB"));
+        assert(caption()=="noteA");
+    }
+    // Rebinding an existing pair must preserve the original owner's cell.
+    assert(apply(decoded).anyWrote() && study.getPropertyCell("preview")==prior);
+}
+
+// Independent of the atelier. Encoded scalar fields can be retained, read,
+// restored, and recaptured, including after the action text round trips.
+static void testDeferredField() {
+    Object instrument("probe");
+    auto initial=std::make_shared<OntoMath::ScalarField>();
+    initial->frequency=2.5f;
+    instrument.setDynamicProperty("signal",initial);
+    instrument.setDynamicProperty("archive",std::string{});
+    instrument.setDynamicProperty("output",std::make_shared<OntoMath::ScalarField>());
+    auto apply=[&](const ActionNode& action) {
+        const auto spec=action.toJson();
+        auto restored=ActionNode::fromJson(spec);
+        assert(restored.toJson()==spec);
+        ActionNode::TraceScope trace;
+        restored.compile()(ECA::Event{},instrument);
+        return trace.trace().anyWrote();
+    };
+    const auto encode=ActionNode::codecTransform("fieldToJson","signal","archive");
+    const auto decode=ActionNode::codecTransform("fieldFromJson","archive","output");
+    Prophetic::LawFacts facts;
+    Prophetic::analyzeAction(decode,facts);
+    assert(facts.writes.size()==1 && facts.writes.front().path=="output" &&
+           facts.writes.front().range.isTop());
+    assert(apply(encode));
+    PropertyValue archived;
+    assert(instrument.getDynamicProperty("archive",archived));
+    initial->frequency=6.f;
+    assert(apply(decode));
+    PropertyValue output;
+    assert(instrument.getDynamicProperty("output",output));
+    assert(std::get<std::shared_ptr<OntoMath::ScalarField>>(output)->frequency==2.5f);
+    for (auto bad:{"{","{}","{\"t\":\"scalar_field\",\"v\":null}","{\"t\":\"string\",\"v\":\"x\"}"}) {
+        instrument.setDynamicProperty("archive",std::string(bad));
+        assert(!apply(decode));
+        PropertyValue retained;
+        assert(instrument.getDynamicProperty("output",retained) && retained==output);
+    }
+    instrument.setDynamicProperty("archive",archived);
+    auto group=ActionNode::sequence({decode,ActionNode::copyCell("archive","label")});
+    instrument.setDynamicProperty("label",std::string("replaced"));
+    group.bindTogether=true;
+    assert(apply(group));
+    PropertyValue replaced;
+    assert(instrument.getDynamicProperty("archive",replaced) && std::get<std::string>(replaced)=="replaced");
+    assert(!apply(group));
+}
+
 int main() {
     std::cout << "Testing ActionModel...\n";
     testAfterWrite();
+    testBindTogether();
+    testDeferredField();
     {
         ActionNode setNode = ActionNode::set("position.x", 10.5);
         assert(setNode.kind == ActionNode::Kind::Set);

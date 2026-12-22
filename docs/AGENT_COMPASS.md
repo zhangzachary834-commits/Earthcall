@@ -31,6 +31,12 @@ Zach’s direction, December 17, 2026. **Tell him before writing the C++.** If t
 
 For a Publish conditional on one successful Set or weak Map, use [`afterWrite`](architecture/law/LAW_AND_CREATION_SYSTEM.md#publishing-after-a-specific-write). [Exhibition v2](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#publishing-the-outcome-of-one-write) uses the result and retains a temporary host adapter for checkpointing. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T19:46:37-08:00 PST.*
 
+[On Demand v10.1](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#on-demand-history-decoding) stores populated history as canonical tagged field JSON strings. Its temporary codec driver decodes on Undo or Redo. Preserve the separate room and use a compatible host. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T00:24:18-08:00 PST.*
+
+[Compact v10](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#compact-unused-history) uses authored placeholders for unused history, with v9 grouped selection. Preserve the separate v10 data root. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T20:11:31-08:00 PST.*
+
+[Selection v9](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#coherent-selection-under-denial) uses an opt-in C++ device driver for grouped dynamic shares and scalar copies. Earlier rooms keep ordinary Sequence behavior. Preserve each data root. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T18:51:49-08:00 PST.*
+
 [Pins v8](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#pinning-any-current-painting) holds Pixel Atelier for cold pin resolution. Gate raw pointer Laws by the presented Screen paths. Keep each room’s saves independent. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T18:02:49-08:00 PST.*
 
 [Collection v7](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#creating-new-paintings) creates paintings through authored prototype creation. Preserve its separate data root alongside v4–v6. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T01:02:15-08:00 PST.*

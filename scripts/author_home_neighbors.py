@@ -516,8 +516,15 @@ def _pointer_in_rect(x0: float, y0: float, x1: float, y1: float) -> dict:
 # Shared by Hydrogen's standalone fixture and the connected Garden Room.
 # Author both sides in memory before either Zone identity is written.
 def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=True, empty_frame=None,
-                   request_event=None, history=1, pins=(), pointer_guard=None):
+                   request_event=None, history=1, pins=(), pointer_guard=None, compact_history=False, deferred=False):
     target_root = _refuse_live_root(target_root)
+    # History flags already govern availability. An unused slot needs only
+    # the same field type, never a second allocation of the editable grid.
+    def unused():
+        if deferred:
+            return _str_val("")
+        return _single_color_field((1.,1.,1.)) if compact_history else _artwork_vector_field(bounds)
+
     artwork = data_object(
         "atelier-artwork",
         {},
@@ -525,8 +532,8 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
     artwork["authoredProperties"].update(
         {
             "canvas": _artwork_vector_field(bounds),
-            "undo": _artwork_vector_field(bounds),
-            "redo": _artwork_vector_field(bounds),
+            "undo": unused(),
+            "redo": unused(),
             "blank": _artwork_vector_field(bounds),
             "brush": _single_color_field((1.0, 0.84, 0.0)),
             "canUndo": _bool_val(False),
@@ -542,7 +549,7 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
 
     for n in range(2, history+1):
         for key in ("undo", "redo"):
-            artwork["authoredProperties"][slot(key, n)] = _artwork_vector_field(bounds)
+            artwork["authoredProperties"][slot(key, n)] = unused()
             artwork["authoredProperties"][slot("can"+key.title(), n)] = _bool_val(False)
 
     def push(key):
@@ -551,15 +558,59 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
                 for n in range(history, 1, -1) for k in (key,flag)] + [
                     cell(key, "canvas", "copy"), _set_val(flag, _bool_val(True))]
 
+    def discard(key, n):
+        flag = slot("can"+key.title(), n)
+        clear = _set_val(flag, _bool_val(False))
+        if not compact_history:
+            return clear
+        # Never discard a usable snapshot if its flag write was refused.
+        return dict(kind=5, afterWrite=[clear,dict(kind=10,eventType="atelier-"+slot(key,n)+"-discarded")])
+
     def pop(key):
         flag = "can"+key.title()
         return [cell("canvas", key, "copy")] + [
             cell(slot(k,n), slot(k,n+1), "copy")
             for n in range(1,history) for k in (key,flag)] + [
-            _set_val(slot(flag,history), _bool_val(False))]
+            discard(key,history)]
 
-    remember = push("undo") + [_set_val(slot("canRedo",n), _bool_val(False))
+    remember = push("undo") + [discard("redo",n)
                                for n in range(1,history+1)]
+
+    undo_actions = push("redo") + pop("undo")
+    redo_actions = push("undo") + pop("redo")
+    if deferred:
+        # The author chooses the representation and exactly when to decode.
+        # No canvas identity travels through a string. Only its value does.
+        artwork["authoredProperties"].update(historyEmpty=_str_val(""),
+            historyPresent=_bool_val(True), historyAbsent=_bool_val(False))
+
+        def shift(destination, source=None):
+            dflag = "can"+destination.title()
+            actions = [cell(slot(k,n),slot(k,n-1),"copy")
+                       for n in range(2,history+1) for k in (destination,dflag)]
+            actions += [dict(kind=25,propertyName="fieldToJson",input="canvas",path=destination),
+                        cell(dflag,"historyPresent","copy")]
+            if source:
+                flag = "can"+source.title()
+                actions += [dict(kind=25,propertyName="fieldFromJson",input=source,path="canvas")]
+                actions += [cell(slot(k,n),slot(k,n+1),"copy")
+                            for n in range(1,history) for k in (source,flag)]
+                actions += [cell(slot(source,history),"historyEmpty","copy"),
+                            cell(slot(flag,history),"historyAbsent","copy")]
+            else:
+                for n in range(1,history+1):
+                    actions += [cell(slot("redo",n),"historyEmpty","copy"),
+                                cell(slot("canRedo",n),"historyAbsent","copy")]
+            return [dict(kind=5, bindTogether=actions)]
+
+        remember = shift("undo")
+        undo_actions = shift("redo","undo")
+        redo_actions = shift("undo","redo")
+
+    def with_history(*edits):
+        if deferred:
+            return [dict(kind=5,afterWrite=[remember[0],dict(kind=5,children=list(edits))])]
+        return [*remember,*edits]
 
     chrome_meta = data_object(
         "atelier-chrome",
@@ -620,6 +671,15 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
         write_record(target_root, "law", lid, rec)
         atelier_laws.append(lid)
 
+    if compact_history and not deferred:
+        # Shifts replace earlier slots. Only the last undo and the discarded
+        # redo branch need explicit release. Recheck availability on delivery.
+        for key, n in [("undo", history)] + [("redo", n) for n in range(1, history+1)]:
+            name = slot(key, n)
+            add_atelier_law("atelier-release-"+name, "atelier-artwork",
+                _all(identity("atelier-artwork"), _cmp_eq(slot("can"+key.title(),n), _bool_val(False))),
+                [_set_val(name, unused())], event="atelier-"+name+"-discarded")
+
     if direct:
         add_atelier_law(
             "atelier-screen-attach",
@@ -648,11 +708,10 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
                 f"atelier-pixel-{x}-{y}",
                 "atelier-artwork",
                 _all(identity("atelier-artwork"), _pointer_in_rect(x0, y0, x0 + cw, y0 + ch)),
-                [
-                    *remember,
+                with_history(
                     cell(f"canvas.astDefinition.pieces.{idx}.mathNode", "brush.astDefinition.pieces.0.mathNode", "copy"),
                     {"kind": 1, "path": "revision", "operand": {"t": "int", "v": 1}},
-                ],
+                ),
                 activation=2,
             )
 
@@ -670,24 +729,21 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
         "atelier-tool-undo",
         "atelier-artwork",
         _all(identity("atelier-artwork"), _pointer_in_rect(0.84, 0.153, 0.945, 0.247), _cmp_eq("canUndo", _bool_val(True))),
-        push("redo") + pop("undo"),
+        undo_actions,
         activation=2,
     )
     add_atelier_law(
         "atelier-tool-redo",
         "atelier-artwork",
         _all(identity("atelier-artwork"), _pointer_in_rect(0.84, 0.283, 0.945, 0.377), _cmp_eq("canRedo", _bool_val(True))),
-        push("undo") + pop("redo"),
+        redo_actions,
         activation=2,
     )
     add_atelier_law(
         "atelier-tool-clear",
         "atelier-artwork",
         _all(identity("atelier-artwork"), _pointer_in_rect(0.84, 0.413, 0.945, 0.507)),
-        [
-            *remember,
-            cell("canvas", "blank", "copy"),
-        ],
+        with_history(cell("canvas", "blank", "copy")),
         activation=2,
     )
     add_atelier_law(

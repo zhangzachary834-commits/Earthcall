@@ -355,6 +355,13 @@ void analyzeAction(const ActionNode& node, LawFacts& out) {
             emit(node.path, rangeOfCurve(node.curve), "Drive");
             break;
 
+        case ActionNode::Kind::CodecTransform:
+            emit(node.path, Range::top(), "CodecTransform");
+            // Legacy transforms also stage input on the codec channel.
+            if (node.propertyName!="fieldToJson" && node.propertyName!="fieldFromJson")
+                structural("CodecTransform can change channel state");
+            break;
+
         case ActionNode::Kind::Map:
             emit(node.path, rangeOfPiecewise(node.mapFunction), "Map");
             break;
@@ -559,7 +566,23 @@ void analyzeActionWithState(const ActionNode& node, LawFacts& out, AbstractState
             return;
         }
 
+        case ActionNode::Kind::CodecTransform:
+            analyzeAction(node,out);
+            writeState(state,node.path,Range::top());
+            return;
+
         case ActionNode::Kind::Sequence:
+            if (node.bindTogether) {
+                // Inputs are simultaneous. A later child cannot assume the
+                // preceding write landed, and refusal preserves the pre-state.
+                const auto first=out.writes.size();
+                analyzeAction(node,out);
+                for (auto i=first;i<out.writes.size();++i) {
+                    out.writes[i].range=Range::top();
+                    writeState(state,PropertyPath::parse(out.writes[i].path),Range::top());
+                }
+                return;
+            }
             for (const auto& child : node.children) {
                 analyzeActionWithState(child, out, state);
             }

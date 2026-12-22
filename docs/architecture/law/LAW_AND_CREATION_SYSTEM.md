@@ -215,6 +215,10 @@ from it — manifesto requirement satisfied structurally).
 
 ### 2b. `ActionNode`
 
+**Typed field conversions.** [On Demand v10.1](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#on-demand-history-decoding) extends CodecTransform and grouped value updates. A group can stage scalar copies alongside fieldToJson or fieldFromJson on plain dynamic slots. Value conversion and cell rebinding cannot be mixed. An afterWrite pair can run an ordinary Sequence after one successful bindTogether group. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T00:24:18-08:00 PST.*
+
+**Grouped transfers.** [Selection v9](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#coherent-selection-under-denial) adds a temporary driver for authored Sequence JSON with `bindTogether` in place of `children`. The v9 form admits whole plain dynamic shares and scalar copies. See the linked contract before extending it. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T18:51:49-08:00 PST.*
+
 ```cpp
 struct ActionNode {
     // Serialized as integers and append-only. Current values are 0..25.

@@ -327,7 +327,7 @@ nlohmann::json ActionNode::toJson() const {
         case Kind::Parallel: {
             nlohmann::json kids = nlohmann::json::array();
             for (const auto& c : children) kids.push_back(c.toJson());
-            j[afterWrite ? "afterWrite" : "children"] = kids;
+            j[bindTogether ? "bindTogether" : afterWrite ? "afterWrite" : "children"] = kids;
             break;
         }
         case Kind::Spawn: {
@@ -479,7 +479,13 @@ ActionNode ActionNode::fromJson(const nlohmann::json& j) {
     if (j.contains("relationType")) n.propertyName = j["relationType"].get<std::string>();
     if (j.contains("function")) n.mapFunction = OntoMath::Piecewise::fromJson(j["function"]);
     if (j.contains("bindings")) n.bindings = mathBindingsFromJson(j["bindings"]);
-    if (j.contains("afterWrite")) {
+    if (j.contains("bindTogether")) {
+        if (n.kind != Kind::Sequence || j.contains("children") || j.contains("afterWrite") ||
+            !j["bindTogether"].is_array() || j["bindTogether"].empty())
+            throw std::invalid_argument("bindTogether requires an exclusive nonempty Sequence");
+        n.bindTogether = true;
+        for (const auto& c : j["bindTogether"]) n.children.push_back(fromJson(c));
+    } else if (j.contains("afterWrite")) {
         if (n.kind != Kind::Sequence || j.contains("children") || !j["afterWrite"].is_array())
             throw std::invalid_argument("afterWrite requires a Sequence with only the guarded pair");
         n.afterWrite = true;
@@ -569,19 +575,201 @@ bool parseObservationRole(const std::string& token, std::string_view prefix, std
 }
 } // namespace
 
+// Temporary typed codec driver. A field can travel as authored JSON text
+// until a Law requests its mathematical value. No shared scratch channel,
+// hidden decoded cache, or name-based choice of which fields to archive.
+static bool fieldCodec(const std::string& op) {
+    return op=="fieldToJson" || op=="fieldFromJson";
+}
+
+static bool convertField(const std::string& op,const PropertyValue& source,PropertyValue& out) {
+    auto field=[](const PropertyValue& v) {
+        using Scalar=std::shared_ptr<OntoMath::ScalarField>;
+        using Vector=std::shared_ptr<OntoMath::VectorField>;
+        return (std::holds_alternative<Scalar>(v) && std::get<Scalar>(v)) ||
+               (std::holds_alternative<Vector>(v) && std::get<Vector>(v));
+    };
+    try {
+        if (op=="fieldToJson" && field(source)) {
+            out=propertyValueToJson(source).dump();
+            return true;
+        }
+        if (op!="fieldFromJson" || !std::holds_alternative<std::string>(source)) return false;
+        const auto& text=std::get<std::string>(source);
+        const auto record=nlohmann::json::parse(text);
+        const auto tag=record.value("t","");
+        if (tag!="scalar_field" && tag!="vector_field") return false;
+        out=propertyValueFromJson(record);
+        // The legacy loader accepts incomplete records by supplying defaults.
+        // Refuse lossy restorations and ambiguous duplicate keys here.
+        return field(out) && propertyValueToJson(out).dump()==text;
+    } catch (const nlohmann::json::exception&) {
+        return false;
+    } catch (const std::invalid_argument&) {
+        return false;
+    }
+}
+
+// Device-driver pilot. The author supplies each Map. Restrict this to plain
+// dynamic storage so no setter, Law or observer can interleave the commits.
+// Local staging below is ephemeral execution state, never a second policy.
+static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& children) {
+    using Result = PropertyPath::PathResult;
+    using Mode = CellOwnershipMode;
+    struct Transfer { PropertyPath from, to; bool share; std::string codec; };
+    bool converts=false, shares=false;
+    std::vector<Transfer> transfers;
+    for (const auto& child : children) {
+        if (child.kind==ActionNode::Kind::CodecTransform && fieldCodec(child.propertyName) &&
+            !child.input.empty() && !child.path.empty() && child.children.empty()) {
+            transfers.push_back({child.input,child.path,false,child.propertyName});
+            converts=true;
+            continue;
+        }
+        if (child.kind!=ActionNode::Kind::Map || child.bindings.size()!=1 ||
+            !child.bindings.count("_cell_src") || !child.children.empty() || child.path.empty())
+            break;
+        const auto& source=child.bindings.at("_cell_src");
+        if (source.path.empty() || source.path.segments.front().rfind("@viaZone(",0)==0 ||
+            (source.mode!=BindingMode::ShareCell && source.mode!=BindingMode::CopyValue)) break;
+        shares |= source.mode==BindingMode::ShareCell;
+        transfers.push_back({source.path,child.path,source.mode==BindingMode::ShareCell,{}});
+    }
+    if (transfers.empty() || transfers.size()!=children.size() || (converts && shares))
+        return [](const ECA::Event&, Singular&) {
+            emitEffect("Sequence",false,"bindTogether requires whole-slot Maps or field codecs with scalar copies");
+        };
+    return [transfers=std::move(transfers),converts](const ECA::Event& event, Singular& subject) {
+        using Id = Earthcall::StringId;
+        struct Endpoint { Singular* owner; Id id; CellId cell; };
+        struct Move { Endpoint src, dst; bool share; PropertyValue copy; };
+        std::vector<Move> plan;
+        plan.reserve(transfers.size());
+        auto& table=PropertyCellTable::instance();
+        auto& policy=TransferPolicy::instance();
+        const auto revision=policy.accessPolicyRevision();
+        auto inspect=[&](const PropertyPath& path, AccessOp op, Endpoint& out) {
+            std::size_t start=0;
+            if (path.segments.empty() || path.segments.front()=="@event" ||
+                isTimePath(path) || isWorldReadingPath(path)) return Result::Unsupported;
+            auto* root=resolveLawRoot(subject,path,start);
+            if (!root) return Result::NoSuchProperty;
+            const auto slot=path.resolve(*root,start);
+            auto* owner=slot.owner;
+            const auto id=slot.rootPropertyId;
+            if (!owner || !id.isValid() || !owner->isPlainDynamicSlot(id) ||
+                !slot.trailingComponent.empty() || slot.structuredSource || slot.containerProperty ||
+                !slot.containerPins.empty() || Earthcall::StringInterner::resolve(id)!=path.segments.back())
+                return Result::Unsupported;
+            if (slot.cellId.valid() && slot.cellMode!=Mode::Shared) return Result::Unsupported;
+            const auto* cell=slot.cellId.valid()?table.getCell(slot.cellId):nullptr;
+            if (slot.cellId.valid() && (!cell || !cell->strongCount || cell->isUniqueLocked))
+                return Result::ExpiredCell;
+            if (op==AccessOp::Write && slot.prop && !slot.prop->isStructurallyWritable())
+                return Result::ReadOnly;
+            auto ctx=TransferPolicy::currentContext(op);
+            ctx.actor=&subject;
+            if (auto* law=dynamic_cast<const Law*>(event.object)) ctx.authorizingLaw=law;
+            if (!policy.checkAccess(*root,slot,cell,ctx)) return Result::AccessDenied;
+            out={owner,id,slot.cellId};
+            return Result::Ok;
+        };
+        auto same=[](const Endpoint& a,const Endpoint& b) {
+            return a.owner==b.owner && a.id==b.id;
+        };
+        for (const auto& t:transfers) {
+            Move m{};
+            m.share=t.share;
+            auto result=inspect(t.from,t.share?AccessOp::Share:AccessOp::Read,m.src);
+            if (result==Result::Ok) result=inspect(t.to,AccessOp::Write,m.dst);
+            if (result!=Result::Ok) {
+                emitResult(subject,"bindTogether",result,t.to);
+                return;
+            }
+            // Rebinding requires stable sources. A codec group only writes
+            // values, so shifts can use the same slots as inputs and outputs.
+            // Each destination (including shared aliases) still has one writer.
+            bool overlap=same(m.src,m.dst);
+            for (const auto& old:plan) {
+                overlap |= same(old.dst,m.dst);
+                if (converts) overlap |= m.dst.cell.valid() && old.dst.cell==m.dst.cell;
+                else overlap |= same(old.src,m.dst) || same(old.dst,m.src);
+            }
+            const auto* src=m.src.owner->getDynamicPropertyPtr(m.src.id);
+            const auto* dst=m.dst.owner->getDynamicPropertyPtr(m.dst.id);
+            if (overlap || !src || !dst) {
+                emitResult(subject,"bindTogether",Result::Unsupported,t.to);
+                return;
+            }
+            if (!t.codec.empty()) {
+                if (!convertField(t.codec,*src,m.copy) || m.copy.index()!=dst->index()) {
+                    emitResult(subject,"bindTogether",Result::TypeMismatch,t.to);
+                    return;
+                }
+            } else {
+                if (src->index()!=dst->index() ||
+                    (!t.share && ((!converts && m.dst.cell.valid()) ||
+                        !(std::holds_alternative<std::string>(*src) || std::holds_alternative<double>(*src) ||
+                          std::holds_alternative<int>(*src) || std::holds_alternative<bool>(*src))))) {
+                    emitResult(subject,"bindTogether",Result::Unsupported,t.to);
+                    return;
+                }
+                if (!t.share) m.copy=*src;
+            }
+            plan.push_back(std::move(m));
+        }
+        if (revision!=policy.accessPolicyRevision()) {
+            emitEffect("bindTogether",false,"access rules changed while resolving");
+            return;
+        }
+        // Single-threaded Law tick. No further path evaluation or callbacks
+        // until every slot has landed. Re-read IDs for repeated sources.
+        for (auto& m:plan) {
+            if (!m.share) {
+                *m.dst.owner->getDynamicPropertyPtr(m.dst.id)=std::move(m.copy);
+                continue;
+            }
+            auto& s=m.src;
+            s.cell=s.owner->getPropertyCell(s.id);
+            if (!s.cell.valid()) {
+                s.cell=table.allocateCell(*s.owner->getDynamicPropertyPtr(s.id),Mode::Shared,s.owner,s.id);
+                if (!s.owner->bindPropertyCell(s.id,s.cell,Mode::Shared))
+                    throw std::logic_error("bindTogether lost a newly allocated source");
+            }
+            if (!m.dst.owner->bindPropertyCell(m.dst.id,s.cell,Mode::Shared))
+                throw std::logic_error("bindTogether lost a checked shared cell");
+        }
+        for (const auto& m:plan) {
+            if (m.share) table.notifyMutation(m.src.cell);
+            else if (m.dst.cell.valid()) table.notifyMutation(m.dst.cell);
+            else Singular::notifyPropertyChanged(m.dst.owner,Earthcall::StringInterner::resolve(m.dst.id));
+        }
+        emitEffect("bindTogether",true);
+    };
+}
+
 ECA::ActionExecutor ActionNode::compile() const {
+    if (bindTogether) {
+        if (kind==Kind::Sequence && !afterWrite) return compileTogether(children);
+        return [](const ECA::Event&, Singular&) { emitEffect("Sequence",false,"invalid bindTogether"); };
+    }
     if (afterWrite) {
         // Enable only operations with a single, observable write outcome.
         // The author chooses the event and its participants. No inference
         // from final values, other children, or a Law reaching its actions.
-        if (kind != Kind::Sequence || children.size() != 2 ||
+        // A grouped write also reports exactly one outcome. Its author can
+        // make a subsequent ordinary sequence conditional on that outcome.
+        const bool continuation=kind==Kind::Sequence && children.size()==2 &&
+            children[0].kind==Kind::Sequence && children[0].bindTogether &&
+            children[1].kind==Kind::Sequence && !children[1].bindTogether && !children[1].afterWrite;
+        if (!continuation && (kind != Kind::Sequence || children.size() != 2 ||
             children[1].kind != Kind::Publish || children[1].eventType.empty() ||
             children[0].path.empty() || !children[0].children.empty() || !children[1].children.empty() ||
             !(children[0].kind == Kind::Set ||
               (children[0].kind == Kind::Map && children[0].bindings.size() == 1 &&
-               children[0].bindings.begin()->second.mode == BindingMode::ObserveWeak))) {
+               children[0].bindings.begin()->second.mode == BindingMode::ObserveWeak)))) {
             return [](const ECA::Event&, Singular&) {
-                emitEffect("Sequence", false, "afterWrite expects Set or weak Map followed by Publish");
+                emitEffect("Sequence", false, "afterWrite expects Set/weak Map then Publish, or bindTogether then Sequence");
             };
         }
         return [write=children[0].compile(), publish=children[1].compile()]
@@ -970,6 +1158,7 @@ ECA::ActionExecutor ActionNode::compile() const {
             const std::string op = propertyName;
             const PropertyPath::CompiledPath sourcePath = input.compile();
             const PropertyPath::CompiledPath destPath = path.compile();
+            if (fieldCodec(op)) return compileTogether({*this});
             const PropertyPath::CompiledPath codecInput = PropertyPath::compile("@codec.codec.input");
             const PropertyPath::CompiledPath codecOp = PropertyPath::compile("@codec.codec." + op);
             return [sourcePath, destPath, codecInput, codecOp](const ECA::Event&, Singular& subject) {
@@ -2045,6 +2234,7 @@ std::string ActionNode::describe() const {
             return "drive " + path.toString() +
                    (input.empty() ? " from event-time" : " from " + input.toString());
         case Kind::Sequence:
+            if (bindTogether) return "bind together (" + std::to_string(children.size()) + ")";
             if (afterWrite && children.size()==2)
                 return "after write (" + children[0].describe() + ") " + children[1].describe();
             return "sequence(" + std::to_string(children.size()) + ")";

@@ -129,6 +129,12 @@ public:
     bool removeDynamicProperty(const std::string& name);
     bool removeDynamicProperty(Earthcall::StringId id);
 
+    // Grouped transfers must exclude projections with channel-specific setters.
+    bool isPlainDynamicSlot(Earthcall::StringId id) const {
+        return hasDynamicProperty(id) && !recognizesAuthoredPropertyProjection(id) &&
+               hasAuthoredPropertyAccessor(Earthcall::StringInterner::resolve(id));
+    }
+
     // Cell-backed properties (PropertyCellTable integration)
     bool bindPropertyCell(Earthcall::StringId id, CellId cellId, CellOwnershipMode mode);
     bool unbindPropertyCell(Earthcall::StringId id);

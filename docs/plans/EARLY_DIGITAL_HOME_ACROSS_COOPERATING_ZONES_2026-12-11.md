@@ -401,3 +401,96 @@ No new production C++ was needed. The Python First Mover authors one button and 
 **Next.** Initial pinning and restoration have different actors and routes. Test both under independently scoped TransferPolicy decisions. Check missing and duplicate keys, denied key copies, interrupted promotion, revocation and failed compensation before claiming coherent reconfiguration. A held editor and a collection sweep impose resource costs. Measure them before scaling. This pass proves the generated-work path on an intact collection, without proving an arbitrary catalog or universal access guarantees.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T18:02:49-08:00 PST.*
+
+
+## Coherent selection under denial
+
+Zach asked to finish coherent selection before generalizing to more workshops. [Selection v9](../../Run%20Garden%20Room%20Selection.command) is a separate trial under `scratch/capture-verification/garden-room-exhibition-v9/data`, authored by Zach through the First Mover script. It inherits the v5 A/B canvases and Ink texture, with C blank. It does not synchronize later collections. Keep v4 through v8 intact.
+
+### The failure and the boundary
+
+The v8 witness denied sharing B’s `undo3` during `atelier-choose-B`. TransferPolicy refused that exact act. The canvas, revision, later history and selection still moved to B while the third undo remained A’s. An ordinary Sequence independently attempts each child. A compensating Sequence could itself be denied. The existing `afterWrite` accepts only one Set or weak observation followed by Publish.
+
+**Temporary device driver under Zach’s exception.** `ActionModel.hpp/.cpp` now accept an opt-in Sequence with a nonempty `bindTogether` array replacing `children`. The keys are mutually exclusive with `afterWrite`. Existing readers see no ordinary children in that group. Keep a compatible engine with these rooms. `Singular.hpp` exposes a storage eligibility check to exclude projections and engine accessors. The driver is general C++ with a deliberately restricted vocabulary. No new category or authority office was added.
+
+Each member is a Map with a single `_cell_src` binding. The driver resolves whole plain dynamic paths and asks TransferPolicy for source Share or Read and destination Write using the applying actor and Law. It stages same-type shared bindings and inline scalar copies (string, double, int or bool). Duplicate destinations, destination/source overlap, weak or unique participants, unsupported operations and incompatible slots refuse the group. A policy revision change during preparation also refuses. On the single-threaded Law tick, every check precedes cell promotion. All bindings and metadata are installed before mutation notifications. This admits a study position and caption as well as an editor. The conflict check compares pairs of transfers, quadratic in group width, with linear temporary space. No authorization cache survives application.
+
+The author chooses the group. `scripts/garden_room.py` groups 18 editing and history slots with three scalar copies for key, page and caption. Buttons, creation, navigation and restart use the same declaration. Adjacent page numbers belong to the authored originals. A navigation button captures the starting page before the Everyone sweep. Candidates must be adjacent to that origin and it must still equal the current page. An earlier success therefore cannot carry the click onward to the following work.
+
+### Evidence and next tests
+
+Run `python3 scripts/garden_room.py --coherent --verify`. The test-only `scratch/probes/garden_room_walk.hpp` denies share of undo3, write of redo4, read of caption and write of displayName. It checks all cells, key, page, caption, refusal trace and absence of source promotion, then retries after removing the restriction. `tests/law/action_model_test.cpp` exercises a separate study, serialization and malformed groups. Use the Person verification list for the inhabited walk.
+
+The December 20 verification passed all four denials on both the isolated seed and a disposable copy of the populated v9 room. The collection, pins, history, Ink, interruption, recovery and Sanctum walkthrough completed with ten matching Home image pairs plus the independent pinned restart comparison. All eleven rebuilt focused CTests passed, including the unrelated study witness, TransferPolicy, Prophetic Rete and property memory. The playable v9 A/B/C canvas data and Ink face textures matched v8.
+
+The guarantee covers synchronous admission failures in the grouped transfer. Birth and count updates, pin promotion, individual strokes and undo shifts remain separate operations. Missing or duplicate participants, denied cold restoration with no previous binding, interruption of a larger workflow, concurrent mutation and resource exhaustion require separate proofs. A denied selection keeps the previous work visible. Its error is recorded in the Law trace and log. There is no new in-room error panel.
+
+**Replacement test.** Let an authored Law declare the prepared transfers, validation dependencies and admission boundary using general set-to-set composition. Retire the specialized Sequence mode only when that composition preserves policy context, all-or-none visibility to observers, refusal details and both study and editor witnesses across a save round trip. Keep the final non-interleaving cell installation as small as the machine requires.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T18:51:49-08:00 PST.*
+
+
+## Compact unused history
+
+Zach wants to keep making originals and to preserve their independent history before expanding the workshops. [Compact v10](../../Run%20Garden%20Room%20Compact.command) opens a separate trial at `scratch/capture-verification/garden-room-exhibition-v10/data`. The First Mover seeds Pixel Atelier, its originals, blank prototype, controls and Laws under Zach’s author identity. A/B/C and Ink matched the prepared v9 room exactly. Both seeds read the earlier v5 A/B and Ink artwork and start C blank. Later edits to other rooms stay in those rooms. Preserve every inhabited version independently.
+
+### Storage decision
+
+In v9 each blank work carried nine complete 257-piece VectorFields. Eight had availability flags set to false. In v10 each inactive history Property begins as a one-piece white field. The flag determines whether the value is usable. White is also a legitimate painted color. The existing CopyValue action installs a full snapshot when the artist paints. The shifts carry unused entries down the stack too. A successful flag clear publishes a discard event through the existing afterWrite mechanism. Five authored release Laws recheck availability before replacing the vacated tail or discarded redo entries. The editable canvas always keeps its addressable grid. The 18 shared editing slots, three selection metadata transfers and four-step interaction remain.
+
+No new production C++ was required. `scripts/author_home_neighbors.py` and `scripts/garden_room.py` opt in during First Mover authoring. This still uses the v9 bindTogether driver. Only test code measures fields or asserts history depth in C++. The release actions use ordinary authority checks. A refused cleanup can retain a large field. Multi-write history transitions under denial remain unproved.
+
+### Measurements on this Mac
+
+* After the same seven-original book walkthrough, Pixel Atelier’s native zone.ecform measured 27,494,221 bytes in v9 and 5,147,568 in v10, down 81.3%. Workloads with more live history will save less.
+* A compact JSON array of one new work’s nine field payloads measured 1,598,869 bytes and 179,949 bytes respectively. This excludes identity, flags, Relations and room overhead.
+* Run `python3 -B scratch/probes/garden_history_cost.py` after building earthcall_webgpu. The test-only [decoder](../../scratch/probes/garden_history_cost.cpp) starts a fresh process for each of three runs per version. It decodes the same pre-parsed nine fields through propertyValueFromJson and releases each batch of ten. Median cumulative seconds include field destruction. Peak resident sizes include process overhead and parsed input. Other desktop work was concurrent.
+
+| Blank records decoded | v9 seconds | v10 seconds |
+|---:|---:|---:|
+| 10 | 0.154 | 0.0157 |
+| 100 | 1.496 | 0.147 |
+| 1,000 | 15.580 | 1.549 |
+
+At 1,000 records the decoder visited 2,313,000 versus 265,000 pieces. Median process peak RSS was 112,066,560 versus 23,429,120 bytes on macOS. This measures a bounded decoder workload. Neither a thousand live Singulars, an end-to-end launch time nor a frame rate follows from it.
+
+### Verification and limits
+
+Run `python3 -B scripts/garden_room.py --compact --verify`. The ten-original walk fills all four undo levels, reverses them, restarts, redoes and branches, tests Clear, changes pages and restarts again. Check every original’s flags and field lengths in the native saves and retain all seven newborn identities across the processes. The same three phases passed on a disposable copy of the populated room. Eleven focused tests and the older selection, pins, gallery, save interruption and Sanctum walks passed. All 32 named PNG captures in the main walkthrough, books, gallery and pins directories matched v9 byte for byte. Person acceptance is open.
+
+Space still scales linearly with the number of works and their available snapshots. All populated histories and canvases remain resident. A future pass should measure navigation and a complete save/load with 100 and 1,000 actual originals under an explicit memory budget. Investigate demand loading with durable keys, strong and weak observer lifetimes, permission rechecks, dirty state and interrupted publication. A compact placeholder may replace only a discarded value. Never use it as evidence that an unavailable but valid history was blank.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T20:11:31-08:00 PST.*
+
+
+## On-demand history decoding
+
+Zach asked to continue resource stewardship with populated history. [On Demand v10.1](../../Run%20Garden%20Room%20On%20Demand.command) is a separate playable trial under `scratch/capture-verification/garden-room-exhibition-v10.1/data`. The First Mover seeds the room, Atelier originals, prototype, controls and Laws under Zach’s identity. Its A/B/C canvases and Ink texture matched v10. Both trials inherit earlier v5 A/B and Ink with C blank. Later edits in prior rooms stay there. The new history Properties have a different type. Preserve every existing room and launch this one with its own current host.
+
+### What stays resident
+
+A history slot is now a Law-readable string. An empty string represents unused storage. Each available step holds canonical tagged JSON for an independent VectorField. The working canvas remains a typed field. Selecting a work shares the strings without constructing the historical math trees. Saving, state-fact seeding and page changes can still read or copy the text. Explicit restoration constructs the requested field. There is no disk paging, transparent lazy Property or persistent cache of decoded steps. Authored code expecting a history subpath such as undo.astDefinition must first restore into a separate compatible field with the appropriate permissions.
+
+### Device-driver boundary
+
+The legacy codec channel accepts text. The native Property codec can round-trip fields but ordinary authored Maps could only copy the full typed field. In `ActionModel.cpp` the temporary driver extends existing CodecTransform with `fieldToJson` and `fieldFromJson`. It accepts non-null scalar and vector fields in whole plain dynamic slots. Decoding requires exact re-encoding to avoid accepting lossy fallback records. The codec works locally without placing private content in a shared channel. TransferPolicy still checks Read and Write for each source and destination. Access to encoded text discloses the snapshot. Author its jurisdiction accordingly.
+
+The new value-only bindTogether form permits simultaneous shifts from the original state, including shared destinations. A codec group cannot rebind cells or write a destination twice, even through an alias. It stages all values before mutation and notifies afterwards. Undo and Redo encode the departing field, decode the requested field and shift availability and payloads together. The afterWrite extension admits a subsequent ordinary Sequence only after the grouped capture succeeded. The actual stroke and revision update remain separate writes. A later denied stroke can therefore still leave a captured step. No crash transaction, concurrent mutation or out-of-memory guarantee is claimed. PropheticRete records codec destinations with unknown range and avoids assuming a preceding sibling has already changed the inputs.
+
+The Python First Mover chooses history depth, slots, timing and controls. The native action has no artwork vocabulary. Retire the driver when an authored composition can use the general Property codec with the same scoped admission, typed round-trip validation, staging, notification ordering and failure tests on both Atelier and an unrelated scalar field.
+
+### Evidence
+
+Run `python3 -B scripts/garden_room.py --deferred --verify` and `python3 -B scratch/probes/garden_history_cost.py --populated` from the main checkout on macOS. The test-only walkthrough exercises denied capture before a stroke, denied final destination on Redo, malformed archived text, successful retry, restart, branching and Clear. All ten saved canvases, availability flags and each available decoded history value matched the v10 sequence. The populated-copy walk also passed. All 11 focused CTests passed and 32 named native captures matched v10 byte for byte. A separate scalar-field witness in action_model_test exercises the native codec after a Law-text round trip.
+
+The benchmark uses one current 257-piece grid and four populated snapshots of identical complexity plus four unused steps per record. It times native Property decoding and destruction from pre-parsed JSON, ten records at a time. Median over three fresh processes per version on this Mac with other work running. RSS includes process overhead and parsed input. This is a different workload from the v10 blank benchmark.
+
+| Cumulative records | v10 seconds | v10.1 seconds |
+|---:|---:|---:|
+| 10 | 0.171 | 0.033 |
+| 100 | 1.404 | 0.293 |
+| 1,000 | 14.496 | 3.005 |
+
+Median peak RSS at 1,000 was 67,878,912 versus 37,617,664 bytes. The decoder constructed 1,289,000 versus 257,000 pieces. Text escaping grew the real ten-painting walkthrough’s Pixel Atelier save from 5,525,044 to 5,712,664 bytes. Interactive restoration now pays for parsing, validation and construction. Measure click latency and full-room RSS with larger inhabited collections before selecting a default. Disk-backed history would also need durable references, policy checks on retrieval, eviction and interrupted publication tests.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T00:24:18-08:00 PST.*

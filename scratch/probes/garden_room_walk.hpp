@@ -86,6 +86,142 @@ static void run(Session& session,const std::string& phase) {
         return result;
     };
     require(&mgr.active()==&home,"Start at Home");
+    if (phase.rfind("history-",0)==0) {
+        click(176,80);
+        auto& desk=*Session::target("atelier-artwork");
+        auto depth=[&](int undo,int redo) {
+            for (auto [key,count]:{std::pair<std::string,int>{"undo",undo},{"redo",redo}}) {
+                for(int n=1;n<=4;++n) {
+                    const auto suffix=n==1 ? std::string{} : std::to_string(n);
+                    auto stored=read(desk,key+suffix);
+                    auto flag=std::string(key=="undo"?"canUndo":"canRedo")+suffix;
+                    require(read(desk,flag)==PropertyValue(n<=count),"History availability "+flag);
+                    if (desk.hasDynamicProperty("historyEmpty")) {
+                        require(std::get<std::string>(stored).empty()==(n>count),"Encoded history "+flag);
+                        continue;
+                    }
+                    auto field=std::get<std::shared_ptr<OntoMath::VectorField>>(stored);
+                    require(field && field->astDefinition.pieces.size()==(n<=count?257u:1u),
+                            "History payload "+key+suffix+" at "+std::to_string(count));
+                }
+            }
+        };
+        if (phase=="history-fill") {
+            depth(0,0);
+            for(int n=4;n<=10;++n) {
+                click(945,457);
+                require(read(desk,"page")==PropertyValue(double(n)),"New original "+std::to_string(n));
+                depth(0,0);
+            }
+            if (desk.hasDynamicProperty("historyEmpty")) {
+                PolicyRule deny;
+                deny.allow=false;
+                deny.op=AccessOp::Write;
+                deny.targetBearer=&desk;
+                deny.pathPattern="undo";
+                deny.governingLaw=session.laws.find("atelier-pixel-0-0");
+                require(deny.governingLaw,"Stroke Law");
+                const auto canvas=read(desk,"canvas"), rev=read(desk,"revision");
+                TransferPolicy::instance().addPolicyRule(deny);
+                click(210,142);
+                TransferPolicy::instance().clearPolicyRules();
+                depth(0,0);
+                require(read(desk,"canvas")==canvas && read(desk,"revision")==rev,
+                        "Refused capture must stop the stroke");
+            }
+            for(int n=1;n<=4;++n) { click(182+28*n,142); depth(n,0); }
+            for(int n=1;n<=4;++n) { click(1140,144); depth(4-n,n); }
+        } else if (phase=="history-drain") {
+            depth(0,4);
+            if (desk.hasDynamicProperty("historyEmpty")) {
+                const auto prior=read(desk,"canvas");
+                const auto top=read(desk,"redo");
+                PolicyRule deny;
+                deny.allow=false;
+                deny.op=AccessOp::Write;
+                deny.targetBearer=&desk;
+                deny.pathPattern="redo4";
+                deny.governingLaw=session.laws.find("atelier-tool-redo");
+                require(deny.governingLaw,"Redo Law");
+                TransferPolicy::instance().addPolicyRule(deny);
+                click(1140,238);
+                TransferPolicy::instance().clearPolicyRules();
+                depth(0,4);
+                require(read(desk,"canvas")==prior && read(desk,"redo")==top,"Denied restore moved history");
+                require(desk.setDynamicProperty("redo",std::string("{broken")),"Inject invalid text");
+                click(1140,238);
+                depth(0,4);
+                require(read(desk,"canvas")==prior && std::get<std::string>(read(desk,"redo"))=="{broken",
+                        "Malformed snapshot changed canvas or shifted history");
+                require(desk.setDynamicProperty("redo",top),"Restore disposable snapshot");
+            }
+            click(1140,238); depth(1,3);
+            click(1140,144); depth(0,4);
+            click(350,142); depth(1,0);
+            click(1140,238); depth(1,0);
+            click(1140,332); depth(2,0);
+            click(1140,144); depth(1,1);
+            click(740,220); depth(0,0);
+        } else {
+            depth(0,0);
+            click(940,220); depth(1,1);
+            auto canvas=std::get<std::shared_ptr<OntoMath::VectorField>>(read(desk,"canvas"));
+            auto c=canvas->astDefinition.evaluate({{"u",350./1280.},{"v",142./720}});
+            require(c && glm::length(std::get<glm::vec3>(*c)-glm::vec3(1,.84f,0))<.01f,
+                    "Restored stroke after Clear and restart");
+            click(1140,238); depth(2,0);
+            click(1140,144); depth(1,1);
+        }
+        click(1140,610);
+        return;
+    }
+    if (phase=="selection-denied") {
+        click(176,80);
+        auto& desk=*Session::target("atelier-artwork");
+        auto& policy=TransferPolicy::instance();
+        auto* a=Session::target("atelier-original-A");
+        auto* b=Session::target("atelier-original-B");
+        auto* label=Session::target("atelier-label");
+        auto verify=[&](Singular* expected) {
+            for (auto k:{"canvas","undo","redo","canUndo","canRedo","revision",
+                         "undo2","redo2","canUndo2","canRedo2","undo3","redo3","canUndo3","canRedo3",
+                         "undo4","redo4","canUndo4","canRedo4"})
+                require(desk.getPropertyCell(k).valid() && desk.getPropertyCell(k)==expected->getPropertyCell(k),
+                        std::string("Mixed selection at ")+k);
+            require(read(desk,"activeWork")==read(*expected,"paintingKey") &&
+                    read(desk,"page")==read(*expected,"page") &&
+                    read(*label,"displayName")==read(*expected,"caption"),"Mixed selection metadata");
+        };
+        verify(a);
+        auto blocked=[&](AccessOp op,Singular* target,const char* path,bool turn) {
+            PolicyRule deny;
+            deny.allow=false;
+            deny.op=op;
+            deny.targetBearer=target;
+            deny.pathPattern=path;
+            auto* law=session.laws.find(turn?"atelier-next-turn":"atelier-choose-B");
+            require(law,"Selection Law loaded");
+            deny.governingLaw=law;
+            policy.addPolicyRule(deny);
+            click(turn?940:950,turn?220:399);
+            policy.clearPolicyRules();
+            require(!law->applicationLog().empty(),"No selection attempt");
+            const auto& trace=law->applicationLog().back().trace;
+            require(!trace.anyWrote() && !trace.nodes.empty() &&
+                    trace.nodes.back().reason==PropertyPath::PathResult::AccessDenied,"Expected policy refusal");
+            verify(a);
+            require(!b->getPropertyCell("canvas").valid(),"Denied selection promoted source");
+        };
+        blocked(AccessOp::Share,b,"undo3",false);
+        blocked(AccessOp::Write,&desk,"redo4",false);
+        blocked(AccessOp::Read,b,"caption",true);
+        blocked(AccessOp::Write,label,"displayName",true);
+        click(940,220); verify(b);
+        click(740,220); verify(a);
+        click(950,399); verify(b);
+        click(1140,610);
+        return;
+    }
     if (phase.rfind("pin-",0)==0) {
         auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
         auto& exhibit=*Session::target("atelier-exhibit");
