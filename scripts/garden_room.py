@@ -3,6 +3,8 @@ Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-12 22:03 
 """
 import argparse
 import fcntl
+import hashlib
+import re
 import filecmp
 import json
 import os
@@ -12,6 +14,7 @@ import shlex
 import subprocess
 import tempfile
 import uuid
+import zlib
 
 import home_swatch_trial as sw
 import home_exhibition_trial as ex
@@ -28,7 +31,7 @@ link = f"@{ROOM}.room-open."
 choice = f"@{SHOP}.room-show."
 
 
-def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False, pinning=False, coherent=False, compact=False, deferred=False):
+def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False, pinning=False, coherent=False, compact=False, deferred=False, archived=False, discovery=False):
     """Only first seeds reach here. Resume never reauthors an existing save."""
     root.mkdir()
     signature = SIGN if not atelier else (
@@ -48,6 +51,10 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
         signature += " / compact history 2026-12-20"
     if deferred:
         signature += " / on-demand field decoding 2026-12-21"
+    if archived:
+        signature += " / disk-backed fields 2026-12-21"
+    if discovery:
+        signature += " / authored offers 2026-12-21"
     sw.INJECTOR = ex.INJECTOR = signature
     edition = str(uuid.uuid4())
     manifest = dict(schema=4 if exhibition else 1, start=ROOM, author=sw.AUTHOR, injected_by=signature, routes=[],
@@ -133,8 +140,10 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
             [copy(k, work+k) for k in paths] + [put("position", (1.55 if atelier else 0, 1, 0)),
                 put("@SwatchHouse.room-title.displayName", "GARDEN ROOM    /    "+W),
                 put(link+"displayName", "Open "+W)], template=True, level=True)
+    # Composition belongs to the seed author. Only invited providers participate.
+    invited = [dawn_study] if discovery else []
     if atelier:
-        connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred)
+        connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred, archived, manifest if discovery else None, invited)
     write(root, "home", ROOM, home)
 
     def garden(doc):
@@ -206,6 +215,9 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
             # Cold Home entry needs the workshop in the Everyone sweep.
             # Held participation does not select the editor for display.
             manifest["heldZones"].append("PixelAtelier")
+    for provider in manifest.get("offerProviders", []):
+        if provider not in manifest["heldZones"]:
+            manifest["heldZones"].append(provider)
     (root/"garden-room.json").write_text(json.dumps(manifest, indent=2))
     (root/"data-home.json").write_text(json.dumps(dict(schema=1, injected_by=signature)))
 
@@ -223,7 +235,82 @@ def release_picture(doc, declare):
              for k in ("colorPath", "opacityPath")], "zone-entered")
 
 
-def connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred):
+def offer_member(doc, member, key, caption, field):
+    """A provider declares one directed presentation, never a file or executable path."""
+    edge = relation(doc["identifier"], member, "presents-"+key)
+    edge["authoredProperties"] = {
+        "authoring.person": value(sw.AUTHOR), "authoring.firstMover": value(sw.INJECTOR),
+        "offer.contract": value("screen-vector-v1"), "offer.key": value(key),
+        "offer.caption": value(caption), "offer.field": value(field)}
+    doc["formationRelations"].append(edge)
+
+
+def dawn_study(bounds):
+    """A second provider uses its own vocabulary and has no dependency on Home."""
+    import author_home_neighbors as art
+    sunrise = sw.data_object("first-light", {})
+    light = art._single_color_field((.14,.13,.32))
+    pieces = light["v"]["astDefinition"]["pieces"]
+    u,v,w,h = bounds
+    def tile(x,y,r,b,rgb):
+        pieces.insert(-1, dict(mathNode=art._vec3_math_node(rgb),
+                               where=art._rect_where_node(u+x*w,v+y*h,u+r*w,v+b*h)))
+    # First matching piece wins. A low sun, a broken reflection and two ridgelines.
+    for i in range(16):
+        radius = (.14**2 - ((i-7.5)*.017)**2)**.5
+        tile(.62-radius,.29+i*.017,.62+radius,.307+i*.017,(1,.92,.57))
+    for i in range(9):
+        x = .62 + (.035 if i%2 else -.035)
+        tile(x-.055-i*.006,.61+i*.044,x+.055+i*.006,.622+i*.044,(1,.72,.42))
+    for i,y in enumerate([.36,.40,.44,.48,.51,.54,.56,.58,.58,.57,.55,.51,.46,.43,.39,.37]):
+        tile(i/16,y,(i+1)/16,.59,(.20,.17,.36))
+    for y,rgb in [(.18,(.34,.29,.60)),(.32,(.73,.39,.61)),(.45,(.98,.54,.44)),
+                  (.59,(1,.73,.48)),(.72,(.28,.42,.61)),(.86,(.19,.31,.51))]:
+        tile(0,0,1,y,rgb)
+    sunrise["authoredProperties"]["light"] = light
+    doc = zone("DawnStudy", [sunrise], [], [])
+    offer_member(doc, "first-light", "dawn", "Hang dawn", "light")
+    return doc
+
+
+def screen_offers(providers):
+    """Compile only explicit offers from this seed's invited Zones. No ambient search."""
+    found = {}
+    zones = set()
+    for doc in providers:
+        name = doc["identifier"]
+        if name in zones or not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", name):
+            raise ValueError("Ambiguous or invalid provider")
+        zones.add(name)
+        edges = doc["formationRelations"]
+        for edge in edges:
+            props = edge.get("authoredProperties", {})
+            if props.get("offer.contract") != value("screen-vector-v1"):
+                continue
+            def text(k):
+                p = props.get("offer."+k, {})
+                if p.get("t") != "string" or not isinstance(p.get("v"), str):
+                    raise ValueError("Invalid offer "+k)
+                return p["v"]
+            key, field, caption = map(text, ("key","field","caption"))
+            role = edge["type"]
+            sources = [o for o in doc["world"]["objects"] if o["objectID"] == edge["entityB"]]
+            if (not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", key)
+                    or not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", field)
+                    or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 -]{0,13}", caption)
+                    or key in {"edit","current","pinning"} or key in found
+                    or role != "presents-"+key or edge["entityA"] != name or edge["directed"] is not True
+                    or sum(e["type"] == role and name in (e["entityA"],e["entityB"]) for e in edges) != 1
+                    or len(sources) != 1
+                    or sources[0]["authoredProperties"].get(field,{}).get("t") != "vector_field"):
+                raise ValueError("Invalid or ambiguous screen offer "+key)
+            found[key] = (caption,name,role,field)
+    if len(found)>7:
+        raise ValueError("Home needs another page of offer controls")
+    return sorted(found.items())
+
+
+def connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred, archived, discovery, invited):
     """Two simultaneous Home views. Only the workshop can edit its picture."""
     import author_home_neighbors as art
     from author_basic_material_color_picker import material, object_2d
@@ -247,8 +334,8 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
                      for key, prop in (("colorPath","canvas"), ("opacityPath","frame"))))
     editor, exhibit = art.author_atelier(root, home, bounds=(u, v, w, h), direct=False,
                                         empty_frame=empty, request_event=request if exhibition else None,
-                                        history=4 if gallery else 1, pins="ABC" if gallery else (),
-                                        pointer_guard=guard if pinning else None, compact_history=compact, deferred=deferred)
+                                        history=4 if gallery else 1, pins="ABC" if gallery and not discovery else (), offered=bool(discovery),
+                                        pointer_guard=guard if pinning else None, compact_history=compact, deferred=deferred, archived=archived)
     name = editor["identifier"]
     objects = {obj["objectID"]: obj for obj in editor["world"]["objects"]}
     frame = dict(t="scalar_field", v=dict(mode="AST", astDefinition=dict(input="u", pieces=[
@@ -298,20 +385,24 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
             # refused removal therefore retains its original source.
             declare(home, "room-unpin", "atelier-exhibit", eq("wantsPainting", False),
                     [put("pin", "edit")], "painting-observation-bound")
-            for i,letter in enumerate("ABC"):
+            def pin_button(i, letter, caption):
+                x, y = (22.,128+i*56) if i<3 else (1108.,128+(i-3)*56)
                 key = "room-pin-"+letter
-                button(home, key, "Hang "+letter, -300, 128+i*56, 150, TEAL)
+                button(home, key, caption, -300, y, 150, TEAL)
                 for wanted in (True, False):
                     declare(home, key+"-position-"+str(wanted).lower(), "atelier-exhibit",
                             eq("wantsPainting", wanted),
                             [dict(kind=0, path="@SwatchHouse."+key+".x2D",
-                                  operand=dict(t="float", v=-300. if wanted else 22.))],
+                                  operand=dict(t="float", v=-300. if wanted else x))],
                             "painting-observation-bound")
                 route(home, key, ROOM, eq(requested, False), checkpoint=True,
                       event=key+"-requested", arrival=key+"-started",
                       confirm=dict(confirm, requester=key+"-change", whenTrue="atelier-pin-"+letter))
                 declare(home, key+"-change", ROOM, eq(requested, False),
                         [put(PICTURE+"pin",letter), put(requested,True), ask], key+"-started")
+            if not discovery:
+                for i,letter in enumerate("ABC"):
+                    pin_button(i,letter,"Hang "+letter)
             home["materialRefs"] = ["material.basic-pixel-canvas"]
             frame_obj = object_2d("room-ink-frame", -300, 421, 150, 150, "material.basic-pixel-canvas",
                                   "", color=(1,1,1), z=40, properties={"pickPriority":dict(t="double",v=-1.)})
@@ -364,7 +455,7 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
     button(editor, "atelier-save-hint", "Save & Home keeps this painting", 692, 502, 338, NAVY)
     route(editor, "atelier-close", ROOM, save=[name])
     if pair:
-        author_pair(root, home, editor, objects, declare, gallery, source, collection, coherent)
+        author_pair(root, home, editor, objects, declare, gallery, source, collection, coherent, discovery)
     if pinning:
         book = next(o for o in editor["world"]["objects"] if o["objectID"]=="atelier-sheet")["authoredProperties"]["book"]["v"]
         exhibit["authoredProperties"]["pinnedKey"] = value("")
@@ -400,10 +491,23 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
         observe("atelier-restore-pin",all_of(eq("book",book),eq("isPainting",True),
                 eq(PICTURE+"wantsPainting",True),eq(PICTURE+"pin","current"),
                 art._cmp_eq_path("paintingKey",PICTURE+"pinnedKey")),PICTURE+"canvas","canvas",True)
+        if discovery:
+            providers = [editor, *(author((u,v,w,h)) for author in invited)]
+            offers = screen_offers(providers)
+            for provider in providers[1:]:
+                write(root, "zone", provider["identifier"], provider)
+            discovery["offerProviders"] = sorted({spec[1] for _,spec in offers})
+            for i,(key,(caption,provider,member,field)) in enumerate(offers):
+                role = "offer-"+key
+                home["formationRelations"].append(relation("atelier-exhibit",provider,role))
+                observe("atelier-pin-"+key, all_of(identity("atelier-exhibit"), eq("wantsPainting",True),
+                        eq("pin",key), dict(kind=2,relationType=role)), "canvas",
+                        f"@viaZone({role}).via.{member}.{field}")
+                pin_button(i,key,caption)
     write(root, "zone", name, editor)
 
 
-def author_pair(root, home, editor, objects, declare, gallery, source, collection, coherent):
+def author_pair(root, home, editor, objects, declare, gallery, source, collection, coherent, discovery):
     # Each original starts from the blank easel. Apply any imported
     # canvas to the easel only after every original has been created.
     from copy import deepcopy
@@ -442,6 +546,8 @@ def author_pair(root, home, editor, objects, declare, gallery, source, collectio
             original["authoredProperties"].update(previousPage=dict(t="double",v=float(ord(letter)-65)),
                                                    nextPage=dict(t="double",v=float(ord(letter)-63)))
         editor["world"]["objects"].append(original)
+        if discovery:
+            offer_member(editor,work,letter,"Hang "+letter,"canvas")
         button(editor, handle, "Painting "+letter, x, 436 if letter=="C" else 378, 160, TEAL)
         if coherent:
             group = selection_group(keys, "@PixelAtelier."+work+".")
@@ -544,7 +650,7 @@ def author_collection(root, editor, easel, keys, declare, book, coherent):
         editor["lawRefs"].append(lid)
 
 
-def verify_history(root, deferred=False):
+def verify_history(root, deferred=False, archived=False):
     """Inspect the native save independently of any live aliases."""
     doc = sw.migration_root(root/"zones/PixelAtelier/zone.ecform")
     for obj in doc["world"]["objects"]:
@@ -560,7 +666,18 @@ def verify_history(root, deferred=False):
                         raise ValueError(f"Invalid stored snapshot {kind}{suffix}")
                     if not available:
                         continue
-                    field = json.loads(field["v"])
+                    text = field["v"]
+                    if archived:
+                        if not re.fullmatch(r"field-z1:[0-9a-f]{64}", text):
+                            raise ValueError("Expected a content key")
+                        digest = text.split(":")[1]
+                        packed = (root/"field-archive"/digest).read_bytes()
+                        text = zlib.decompress(packed[4:])
+                        if len(text)!=int.from_bytes(packed[:4],"big"):
+                            raise ValueError("Invalid uncompressed length")
+                        if hashlib.sha256(text).hexdigest()!=digest:
+                            raise ValueError("Snapshot bytes do not match the key")
+                    field = json.loads(text)
                     if field["t"] != "vector_field":
                         raise ValueError("Expected an archived vector field")
                 pieces = field["v"]["astDefinition"]["pieces"]
@@ -633,6 +750,8 @@ def main():
     mode.add_argument("--verify-safety", action="store_true", help="Exercise Pass 3 save, entry, link, and scale checks")
     parser.add_argument("--atelier", action="store_true", help="Use the separate Garden Room with Pixel Atelier")
     parser.add_argument("--exhibition", action="store_true", help="Use a separate Atelier with reversible hanging")
+    parser.add_argument("--discovery", action="store_true", help="Compile invited workshop offers into a separate room")
+    parser.add_argument("--archive", action="store_true", help="Retain field snapshots on disk in a separate room")
     parser.add_argument("--deferred", action="store_true", help="Decode retained history only on undo or redo")
     parser.add_argument("--compact", action="store_true", help="Allocate full history fields only when used")
     parser.add_argument("--coherent", action="store_true", help="Group selection transfers under one admission")
@@ -645,6 +764,10 @@ def main():
         resume.add_argument(f"--resume-exhibition-v{edition}", action="store_const", const=edition,
                             dest="resume", help=f"Open an existing v{edition} trial")
     args = parser.parse_args()
+    if args.discovery:
+        args.archive = True
+    if args.archive:
+        args.deferred = True
     if args.deferred:
         args.compact = True
     if args.compact:
@@ -672,7 +795,7 @@ def main():
         parser.error("The safety suite targets the original Garden Room layout")
     room_dir = "garden-room-atelier-v1" if args.atelier else "garden-room-v1"
     if args.exhibition:
-        editions = [("10.1",args.deferred), (10,args.compact), (9,args.coherent), (8,args.pins), (7,args.collection),
+        editions = [(11,args.discovery), ("10.2",args.archive), ("10.1",args.deferred), (10,args.compact), (9,args.coherent), (8,args.pins), (7,args.collection),
                     (6,args.gallery), (5,args.pair)]
         edition = args.resume or next((v for v, enabled in editions if enabled), 4)
         room_dir = f"garden-room-exhibition-v{edition}"
@@ -703,7 +826,7 @@ def main():
                 source = parent/"garden-room-exhibition-v5"/"data"
                 import_previous = args.gallery and not verify_mode and (source/"zones/PixelAtelier/zone.ecform").exists()
                 seed(initial, atelier=args.atelier, exhibition=args.exhibition, pair=args.pair,
-                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection, pinning=args.pins, coherent=args.coherent, compact=args.compact, deferred=args.deferred)
+                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection, pinning=args.pins, coherent=args.coherent, compact=args.compact, deferred=args.deferred, archived=args.archive, discovery=args.discovery)
                 initial.rename(data)
         elif (not (data/"garden-room.json").is_file() or data.is_symlink()
               or any(p.is_symlink() for p in data.rglob("*"))):
@@ -799,13 +922,40 @@ def main():
                 pairs.extend([("pair-paint-home", "pair-cold-home"),
                               ("pair-paint-home", "pair-reopen-home"),
                               ("pair-paint-easel", "pair-reopen-easel")])
+            if args.discovery:
+                trial = make_substage("offers", copy_from=data)
+                for phase in ("offer-hang","offer-reopen"):
+                    run_phase(exe,trial,phase)
+                if not filecmp.cmp(trial/"dawn.png",trial/"dawn-again.png",shallow=False):
+                    raise ValueError("Offer changed across restart")
             if args.compact:
                 history = make_substage("history", copy_from=data)
                 identities = {}
                 for phase in ("history-fill","history-drain","history-return"):
                     run_phase(exe,history,phase)
-                    verify_history(history/"data", args.deferred)
+                    verify_history(history/"data", args.deferred, args.archive)
                     identities = verify_collection(history/"data", identities, 7)
+                    if args.archive and phase=="history-fill":
+                        # Corrupt only a disposable copy. Keep the successful
+                        # checkpoint intact for the normal retry and branch.
+                        doc = sw.migration_root(history/"data/zones/PixelAtelier/zone.ecform")
+                        easel, = (o for o in doc["world"]["objects"] if o["objectID"]=="atelier-artwork")
+                        key = easel["authoredProperties"]["redo"]["v"].split(":")[1]
+                        work = make_substage("damaged",copy_from=history/"data")
+                        archive = work/"data/field-archive"
+                        if len(list(archive.iterdir()))!=5:
+                            raise ValueError("Repeated grabs of the same five fields failed to deduplicate")
+                        original = archive/key
+                        original.rename(work/"withheld")
+                        run_phase(exe,work,"history-unavailable","archive-missing")
+                        original.write_bytes(b"damaged")
+                        run_phase(exe,work,"history-unavailable","archive-corrupt")
+                        if original.read_bytes()!=b"damaged":
+                            raise ValueError("Corrupt snapshot overwritten")
+                        original.rename(work/"damaged-record")
+                        (work/"withheld").rename(original)
+                        run_phase(exe,work,"history-drain","archive-retry")
+                        verify_history(work/"data",True,True)
             if args.coherent:
                 run_phase(exe,make_substage("selection",copy_from=data),"selection-denied")
             if args.pins:

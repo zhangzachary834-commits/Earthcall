@@ -516,7 +516,7 @@ def _pointer_in_rect(x0: float, y0: float, x1: float, y1: float) -> dict:
 # Shared by Hydrogen's standalone fixture and the connected Garden Room.
 # Author both sides in memory before either Zone identity is written.
 def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=True, empty_frame=None,
-                   request_event=None, history=1, pins=(), pointer_guard=None, compact_history=False, deferred=False):
+                   request_event=None, history=1, pins=(), offered=False, pointer_guard=None, compact_history=False, deferred=False, archived=False):
     target_root = _refuse_live_root(target_root)
     # History flags already govern availability. An unused slot needs only
     # the same field type, never a second allocation of the editable grid.
@@ -588,11 +588,11 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
             dflag = "can"+destination.title()
             actions = [cell(slot(k,n),slot(k,n-1),"copy")
                        for n in range(2,history+1) for k in (destination,dflag)]
-            actions += [dict(kind=25,propertyName="fieldToJson",input="canvas",path=destination),
+            actions += [dict(kind=25,propertyName="fieldToArchive" if archived else "fieldToJson",input="canvas",path=destination),
                         cell(dflag,"historyPresent","copy")]
             if source:
                 flag = "can"+source.title()
-                actions += [dict(kind=25,propertyName="fieldFromJson",input=source,path="canvas")]
+                actions += [dict(kind=25,propertyName="fieldFromArchive" if archived else "fieldFromJson",input=source,path="canvas")]
                 actions += [cell(slot(k,n),slot(k,n+1),"copy")
                             for n in range(1,history) for k in (source,flag)]
                 actions += [cell(slot(source,history),"historyEmpty","copy"),
@@ -802,7 +802,7 @@ def author_atelier(target_root, swatch_doc, *, bounds=ATELIER_BOUNDS, direct=Tru
             binding, = model.pop("children")
             model["afterWrite"] = [binding, dict(kind=10, eventType="painting-observation-bound")]
 
-        if pins:
+        if pins or offered:
             exhibit["authoredProperties"]["pin"] = value("edit")
             for letter in pins:
                 member = "presents-" + letter

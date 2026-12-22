@@ -1,3 +1,4 @@
+#include "Singularity/Storage/FieldArchive.hpp"
 #include "Singularity/Storage/SaveSystem.hpp"
 #include "Singularity/Storage/Serialization/BinarySerializer.hpp"
 #include <filesystem>
@@ -14,6 +15,9 @@
 #include <cstdlib>
 #include <cstring>
 #if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
+#include "Singularity/Storage/FileChannel.hpp"
+#include <sys/stat.h>
+#include <cerrno>
 #include <fcntl.h>
 #include <spawn.h>
 #include <sys/wait.h>
@@ -678,6 +682,114 @@ static bool atomicWriteFile(const std::string& path,
     }
     return true;
 }
+
+// Device-driver pilot. The only durable names are content digests. Keep the
+// directory inside the selected save root, including when a trial is copied.
+// No garbage collection: earlier checkpoints may still reference any object.
+#if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
+namespace {
+constexpr size_t maxFieldBytes=16*1024*1024;
+constexpr char fieldPrefix[]="field-z1:";
+constexpr char fieldFolder[]="field-archive";
+// Beneath the Kernel: these file descriptors live for one operation only.
+struct ArchiveFd {
+    int fd;
+    explicit ArchiveFd(int value):fd(value) {}
+    ~ArchiveFd() { if (fd>=0) ::close(fd); }
+    ArchiveFd(const ArchiveFd&)=delete;
+    ArchiveFd& operator=(const ArchiveFd&)=delete;
+};
+
+int fieldDirectory(bool create) {
+    if (saveRoot().empty()) return -1;
+    ArchiveFd root(::open(rootPath().c_str(),O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC));
+    if (root.fd<0) return -1;
+    if (create && ::mkdirat(root.fd,fieldFolder,0700)!=0 && errno!=EEXIST) return -1;
+    return ::openat(root.fd,fieldFolder,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+}
+
+bool readPayload(int dir,const std::string& digest,std::string& text) {
+    ArchiveFd file(::openat(dir,digest.c_str(),O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC));
+    struct stat st{};
+    if (file.fd<0 || ::fstat(file.fd,&st)!=0 || !S_ISREG(st.st_mode) ||
+        st.st_size<=4 || static_cast<size_t>(st.st_size)>4+compressBound(maxFieldBytes)) return false;
+    std::string data(static_cast<size_t>(st.st_size),'\0');
+    for (size_t offset=0;offset<data.size();) {
+        const auto n=::read(file.fd,data.data()+offset,data.size()-offset);
+        if (n<=0) return false;
+        offset+=n;
+    }
+    char extra;
+    if (::read(file.fd,&extra,1)!=0) return false;
+    // Fixed-width big-endian size, followed by exactly one zlib stream.
+    // Bound both allocations before inflating even a damaged file.
+    uint32_t size=0;
+    for (int i=0;i<4;++i) size=(size<<8)|static_cast<unsigned char>(data[i]);
+    if (!size || size>maxFieldBytes) return false;
+    std::string decoded(size,'\0');
+    z_stream z{};
+    z.next_in=reinterpret_cast<Bytef*>(data.data()+4);
+    z.avail_in=static_cast<uInt>(data.size()-4);
+    z.next_out=reinterpret_cast<Bytef*>(decoded.data());
+    z.avail_out=size;
+    if (inflateInit(&z)!=Z_OK) return false;
+    const bool complete=inflate(&z,Z_FINISH)==Z_STREAM_END && !z.avail_in && !z.avail_out;
+    inflateEnd(&z);
+    if (!complete || Singularity::Storage::FileChannel::computeSha256(decoded)!=digest) return false;
+    text=std::move(decoded);
+    return true;
+}
+}
+
+bool readFieldSnapshot(const std::string& reference,std::string& text) {
+    constexpr size_t prefix=sizeof(fieldPrefix)-1;
+    if (reference.size()!=prefix+64 || reference.compare(0,prefix,fieldPrefix)!=0 ||
+        reference.find_first_not_of("0123456789abcdef",prefix)!=std::string::npos) return false;
+    ArchiveFd dir(fieldDirectory(false));
+    return dir.fd>=0 && readPayload(dir.fd,reference.substr(prefix),text);
+}
+
+bool publishFieldSnapshot(const std::string& text,std::string& reference) {
+    if (text.empty() || text.size()>maxFieldBytes || saveRoot().empty()) return false;
+    const auto digest=Singularity::Storage::FileChannel::computeSha256(text);
+    const auto path=rootPath()/fieldFolder/digest;
+    if (!permitted(path.string())) return false;
+    ArchiveFd dir(fieldDirectory(true));
+    if (dir.fd<0) return false;
+    struct stat st{};
+    if (::fstatat(dir.fd,digest.c_str(),&st,AT_SYMLINK_NOFOLLOW)!=0) {
+        if (errno!=ENOENT) return false;
+        uLongf compressed=compressBound(text.size());
+        std::vector<Bytef> packed(4+compressed);
+        for (int i=0;i<4;++i) packed[i]=static_cast<Bytef>(text.size()>>(24-8*i));
+        if (compress2(packed.data()+4,&compressed,reinterpret_cast<const Bytef*>(text.data()),
+                      text.size(),Z_BEST_SPEED)!=Z_OK) return false;
+        packed.resize(4+compressed);
+        const auto tmp=".stage-"+std::to_string(::getpid())+"-"+
+            std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+        ArchiveFd file(::openat(dir.fd,tmp.c_str(),O_CREAT|O_EXCL|O_WRONLY|O_NOFOLLOW|O_CLOEXEC,0600));
+        if (file.fd<0) return false;
+        size_t offset=0;
+        while (offset<packed.size()) {
+            const auto n=::write(file.fd,packed.data()+offset,packed.size()-offset);
+            if (n<=0) break;
+            offset+=n;
+        }
+        // Link, never overwrite. A racing winner must pass the same readback.
+        const bool published=offset==packed.size() && ::fsync(file.fd)==0 &&
+            (::linkat(dir.fd,tmp.c_str(),dir.fd,digest.c_str(),0)==0 || errno==EEXIST);
+        ::unlinkat(dir.fd,tmp.c_str(),0);
+        if (!published) return false;
+    }
+    std::string verified;
+    if (!readPayload(dir.fd,digest,verified) || verified!=text) return false;
+    reference=fieldPrefix+digest;
+    return true;
+}
+#else
+bool readFieldSnapshot(const std::string&,std::string&) { return false; }
+bool publishFieldSnapshot(const std::string&,std::string&) { return false; }
+#endif
 
 std::string writeSaveData(const nlohmann::json& j, const std::string& customLabel, SaveType type) {
     std::string filename = makeFilename(customLabel, type, ".ecsave");

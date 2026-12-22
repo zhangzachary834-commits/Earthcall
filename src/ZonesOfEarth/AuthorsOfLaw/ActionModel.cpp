@@ -1,3 +1,4 @@
+#include "Singularity/Storage/FieldArchive.hpp"
 #include "ActionModel.hpp"
 #include "ConstructedBeing/Singular/Creation/SingularSetToSetCreation.hpp"
 
@@ -579,7 +580,7 @@ bool parseObservationRole(const std::string& token, std::string_view prefix, std
 // until a Law requests its mathematical value. No shared scratch channel,
 // hidden decoded cache, or name-based choice of which fields to archive.
 static bool fieldCodec(const std::string& op) {
-    return op=="fieldToJson" || op=="fieldFromJson";
+    return op=="fieldToJson" || op=="fieldFromJson" || op=="fieldToArchive" || op=="fieldFromArchive";
 }
 
 static bool convertField(const std::string& op,const PropertyValue& source,PropertyValue& out) {
@@ -590,12 +591,17 @@ static bool convertField(const std::string& op,const PropertyValue& source,Prope
                (std::holds_alternative<Vector>(v) && std::get<Vector>(v));
     };
     try {
-        if (op=="fieldToJson" && field(source)) {
+        if ((op=="fieldToJson" || op=="fieldToArchive") && field(source)) {
             out=propertyValueToJson(source).dump();
             return true;
         }
-        if (op!="fieldFromJson" || !std::holds_alternative<std::string>(source)) return false;
-        const auto& text=std::get<std::string>(source);
+        if (!std::holds_alternative<std::string>(source)) return false;
+        const auto& input=std::get<std::string>(source);
+        std::string fetched;
+        if (op=="fieldFromArchive") {
+            if (!SaveSystem::readFieldSnapshot(input,fetched)) return false;
+        } else if (op!="fieldFromJson") return false;
+        const auto& text=op=="fieldFromArchive"?fetched:input;
         const auto record=nlohmann::json::parse(text);
         const auto tag=record.value("t","");
         if (tag!="scalar_field" && tag!="vector_field") return false;
@@ -721,6 +727,18 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
         if (revision!=policy.accessPolicyRevision()) {
             emitEffect("bindTogether",false,"access rules changed while resolving");
             return;
+        }
+        // No archive writes during admission. No slot changes before
+        // publication and readback. An interrupted group may leave an
+        // unreferenced immutable payload, never a partially written key.
+        for (size_t i=0;i<plan.size();++i) {
+            if (transfers[i].codec!="fieldToArchive") continue;
+            std::string key;
+            if (!SaveSystem::publishFieldSnapshot(std::get<std::string>(plan[i].copy),key)) {
+                emitEffect("bindTogether",false,"field snapshot publication refused");
+                return;
+            }
+            plan[i].copy=std::move(key);
         }
         // Single-threaded Law tick. No further path evaluation or callbacks
         // until every slot has landed. Re-read IDs for repeated sources.

@@ -358,7 +358,8 @@ void analyzeAction(const ActionNode& node, LawFacts& out) {
         case ActionNode::Kind::CodecTransform:
             emit(node.path, Range::top(), "CodecTransform");
             // Legacy transforms also stage input on the codec channel.
-            if (node.propertyName!="fieldToJson" && node.propertyName!="fieldFromJson")
+            if (node.propertyName!="fieldToJson" && node.propertyName!="fieldFromJson" &&
+                node.propertyName!="fieldToArchive" && node.propertyName!="fieldFromArchive")
                 structural("CodecTransform can change channel state");
             break;
 

@@ -31,6 +31,10 @@ Zach’s direction, December 17, 2026. **Tell him before writing the C++.** If t
 
 For a Publish conditional on one successful Set or weak Map, use [`afterWrite`](architecture/law/LAW_AND_CREATION_SYSTEM.md#publishing-after-a-specific-write). [Exhibition v2](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#publishing-the-outcome-of-one-write) uses the result and retains a temporary host adapter for checkpointing. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T19:46:37-08:00 PST.*
 
+[Discovery v11](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#invited-workshop-offers) compiles explicit offers from invited workshop Relations at first seed. Preserve the runtime permission check and cold reopen test. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T18:31:30-08:00 PST.*
+
+[Archive v10.2](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#disk-backed-field-history) keeps compressed history in data/field-archive. Preserve the entire room data directory and use an archive-aware host. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T17:59:55-08:00 PST.*
+
 [On Demand v10.1](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#on-demand-history-decoding) stores populated history as canonical tagged field JSON strings. Its temporary codec driver decodes on Undo or Redo. Preserve the separate room and use a compatible host. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T00:24:18-08:00 PST.*
 
 [Compact v10](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#compact-unused-history) uses authored placeholders for unused history, with v9 grouped selection. Preserve the separate v10 data root. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T20:11:31-08:00 PST.*

@@ -18,6 +18,10 @@ December 1 [groundwork checkpoint](../../../audits/AUTHORED_ZONE_ORDERING_PHASE0
 
 ## Early digital home across cooperating Zones
 
+- [ ] Open [Discovery v11](../../../../Run%20Garden%20Room%20Discovery.command), take down the painting and choose **Hang dawn** on the right. Reopen the room. Does the sunrise stay on the wall, and is it clear that Edit painting still opens Pixel Atelier? Take it down and hang A again. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T18:31:30-08:00 PST.*
+
+- [ ] Open [Archive v10.2](../../../../Run%20Garden%20Room%20Archive.command), draw four strokes, undo twice, save and reopen. Redo twice. Do both strokes return exactly and does each click still feel immediate? Keep the whole data folder together. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T17:59:55-08:00 PST.*
+
 - [ ] Open [On Demand v10.1](../../../../Run%20Garden%20Room%20On%20Demand.command), draw four strokes, undo twice and save. Reopen, redo, then switch paintings and come back. Are the restored strokes exact and do Undo and Redo still feel immediate? *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T00:24:18-08:00 PST.*
 - [ ] Open [Compact v10](../../../../Run%20Garden%20Room%20Compact.command), make four strokes on a new painting, undo twice and **Save & Home**. Reopen, redo once and paint elsewhere. Check that the remaining redo disappears and the visible work and brush feel right. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T20:11:31-08:00 PST.*
 - [ ] Open [Selection v9](../../../../Run%20Garden%20Room%20Selection.command), switch among A/B/C and two new paintings, undo one stroke after switching back, then save and reopen. Check that each click moves one page and the visible work, caption and history stay together. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T18:51:49-08:00 PST.*

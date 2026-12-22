@@ -131,6 +131,18 @@ static void run(Session& session,const std::string& phase) {
             }
             for(int n=1;n<=4;++n) { click(182+28*n,142); depth(n,0); }
             for(int n=1;n<=4;++n) { click(1140,144); depth(4-n,n); }
+        } else if (phase=="history-unavailable") {
+            // Reopening and editing are independent of a dormant missing field.
+            depth(0,4);
+            std::vector<PropertyValue> before;
+            for (const auto k:{"canvas","undo","redo","redo2","redo3","redo4","revision"})
+                before.push_back(read(desk,k));
+            click(1140,238);
+            depth(0,4);
+            size_t i=0;
+            for (const auto k:{"canvas","undo","redo","redo2","redo3","redo4","revision"})
+                require(read(desk,k)==before[i++],"Missing or corrupt payload moved a slot");
+            return;
         } else if (phase=="history-drain") {
             depth(0,4);
             if (desk.hasDynamicProperty("historyEmpty")) {
@@ -220,6 +232,45 @@ static void run(Session& session,const std::string& phase) {
         click(740,220); verify(a);
         click(950,399); verify(b);
         click(1140,610);
+        return;
+    }
+    if (phase=="offer-hang" || phase=="offer-reopen") {
+        auto& exhibit=*Session::target("atelier-exhibit");
+        auto& provider=*mgr.zones()[Session::index("DawnStudy")];
+        auto* source=provider.formation().findMemberByIdentifier("first-light");
+        require(source!=nullptr,"Missing invited source");
+        if (phase=="offer-hang") {
+            click(1098,82);
+            capture("offers");
+            const auto saved=fs::current_path()/"data/homes/SwatchHouse/home.ecform";
+            const auto stamp=fs::last_write_time(saved);
+            const auto empty=exhibit.getPropertyCell("canvas");
+            PolicyRule deny;
+            deny.allow=false;
+            deny.op=AccessOp::BorrowWeak;
+            deny.targetBearer=source;
+            deny.pathPattern="light";
+            deny.governingLaw=session.laws.find("atelier-pin-dawn");
+            require(deny.governingLaw,"Missing generated offer Law");
+            TransferPolicy::instance().addPolicyRule(deny);
+            clickExpectFail(1180,150,"Binding change refused");
+            TransferPolicy::instance().clearPolicyRules();
+            require(fs::last_write_time(saved)==stamp && exhibit.getPropertyCell("canvas")==empty &&
+                    read(exhibit,"wantsPainting")==PropertyValue(false) &&
+                    read(exhibit,"pin")==PropertyValue(std::string("edit")),"Refused offer leaked state");
+            click(1180,150);
+        }
+        require(read(exhibit,"pin")==PropertyValue(std::string("dawn")) &&
+                exhibit.getPropertyCellMode("canvas")==CellOwnershipMode::Weak &&
+                exhibit.getPropertyCell("canvas").valid() &&
+                exhibit.getPropertyCell("canvas")==source->getPropertyCell("light"),"Wrong offered field");
+        capture(phase=="offer-hang" ? "dawn" : "dawn-again");
+        if (phase=="offer-reopen") {
+            click(1098,82);
+            click(98,150);
+            require(read(exhibit,"pin")==PropertyValue(std::string("A")) &&
+                    exhibit.getPropertyCell("canvas")!=source->getPropertyCell("light"),"Offer did not release");
+        }
         return;
     }
     if (phase.rfind("pin-",0)==0) {

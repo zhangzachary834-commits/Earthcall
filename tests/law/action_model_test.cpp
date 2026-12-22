@@ -1,3 +1,5 @@
+#include "Singularity/Storage/SaveSystem.hpp"
+#include <chrono>
 #include "ZonesOfEarth/AuthorsOfLaw/ActionModel.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/PropheticRete.hpp"
@@ -192,6 +194,61 @@ static void testDeferredField() {
     PropertyValue replaced;
     assert(instrument.getDynamicProperty("archive",replaced) && std::get<std::string>(replaced)=="replaced");
     assert(!apply(group));
+#if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
+    namespace fs=std::filesystem;
+    const auto priorRoot=SaveSystem::saveRoot();
+    const auto root=fs::temp_directory_path()/("earthcall-field-test-"+
+        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    assert(fs::create_directory(root));
+    SaveSystem::setSaveRoot(root.string());
+    const auto folder=root/"field-archive";
+    auto put=ActionNode::codecTransform("fieldToArchive","signal","archive");
+    auto get=ActionNode::codecTransform("fieldFromArchive","archive","output");
+    // Even a refusal at the end of the request must not publish an earlier field.
+    auto bad=ActionNode::sequence({put,ActionNode::copyCell("missing","label")});
+    bad.bindTogether=true;
+    assert(!apply(bad) && !fs::exists(folder));
+    fs::create_directory_symlink(root,folder);
+    assert(!apply(put));
+    assert(fs::remove(folder));
+    assert(apply(put));
+    PropertyValue key;
+    assert(instrument.getDynamicProperty("archive",key));
+    const auto token=std::get<std::string>(key);
+    assert(token.size()==73 && token.rfind("field-z1:",0)==0);
+    const auto file=folder/token.substr(9);
+    const auto timestamp=fs::last_write_time(file);
+    assert(apply(put) && fs::last_write_time(file)==timestamp);
+    auto& policy=TransferPolicy::instance();
+    PolicyRule deny;
+    deny.op=AccessOp::Read;
+    deny.allow=false;
+    deny.targetBearer=&instrument;
+    deny.pathPattern="archive";
+    policy.addPolicyRule(deny);
+    assert(!apply(get));
+    policy.clearPolicyRules();
+    assert(apply(get));
+    assert(instrument.getDynamicProperty("output",output));
+    assert(std::get<std::shared_ptr<OntoMath::ScalarField>>(output)->frequency==6.f);
+    // A key never substitutes a caller-supplied directory, absolute path,
+    // staging record, symlink, or another valid field under the wrong digest.
+    instrument.setDynamicProperty("archive",std::string("field-z1:../")+std::string(61,'0'));
+    assert(!apply(get));
+    instrument.setDynamicProperty("archive",key);
+    fs::rename(file,root/"kept");
+    fs::create_symlink(root/"kept",file);
+    assert(!apply(get) && !apply(put));
+    assert(fs::remove(file));
+    const auto other=folder/std::string(64,'0');
+    fs::copy_file(root/"kept",other);
+    instrument.setDynamicProperty("archive",std::string("field-z1:")+std::string(64,'0'));
+    assert(!apply(get));
+    PropertyValue retained;
+    assert(instrument.getDynamicProperty("output",retained) && retained==output);
+    SaveSystem::setSaveRoot(priorRoot);
+    fs::remove_all(root);
+#endif
 }
 
 int main() {
