@@ -18,6 +18,12 @@ December 1 [groundwork checkpoint](../../../audits/AUTHORED_ZONE_ORDERING_PHASE0
 
 ## Early digital home across cooperating Zones
 
+- [ ] In [Collections v16](../../../../Run%20Garden%20Room%20Collections.command), clear the wall and try **Next tide**. Expect Frost first. Take it down, use **Hang next** for a painting, take that down and try **Next tide** again. Expect Dusk. In **Tide Studio**, choose **Unlist Dusk**, then **Save & Home**. Reopen and check that Dusk remains. Take it down and check that **Next tide** skips Dusk. Does the distinction between unlisting and taking down make sense? *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T15:44:39-08:00 PST.*
+
+- [ ] In [Tide v15](../../../../Run%20Garden%20Room%20Tide.command), take down the painting and choose **Hang tide**. Open **Tide Studio**, unlist it, choose **Flow**, then **Save & Home**. Is the continued update understandable? Reopen and take it down. Verify **Hang A** still selects your painting and **Hang tide** stays unavailable until relisted. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T13:11:59-08:00 PST.*
+
+- [ ] In [Providers v14](../../../../Run%20Garden%20Room%20Providers.command), hang a painting, open **Add sculpture**, create two differently colored solids and click each followed by **List solid**. Save and return, cycle **Next solid**, reopen the displayed solid and unlist it. Does the current display remain, does the next click skip it, and does the painting stay put through restart? *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T12:35:46-08:00 PST.*
+
 - [ ] In [Listings v13](../../../../Run%20Garden%20Room%20Listings.command), use **List this** on several different originals. Return Home, take down and **Hang next** repeatedly. Unlist the one on the wall and paint another stroke. Does **Home follows this painting** make it clear what will happen? Confirm that the stroke appears at Home and the next rotation skips that work. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T22:51:23-08:00 PST.*
 
 - [ ] Open [Live Offers v12](../../../../Run%20Garden%20Room%20Live%20Offers.command), take down the painting, create and paint a new one, choose **Offer current**, select A, then **Save & Home** and **Hang offer**. Does the new work appear? Withdraw the offer in Pixel Atelier and return. Should the accepted pin remain as it does here? Take it down and check that Hang offer disappears. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T18:42:08-08:00 PST.*
@@ -82,3 +88,10 @@ Codex / GPT-6 / Sixth-One Sun / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` /
 - [ ] Click a White piece to verify it lifts `+0.35 m`, click it again to verify it lowers/deselects, switch to a friendly piece, then move a White pawn straight up (`+Z`) onto Level 3, leap a 3D Knight (`dx² + dy² + dz² = 5`), and try a Unicorn 3D space diagonal — report whether clicking through upper glass levels hits the intended lower-level cell cleanly. [Task record](../Specific%20Tasks/Zones%20and%20Ourverse/Zone_Native_3D_Chess/Zone_Native_3D_Chess.md).
 
 *Antigravity / Gemini Helium / session `e1346ea7-7d86-4945-8831-01e3e33dd09a` / 2026-12-21.*
+
+## Staircase Laws scoped to LawLine (2026-12-22)
+
+- [ ] Relaunch Earthcall and enter any Zone other than **LawLine** (e.g. **Chess 3D**, **ShapeGarden**, or **Northern Veil**). Click and hover existing objects and confirm no staircase cubes spawn, no steps recolor/rotate, and no sky spirals trigger.
+- [ ] Switch into **LawLine**, click a non-stair object (e.g. the Law Line Cube), and confirm **Stairmaker Anywhere**, hover/leave colors, rising steps, and **Sky Spiral** still fire inside **LawLine**.
+
+*Antigravity / Gemini / session `45b67482-7794-4ac0-9630-9f85235ff766` / 2026-12-22T13:12:00-08:00.*

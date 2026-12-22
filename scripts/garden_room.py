@@ -31,7 +31,18 @@ link = f"@{ROOM}.room-open."
 choice = f"@{SHOP}.room-show."
 
 
-def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False, pinning=False, coherent=False, compact=False, deferred=False, archived=False, discovery=False, live=False, rotation=False):
+def rotation_candidate(rank, cursor, best, empty):
+    """Prefer the lowest rank above the cursor, then wrap to the lowest rank."""
+    import author_home_neighbors as art
+    above = dict(kind=0,path=rank,op=4,operandPath=cursor)
+    best_above = dict(kind=0,path=best,op=4,operandPath=cursor)
+    earlier = dict(kind=0,path=rank,op=2,operandPath=best)
+    return art._any(empty,all_of(above,art._not(best_above)),
+                        all_of(above,best_above,earlier),
+                        all_of(art._not(above),art._not(best_above),earlier))
+
+
+def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False, pinning=False, coherent=False, compact=False, deferred=False, archived=False, discovery=False, live=False, rotation=False, providers=False, scoped=False, catalogs=False):
     """Only first seeds reach here. Resume never reauthors an existing save."""
     root.mkdir()
     signature = SIGN if not atelier else (
@@ -59,6 +70,12 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
         signature += " / live workshop offer 2026-12-21"
     if rotation:
         signature += " / independent listings 2026-12-21"
+    if providers:
+        signature += " / two live providers 2026-12-22"
+    if scoped:
+        signature += " / scoped providers 2026-12-22"
+    if catalogs:
+        signature += " / declared collections 2026-12-22"
     sw.INJECTOR = ex.INJECTOR = signature
     edition = str(uuid.uuid4())
     manifest = dict(schema=4 if exhibition else 1, start=ROOM, author=sw.AUTHOR, injected_by=signature, routes=[],
@@ -109,6 +126,25 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
     button(home, "room-ink", "Ink studio", 418, 604, 190, NAVY)
     button(home, "room-open", "No exhibit", 628, 604, 220, TEAL, original="", listed=False, savePending=False)
     home["world"]["objects"][-1]["authoredProperties"]["serial"] = scalar
+    if providers:
+        # The selected exhibit survives an empty sweep. Only the working rank resets.
+        button(home,"room-next-solid","Next solid",1108,604,150,GOLD)
+        home["world"]["objects"][-1]["authoredProperties"].update(origin=scalar,best=scalar)
+        selector = "@SwatchHouse.room-next-solid."
+        route(home,"room-next-solid",ROOM,checkpoint=True,event="solid-next-requested",
+              arrival="solid-next-started")
+        declare(home,"room-solid-search",ROOM,identity(ROOM),
+                [copy(selector+"origin",link+"serial"),dict(kind=0,path=selector+"best",operand=scalar),
+                 dict(kind=10,eventType="solid-listings-requested",publishSubject=ROOM)],"solid-next-started")
+        rank = work+"offerOrder"
+        better = rotation_candidate(rank,selector+"origin",selector+"best",
+                                    dict(kind=0,path=selector+"best",op=0,operand=scalar))
+        declare(home,"room-solid-candidate-"+W,ROOM,
+                all_of(valid,eq(work+"listedAtHome",True),eq(work+"offerKey",W),
+                       dict(kind=0,path=rank,op=0,operandPath=work+"gallery.serial"),better),
+                [dict(kind=5,bindTogether=[copy(selector+"best",rank),copy(link+"serial",rank),
+                    copy(link+"original",work+"offerKey"),copy(link+"listed",work+"listedAtHome")])],
+                "solid-listings-requested",template=True)
     button(home, "room-remove", "Remove sculpture" if atelier else "Remove exhibit", 868, 604, 224, NAVY)
     home["world"]["objects"].append(dict(objectID="room-form", shapeKind=0, authors=[sw.AUTHOR],
                                            injected_by=signature, authoredProperties={
@@ -138,6 +174,8 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
              put(link + "listed", True)], "exhibition-confirmed", template=True)
     paths = ("field.expr", "field.extent", "rotation", "color")
     same = all_of(*(dict(kind=0, path=k, op=0, operandPath=work+k) for k in paths))
+    if providers:
+        same = all_of(same,eq(link+"displayName","Open "+W))
     declare(home, "room-display-"+W, "room-form",
             all_of(shown, dict(kind=2, relationType="displays-from", otherId=SHOP),
                    dict(kind=5, children=[same])),
@@ -146,8 +184,11 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
                 put(link+"displayName", "Open "+W)], template=True, level=True)
     # Composition belongs to the seed author. Only invited providers participate.
     invited = [dawn_study] if discovery else []
+    if scoped:
+        from garden_tide_studio import tide_studio
+        invited.append(lambda bounds: tide_studio(bounds,declare,catalogs))
     if atelier:
-        connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred, archived, manifest if discovery else None, invited, live, rotation)
+        connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred, archived, manifest if discovery else None, invited, live, rotation, catalogs)
     write(root, "home", ROOM, home)
 
     def garden(doc):
@@ -169,12 +210,27 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
                     [dict(kind=12, propertyName="gallery.edition", operand=value(edition)),
                      dict(kind=12, propertyName="gallery.serial", operand=scalar),
                      copy("gallery.serial", "@ShapeGarden.forge.count")], event="object-created")
+        if providers:
+            birth["law"]["actionModel"]["children"].extend([
+                dict(kind=12,propertyName="listedAtHome",operand=value(False)),
+                dict(kind=12,propertyName="offerKey",operand=value("")),
+                dict(kind=12,propertyName="offerOrder",operand=scalar),
+                copy("offerOrder","@ShapeGarden.forge.count")])
         birth["law"].update(scope=0, targets=[])
         write(root, "law", "room-stamp", birth)
         doc["lawRefs"].append("room-stamp")
         select = [put(choice+"selected", W), copy(choice+"serial", work+"gallery.serial"),
                   put(choice+"displayName", "Exhibit "+W+" at Home"),
                   put("@ShapeGarden.room-guide.displayName", "Selected "+W+"    /    Choose a color, then Repaint")]
+        if providers:
+            button(doc,"solid-list","List solid",952,654,136,TEAL)
+            button(doc,"solid-unlist","Unlist solid",1096,654,148,NAVY)
+            select.append(put(work+"offerKey",W))
+            for on,handle in ((True,"solid-list"),(False,"solid-unlist")):
+                declare(doc,handle+"-"+W,handle,all_of(selected,eq(work+"offerKey",W)),
+                        [put(work+"listedAtHome",on)],"object-clicked",template=True)
+                declare(doc,handle+"-status-"+W,"solid-list",all_of(selected,eq(work+"listedAtHome",on)),
+                        [put("displayName","Listed" if on else "List solid")],level=True,template=True)
         declare(doc, "room-select-"+W, W, valid, select, "object-clicked", template=True)
         declare(doc, "room-resume-"+W, SHOP, shown, select, "original-opened", template=True)
         declare(doc, "room-brush-"+W, "room-paint", selected,
@@ -289,7 +345,8 @@ def screen_offers(providers):
         edges = doc["formationRelations"]
         for edge in edges:
             props = edge.get("authoredProperties", {})
-            if props.get("offer.contract") != value("screen-vector-v1"):
+            scoped = props.get("offer.contract") == value("screen-vector-v2")
+            if not scoped and props.get("offer.contract") != value("screen-vector-v1"):
                 continue
             def text(k):
                 p = props.get("offer."+k, {})
@@ -297,24 +354,39 @@ def screen_offers(providers):
                     raise ValueError("Invalid offer "+k)
                 return p["v"]
             key, field, caption = map(text, ("key","field","caption"))
+            # Length prefix keeps (a-b,c) and (a,b-c) distinct. Legacy keys
+            # keep their exact spelling so older pins and controls still resolve.
+            token = f"zone-{len(name)}-{name}-{key}" if scoped else key
             role = edge["type"]
             sources = [o for o in doc["world"]["objects"] if o["objectID"] == edge["entityB"]]
             if (not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", key)
                     or not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", field)
                     or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 -]{0,13}", caption)
-                    or key in {"edit","current","pinning","live","listing"} or key in found
+                    or key in {"edit","current","pinning","live","listing"} or token in found
                     or role != "presents-"+key or edge["entityA"] != name or edge["directed"] is not True
                     or sum(e["type"] == role and name in (e["entityA"],e["entityB"]) for e in edges) != 1
                     or len(sources) != 1
                     or sources[0]["authoredProperties"].get(field,{}).get("t") != "vector_field"):
                 raise ValueError("Invalid or ambiguous screen offer "+key)
-            found[key] = (caption,name,role,field)
+            spec = (caption,name,role,field)
+            if scoped:
+                gate, label, back = map(text,("available","open","return"))
+                member = edge["entityB"]
+                if (text("continuation")!="live" or
+                        not all(re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*",x) for x in (gate,back,member))
+                        or not re.fullmatch(r"[A-Za-z][A-Za-z0-9 -]{0,13}",label)
+                        or sources[0]["authoredProperties"].get(gate,{}).get("t")!="bool"
+                        or sum(o["objectID"]==back for o in doc["world"]["objects"])!=1
+                        or any(v[1]==name and len(v)>4 for v in found.values())):
+                    raise ValueError("Invalid scoped workshop "+name)
+                spec += (member,gate,label,back)
+            found[token] = spec
     if len(found)>7:
         raise ValueError("Home needs another page of offer controls")
     return sorted(found.items())
 
 
-def connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred, archived, discovery, invited, live, rotation):
+def connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred, archived, discovery, invited, live, rotation, catalogs):
     """Two simultaneous Home views. Only the workshop can edit its picture."""
     import author_home_neighbors as art
     from author_basic_material_color_picker import material, object_2d
@@ -393,20 +465,25 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
                 reset_pin.append(put("pinnedKey", ""))
             declare(home, "room-unpin", "atelier-exhibit", eq("wantsPainting", False),
                     reset_pin, "painting-observation-bound")
-            def pin_button(i, letter, caption):
+            def pin_button(i, letter, caption, gate=None):
                 x, y = (22.,128+i*56) if i<3 else (1108.,128+(i-3)*56)
                 key = "room-pin-"+letter
                 button(home, key, caption, -300, y, 150, TEAL)
+                allowed = eq(requested,False)
+                if gate:
+                    allowed = all_of(allowed,eq(gate,True))
                 for wanted in (True, False):
+                    condition = eq("wantsPainting",wanted)
+                    if gate:
+                        condition = art._any(condition,eq(gate,False)) if wanted else allowed
                     declare(home, key+"-position-"+str(wanted).lower(), "atelier-exhibit",
-                            eq("wantsPainting", wanted),
-                            [dict(kind=0, path="@SwatchHouse."+key+".x2D",
+                            condition, [dict(kind=0, path="@SwatchHouse."+key+".x2D",
                                   operand=dict(t="float", v=-300. if wanted else x))],
                             "painting-observation-bound")
-                route(home, key, ROOM, eq(requested, False), checkpoint=True,
+                route(home, key, ROOM, allowed, checkpoint=True,
                       event=key+"-requested", arrival=key+"-started",
                       confirm=dict(confirm, requester=key+"-change", whenTrue="atelier-pin-"+letter))
-                declare(home, key+"-change", ROOM, eq(requested, False),
+                declare(home, key+"-change", ROOM, allowed,
                         [put(PICTURE+"pin",letter), put(requested,True), ask], key+"-started")
             if not discovery:
                 for i,letter in enumerate("ABC"):
@@ -502,16 +579,39 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
         if discovery:
             providers = [editor, *(author((u,v,w,h)) for author in invited)]
             offers = screen_offers(providers)
-            for provider in providers[1:]:
-                write(root, "zone", provider["identifier"], provider)
             discovery["offerProviders"] = sorted({spec[1] for _,spec in offers})
-            for i,(key,(caption,provider,member,field)) in enumerate(offers):
+            doors = 0
+            for i,(key,(caption,provider,member,field,*workshop)) in enumerate(offers):
+                gate = None
+                if workshop:
+                    source,availability,label,back = workshop
+                    doc = next(d for d in providers if d["identifier"]==provider)
+                    obj = next(o for o in doc["world"]["objects"] if o["objectID"]==source)
+                    prefix = f"@{provider}.{source}."
+                    gate = prefix+availability
+                    if "offerMask" in obj["authoredProperties"] or doors>=3:
+                        raise ValueError("Workshop needs another frame or doorway")
+                    obj["authoredProperties"]["offerMask"] = frame
+                    door = "room-open-"+key
+                    button(home,door,label,1108,418+doors*56,150,TEAL)
+                    doors += 1
+                    route(home,door,provider)
+                    route(doc,back,ROOM,save=[provider])
+                    declare(doc,"offer-view-"+key,provider,identity(provider),
+                            [dict(kind=12,path="@screen-channel",propertyName="output."+k,
+                                  operand=value(prefix+prop)) for k,prop in
+                             (("colorPath",field),("opacityPath","offerMask"))],"zone-entered")
+                    declare(doc,"offer-release-"+key,provider,
+                            all_of(eq("@screen-channel.output.colorPath",prefix+field),
+                                   eq("@screen-channel.output.opacityPath",prefix+"offerMask")),
+                            [dict(kind=14,path="@screen-channel",propertyName="output."+k)
+                             for k in ("colorPath","opacityPath")],"zone-exited")
                 role = "offer-"+key
                 home["formationRelations"].append(relation("atelier-exhibit",provider,role))
                 observe("atelier-pin-"+key, all_of(identity("atelier-exhibit"), eq("wantsPainting",True),
                         eq("pin",key), dict(kind=2,relationType=role)), "canvas",
                         f"@viaZone({role}).via.{member}.{field}")
-                pin_button(i,key,caption)
+                pin_button(i,key,caption,gate)
         if live:
             # Listing is a workshop decision. An accepted pin keeps its own
             # key and must still pass the borrow Law on every restoration.
@@ -520,7 +620,28 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
             objects["atelier-artwork"]["authoredProperties"]["offeredKey"] = value("")
             available = art._cmp_ne(offered,value(""))
             if rotation:
-                author_offer_rotation(root,home,editor,objects,declare,book,accepted)
+                objects["atelier-artwork"]["authoredProperties"]["offerPage"] = dict(t="double",v=0.)
+                author_listing_controls(editor,declare)
+                primary = dict(group="book",scope=book,member="isPainting",listed="listedAtHome",
+                               key="paintingKey",rank="page",field="canvas",caption="Hang next")
+                if catalogs:
+                    edge = relation(name,"atelier-artwork","offers-collection")
+                    edge["authoredProperties"] = {"collection."+k:value(v) for k,v in
+                        dict(primary,contract="ascending-live-vector-v1").items()}
+                    editor["formationRelations"].append(edge)
+                    specs = collection_specs(providers)
+                    discovery["offerProviders"] = sorted(set(discovery["offerProviders"]) | specs.keys())
+                    if any(k in {"live-"+z,"listing-"+z} for k,_ in offers for z in specs):
+                        raise ValueError("Collection state collides with named pin")
+                else:
+                    specs = {name:dict(primary,zone=name,selector="atelier-artwork")}
+                spec = specs.pop(name)
+                compile_collection(root,home,exhibit,declare,route,observe,confirm,ask,accepted,spec,"",352)
+                if doors+len(specs)>3:
+                    raise ValueError("Additional collection controls need another page")
+                for i,(zone_id,spec) in enumerate(sorted(specs.items())):
+                    compile_collection(root,home,exhibit,declare,route,observe,confirm,ask,accepted,
+                                       spec,"-"+zone_id,418+(doors+i)*56)
             else:
                 button(editor,"atelier-offer","Offer current",692,562,160,TEAL)
                 button(editor,"atelier-withdraw","No offer",870,562,160,NAVY)
@@ -536,38 +657,36 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
                     declare(editor,"atelier-offer-selection-"+str(on).lower(),"atelier-offer",condition,
                             [put("displayName","Offered" if on else "Offer current")],level=True)
 
-            control = "room-live-offer"
-            button(home,control,"Hang next" if rotation else "Hang offer",-300,352,150,GOLD,
-                   mode="listing" if rotation else "live",show=True)
-            can_hang = all_of(eq(requested,False),available)
-            for on,condition in ((True,can_hang),(False,art._any(eq(requested,True),eq(offered,"")))):
-                declare(home,control+"-position-"+str(on).lower(),control,condition,
-                        [dict(kind=0,path="x2D",operand=dict(t="float",v=1108. if on else -300.))],level=True)
-            receipt = dict(confirm, requester=control+"-change", whenTrue="atelier-pin-live",
-                           sourceActor=dict(zone=name, selector="atelier-artwork", selected="offeredKey",
-                                            key="paintingKey", source="canvas", destination="canvas"))
-            route(home,control,ROOM,can_hang,checkpoint=True,event=control+"-requested",
-                  arrival=control+"-started",confirm=receipt)
-            handle = "@SwatchHouse."+control+"."
-            group = dict(kind=5,bindTogether=[cell(PICTURE+"pinnedKey",offered,"copy"),
-                         cell(PICTURE+"pin",handle+"mode","copy"),cell(requested,handle+"show","copy")])
-            declare(home,control+"-change",ROOM,can_hang,
-                    [dict(kind=5,afterWrite=[group,dict(kind=5,children=[ask])])],control+"-started")
-            # A cached candidate is not a grant. Recheck listing at acquisition.
-            # Only the host-confirmed request changes listing to an accepted live pin.
-            eligible = eq(PICTURE+"pin","live")
-            if rotation:
-                eligible = art._any(eligible,all_of(eq(PICTURE+"pin","listing"),eq("listedAtHome",True)))
-            observe("atelier-pin-live",all_of(eq("book",book),eq("isPainting",True),
-                    eq(requested,True),eligible,art._cmp_ne("paintingKey",value("")),
-                    art._cmp_eq_path("paintingKey",PICTURE+"pinnedKey")),PICTURE+"canvas","canvas",True)
+                control = "room-live-offer"
+                button(home,control,"Hang offer",-300,352,150,GOLD,
+                       mode="live",show=True)
+                can_hang = all_of(eq(requested,False),available)
+                for on,condition in ((True,can_hang),(False,art._any(eq(requested,True),eq(offered,"")))):
+                    declare(home,control+"-position-"+str(on).lower(),control,condition,
+                            [dict(kind=0,path="x2D",operand=dict(t="float",v=1108. if on else -300.))],level=True)
+                receipt = dict(confirm, requester=control+"-change", whenTrue="atelier-pin-live",
+                               sourceActor=dict(zone=name, selector="atelier-artwork", selected="offeredKey",
+                                                key="paintingKey", source="canvas", destination="canvas"))
+                route(home,control,ROOM,can_hang,checkpoint=True,event=control+"-requested",
+                      arrival=control+"-started",confirm=receipt)
+                handle = "@SwatchHouse."+control+"."
+                group = dict(kind=5,bindTogether=[cell(PICTURE+"pinnedKey",offered,"copy"),
+                             cell(PICTURE+"pin",handle+"mode","copy"),cell(requested,handle+"show","copy")])
+                declare(home,control+"-change",ROOM,can_hang,
+                        [dict(kind=5,afterWrite=[group,dict(kind=5,children=[ask])])],control+"-started")
+                eligible = eq(PICTURE+"pin","live")
+                observe("atelier-pin-live",all_of(eq("book",book),eq("isPainting",True),
+                        eq(requested,True),eligible,art._cmp_ne("paintingKey",value("")),
+                        art._cmp_eq_path("paintingKey",PICTURE+"pinnedKey")),PICTURE+"canvas","canvas",True)
+        if discovery:
+            for provider in providers[1:]:
+                write(root,"zone",provider["identifier"],provider)
     write(root, "zone", name, editor)
 
 
-def author_offer_rotation(root, home, editor, objects, declare, book, accepted):
+def author_listing_controls(editor, declare):
     """Each original owns its listing. A successful pin advances the Home cursor."""
     import author_home_neighbors as art
-    number = lambda n: dict(t="double",v=float(n))
     studio = "@PixelAtelier.atelier-artwork."
     listed = studio+"listedAtHome"
     button(editor,"atelier-offer","List this",692,562,160,TEAL)
@@ -592,35 +711,106 @@ def author_offer_rotation(root, home, editor, objects, declare, book, accepted):
         declare(editor,"atelier-wall-status-"+str(on).lower(),"atelier-wall-status",condition,
                 [put("displayName","Home follows this painting" if on else "Unlisting keeps pins live")],level=True)
 
-    # Freeze the last successful page. Select the smallest listed page above it,
-    # wrapping to the lowest listed page. This order is independent of traversal.
-    # No scan per frame and no per-original Law or host-side catalog.
-    exhibit = next(o for o in home["world"]["objects"] if o["objectID"]=="atelier-exhibit")
-    exhibit["authoredProperties"]["lastOfferPage"] = number(0)
-    objects["atelier-artwork"]["authoredProperties"]["offerPage"] = number(0)
-    cursor = PICTURE+"lastOfferPage"
-    best = studio+"offerPage"
-    offered = studio+"offeredKey"
-    declare(home,"room-remember-offer","atelier-exhibit",all_of(eq("pin","listing"),eq("wantsPainting",True)),
-            [put("pin","live"),cell("lastOfferPage",best,"copy")],accepted)
-    event = "listed-works-requested"
-    declare(home,"room-find-offer","atelier-exhibit",eq("wantsPainting",False),
-            [put(offered,""),dict(kind=0,path=best,operand=number(0)),dict(kind=10,eventType=event)],
+
+def collection_specs(providers):
+    """Trusted first seed. One rotating vector collection per invited Zone."""
+    import math
+    groups, specs = set(), {}
+    for doc in providers:
+        name = doc["identifier"]
+        objects = doc["world"]["objects"]
+        for edge in doc["formationRelations"]:
+            if edge["type"] != "offers-collection":
+                continue
+            props = edge.get("authoredProperties",{})
+            def text(k):
+                p = props.get("collection."+k,{})
+                if p.get("t")!="string" or not isinstance(p.get("v"),str):
+                    raise ValueError("Missing collection "+k)
+                return p["v"]
+            spec = {k:text(k) for k in ("group","scope","member","listed","key","rank","field","caption")}
+            selector = edge["entityB"]
+            roles = [spec[k] for k in ("group","member","listed","key","rank","field")]
+            owners = [o for o in objects if o["objectID"]==selector]
+            if (name in specs or edge["entityA"]!=name or edge["directed"] is not True
+                    or len(owners)!=1 or len(set(roles))!=len(roles)
+                    or text("contract")!="ascending-live-vector-v1"
+                    or not all(re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*",x) for x in [name,selector,*roles])
+                    or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 -]{0,13}",spec["caption"])
+                    or not spec["scope"] or spec["scope"] in groups):
+                raise ValueError("Invalid or ambiguous collection in "+name)
+            slots = owners[0]["authoredProperties"]
+            if (slots.get("offeredKey")!=value("") or slots.get("offerPage")!=dict(t="double",v=0.)):
+                raise ValueError("Expected empty collection selector in "+name)
+            groups.add(spec["scope"])
+            keys, ranks = set(), set()
+            for obj in objects:
+                p = obj.get("authoredProperties",{})
+                if p.get(spec["group"])!=value(spec["scope"]) or p.get(spec["member"])!=value(True):
+                    continue
+                key = p.get(spec["key"],{}).get("v")
+                rank = p.get(spec["rank"],{}).get("v")
+                if (not isinstance(key,str) or not key or p[spec["key"]]!=value(key) or key in keys
+                        or type(rank) not in (int,float) or not math.isfinite(rank) or rank<=0
+                        or p[spec["rank"]].get("t")!="double" or rank in ranks
+                        or p.get(spec["listed"],{}).get("t")!="bool"
+                        or type(p[spec["listed"]].get("v")) is not bool
+                        or p.get(spec["field"],{}).get("t")!="vector_field"):
+                    raise ValueError("Invalid collection member in "+name)
+                keys.add(key)
+                ranks.add(rank)
+            specs[name] = dict(spec,zone=name,selector=selector)
+    return specs
+
+
+def compile_collection(root,home,exhibit,declare,route,observe,confirm,ask,accepted,spec,suffix,y):
+    """Emit selection, acquisition, confirmation and restoration from the same roles."""
+    import author_home_neighbors as art
+    rank,key,field = (spec[k] for k in ("rank","key","field"))
+    provider,selector = spec["zone"],spec["selector"]
+    prefix = f"@{provider}.{selector}."
+    cursor = "lastOfferPage"+suffix
+    exhibit["authoredProperties"][cursor] = dict(t="double",v=0.)
+    offered,best = prefix+"offeredKey",prefix+"offerPage"
+    pending,live = "listing"+suffix,"live"+suffix
+    member = all_of(eq(spec["group"],spec["scope"]),eq(spec["member"],True),
+                    art._cmp_ne(key,value("")))
+    listed = eq(spec["listed"],True)
+    declare(home,"room-remember-offer"+suffix,"atelier-exhibit",
+            all_of(eq("pin",pending),eq("wantsPainting",True)),
+            [put("pin",live),cell(cursor,best,"copy")],accepted)
+    event = "listed-works-requested"+suffix
+    declare(home,"room-find-offer"+suffix,"atelier-exhibit",eq("wantsPainting",False),
+            [put(offered,""),dict(kind=0,path=best,operand=dict(t="double",v=0.)),dict(kind=10,eventType=event)],
             "painting-observation-bound")
-    above = dict(kind=0,path="page",op=4,operandPath=cursor)
-    best_above = dict(kind=0,path=best,op=4,operandPath=cursor)
-    earlier = dict(kind=0,path="page",op=2,operandPath=best)
-    improves = art._any(eq(offered,""),all_of(above,art._not(best_above)),
-                        all_of(above,best_above,earlier),
-                        all_of(art._not(above),art._not(best_above),earlier))
-    lid = "room-select-listed"
-    record = law(lid,"atelier-sheet",all_of(eq("book",book),eq("isPainting",True),
-                 eq("listedAtHome",True),art._cmp_ne("paintingKey",value("")),improves),
-                 [dict(kind=5,bindTogether=[cell(best,"page","copy"),cell(offered,"paintingKey","copy")])],
-                 event=event)
+    improves = rotation_candidate(rank,PICTURE+cursor,best,eq(offered,""))
+    lid = "room-select-listed"+suffix
+    record = law(lid,selector,all_of(member,listed,improves),
+                 [dict(kind=5,bindTogether=[cell(best,rank,"copy"),cell(offered,key,"copy")])],event=event)
     record["law"].update(scope=1,targets=[])
     write(root,"law",lid,record)
     home["lawRefs"].append(lid)
+    requested = PICTURE+"wantsPainting"
+    control = "room-live-offer"+suffix
+    button(home,control,spec["caption"],-300,y,150,GOLD,mode=pending,show=True)
+    can_hang = all_of(eq(requested,False),art._cmp_ne(offered,value("")))
+    for on,condition in ((True,can_hang),(False,art._any(eq(requested,True),eq(offered,"")))):
+        declare(home,control+"-position-"+str(on).lower(),control,condition,
+                [dict(kind=0,path="x2D",operand=dict(t="float",v=1108. if on else -300.))],level=True)
+    binder = "atelier-pin-live"+suffix
+    receipt = dict(confirm,requester=control+"-change",whenTrue=binder,
+                   sourceActor=dict(zone=provider,selector=selector,selected="offeredKey",
+                                    key=key,source=field,destination="canvas"))
+    route(home,control,ROOM,can_hang,checkpoint=True,event=control+"-requested",
+          arrival=control+"-started",confirm=receipt)
+    handle = "@SwatchHouse."+control+"."
+    group = dict(kind=5,bindTogether=[cell(PICTURE+"pinnedKey",offered,"copy"),
+                 cell(PICTURE+"pin",handle+"mode","copy"),cell(requested,handle+"show","copy")])
+    declare(home,control+"-change",ROOM,can_hang,
+            [dict(kind=5,afterWrite=[group,dict(kind=5,children=[ask])])],control+"-started")
+    eligible = art._any(eq(PICTURE+"pin",live),all_of(eq(PICTURE+"pin",pending),listed))
+    observe(binder,all_of(member,eq(requested,True),eligible,
+            art._cmp_eq_path(key,PICTURE+"pinnedKey")),PICTURE+"canvas",field,True)
 
 
 def author_pair(root, home, editor, objects, declare, gallery, source, collection, coherent, discovery, rotation):
@@ -869,6 +1059,9 @@ def main():
     mode.add_argument("--verify-safety", action="store_true", help="Exercise Pass 3 save, entry, link, and scale checks")
     parser.add_argument("--atelier", action="store_true", help="Use the separate Garden Room with Pixel Atelier")
     parser.add_argument("--exhibition", action="store_true", help="Use a separate Atelier with reversible hanging")
+    parser.add_argument("--catalogs", action="store_true", help="Invite declared rotating collections")
+    parser.add_argument("--scoped", action="store_true", help="Invite scoped live screen providers")
+    parser.add_argument("--providers", action="store_true", help="Rotate Shape Garden and Pixel Atelier listings independently")
     parser.add_argument("--listings", action="store_true", help="List multiple originals and rotate the wall")
     parser.add_argument("--live-offers", action="store_true", help="Offer or withdraw an original while running")
     parser.add_argument("--discovery", action="store_true", help="Compile invited workshop offers into a separate room")
@@ -885,6 +1078,12 @@ def main():
         resume.add_argument(f"--resume-exhibition-v{edition}", action="store_const", const=edition,
                             dest="resume", help=f"Open an existing v{edition} trial")
     args = parser.parse_args()
+    if args.catalogs:
+        args.scoped = True
+    if args.scoped:
+        args.providers = True
+    if args.providers:
+        args.listings = True
     if args.listings:
         args.live_offers = True
     if args.live_offers:
@@ -920,7 +1119,7 @@ def main():
         parser.error("The safety suite targets the original Garden Room layout")
     room_dir = "garden-room-atelier-v1" if args.atelier else "garden-room-v1"
     if args.exhibition:
-        editions = [(13,args.listings), (12,args.live_offers), (11,args.discovery), ("10.2",args.archive), ("10.1",args.deferred), (10,args.compact), (9,args.coherent), (8,args.pins), (7,args.collection),
+        editions = [(16,args.catalogs), (15,args.scoped), (14,args.providers), (13,args.listings), (12,args.live_offers), (11,args.discovery), ("10.2",args.archive), ("10.1",args.deferred), (10,args.compact), (9,args.coherent), (8,args.pins), (7,args.collection),
                     (6,args.gallery), (5,args.pair)]
         edition = args.resume or next((v for v, enabled in editions if enabled), 4)
         room_dir = f"garden-room-exhibition-v{edition}"
@@ -951,7 +1150,7 @@ def main():
                 source = parent/"garden-room-exhibition-v5"/"data"
                 import_previous = args.gallery and not verify_mode and (source/"zones/PixelAtelier/zone.ecform").exists()
                 seed(initial, atelier=args.atelier, exhibition=args.exhibition, pair=args.pair,
-                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection, pinning=args.pins, coherent=args.coherent, compact=args.compact, deferred=args.deferred, archived=args.archive, discovery=args.discovery, live=args.live_offers, rotation=args.listings)
+                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection, pinning=args.pins, coherent=args.coherent, compact=args.compact, deferred=args.deferred, archived=args.archive, discovery=args.discovery, live=args.live_offers, rotation=args.listings, providers=args.providers, scoped=args.scoped, catalogs=args.catalogs)
                 initial.rename(data)
         elif (not (data/"garden-room.json").is_file() or data.is_symlink()
               or any(p.is_symlink() for p in data.rglob("*"))):
@@ -1047,6 +1246,22 @@ def main():
                 pairs.extend([("pair-paint-home", "pair-cold-home"),
                               ("pair-paint-home", "pair-reopen-home"),
                               ("pair-paint-easel", "pair-reopen-easel")])
+            if args.catalogs:
+                trial = make_substage("catalogs",copy_from=data)
+                for phase in ("catalog-first","catalog-second","catalog-return"):
+                    run_phase(exe,trial,phase)
+            if args.scoped:
+                trial = make_substage("scoped",copy_from=data)
+                for phase in ("scope-hang","scope-unlist","scope-return"):
+                    run_phase(exe,trial,phase)
+                if filecmp.cmp(trial/"ebb.png",trial/"flow.png",shallow=False):
+                    raise ValueError("Edited tide did not reach Home")
+                if not filecmp.cmp(trial/"flow.png",trial/"flow-again.png",shallow=False):
+                    raise ValueError("Tide changed on restart")
+            if args.providers:
+                trial = make_substage("providers", copy_from=data)
+                for phase in ("providers-create","providers-reopen","providers-return"):
+                    run_phase(exe,trial,phase)
             if args.listings:
                 trial = make_substage("listings", copy_from=data)
                 for phase in ("list-create","list-reopen","list-unlisted"):

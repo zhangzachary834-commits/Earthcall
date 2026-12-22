@@ -4,6 +4,8 @@
 
 Zach wants the existing chess worlds, art editors, 3D tools and scattered experiments to become useful together while authority work continues. He requires preservation of existing functions, visuals, artifacts and authorship. He distinguishes authored residence and plural containment from the selected view, and asks us to establish the shape of jurisdiction before judging conflicts. The activities below, their controls, the choice of a first shared swatch and the order of delivery are Sixth-Three’s proposals. They confer no permission to migrate an inhabited save.
 
+Keep the [living technical analysis](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md) current with each pass. This plan retains dated experiments and decisions. The analysis compares mechanisms, evidence and open questions across editions. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T13:04:31-08:00 PST.*
+
 ## What Zach can do when this works
 
 Pick a color in BasicPixelChanger and choose **Share this swatch**. Return Home and see that color. Open Shape Garden, choose **Use Home swatch**, make a torus and **Show at Home**. Change the swatch to gold in the editor. The Home swatch and the Garden’s linked preview turn gold. The first torus keeps its original color. Make a second solid and it comes out gold. From Home, select the first torus and reopen that exact object in its workshop. Quit the process, come back tomorrow, edit it and see the result at Home.
@@ -560,3 +562,39 @@ Zach asked to continue live discovery and withdrawal. [Listings v13](../../Run%2
 **Verification.** Run `python3 -B scripts/garden_room.py --listings --verify` on a desktop and `python3 -B tests/zones/garden_room_offers_test.py`. The initial full walkthrough matched ten Home pairs. After adding the acquisition recheck, the three-process listings probe also refused a withdrawn candidate without checkpointing. It hung 4, 6, 2, 4, then after unlisting 4 it hung 6, 2, 6. The only changed pixels after the test stroke were within that square. Prepared A, B, C and Ink matched v12.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T22:51:23-08:00 PST.*
+
+## Two live providers
+
+Zach asked to begin extending the Garden Room to other Zones. [Providers v14](../../Run%20Garden%20Room%20Providers.command) keeps the existing direct exhibition route and adds independent Shape Garden listings alongside Pixel Atelier. Select a created solid before using List solid or Unlist solid. Save & return Home persists the workshop. Next solid cycles listed works. Unlisting preserves an existing exhibit. Remove sculpture clears the display and leaves the workshop’s listings alone. An empty rotation leaves the wall unchanged.
+
+**What generalizes.** The Python First Mover emits the same rotation_candidate predicate for both workshops. A work above the cursor outranks a wrapped work, and lower rank wins within either group. Each workshop supplies its own identity, rank, membership and display actions. A painting uses its book and page with a weak canvas pin. A sculpture uses its edition, generated identifier and birth serial. The sculpture Law validates the simple offerOrder slot against gallery.serial because the grouped transfer requires plain Properties. It groups the winning identifier, serial, listing flag and best rank. Home copies expression, extent, rotation and color through its existing display Law. The display still updates separately from the grouped identity selection. Neither rotation requires changing the other workshop’s cursor.
+
+**Scope.** No new production C++. The existing trial host still instantiates Shape Garden Law templates per generated identifier and confirms painting receipts. The shared ordering rule does not eliminate the separate adapters or establish universal discovery, atomic multi-field rendering or revocation. The next step is to declare provider roles and presentation requirements as data, then exercise a third provider without another branch in Home.
+
+**Seed.** Codex as First Mover under Zach’s DID wrote the isolated scratch/capture-verification/garden-room-exhibition-v14/data tree. The ShapeGarden and SwatchHouse records include new controls, room-stamp adds listing Properties at birth, and garden-room.json contains the late-bound Law templates. The same v5 import rule applies. Initial A, B, C and Ink match the prepared v13 trial. This does not synchronize subsequent edits in other rooms.
+
+**Verification.** Run `python3 -B tests/zones/garden_room_offers_test.py` and, on a desktop, `python3 -B scripts/garden_room.py --providers --verify`. The predicate test covers 24 traversal orders and 12 cursor positions. The native three-process check exercises both rotations, unlisting and an empty selection while checking the actual painted cell, sculpture identity and four display Properties. The full walkthrough matched ten Home image pairs. A focused follow-up denied the serial write while rotating, preserved the previous exhibit and succeeded on retry. It passed with both the blank fixture and a disposable copy of the populated seed.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T12:35:46-08:00 PST.*
+
+## Scoped workshop declarations
+
+Zach asked to carry the generalization experiment beyond paintings and solids. [Run Garden Room Tide.command](../../Run%20Garden%20Room%20Tide.command) opens v15. From Home, take down the painting, then choose Hang tide. Use Tide Studio to change between Ebb and Flow or unlist the work. Save & Home persists the workshop. Unlisting leaves an accepted live pin following subsequent edits. It does not mean that observation has been revoked.
+
+The [Tide Studio seed](../../scripts/garden_tide_studio.py) supplies a mathematical seascape, its own buttons and Laws and an outgoing Relation to tide-window. It shares local key A with Pixel Atelier. A trusted seed invitation and the [screen offer compiler](../../scripts/garden_room.py) generate the doorway, display paths, release and return route, hang control and guarded observation. No new production C++. The C++ walkthrough is test-only. The existing receipt host remains necessary.
+
+The isolated directory scratch/capture-verification/garden-room-exhibition-v15/data contains zones/TideStudio/zone.json, homes/SwatchHouse/home.json, their Laws and the garden-room.json recipe. Codex acted as First Mover under Zach’s DID. Tide Studio and the two pin Laws were checked at authority zero. The earlier v5 import rule remains. A, B, C and Ink in the prepared seed matched v14. Earlier rooms remain independent.
+
+Run `python3 -B tests/zones/garden_room_offers_test.py` and `python3 -B scripts/garden_room.py --scoped --verify`. The three-process witness denies only the tide borrow, selects the other A, retries, unlists, edits, reopens and relists. See [the third workshop test](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#the-third-workshop-test) for the scope of the result.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T13:11:59-08:00 PST.*
+
+## Declared screen collections
+
+Zach asked how far the workshops can generalize while preserving the things he painted. In [Collections v16](../../Run%20Garden%20Room%20Collections.command) an invited workshop declares how to recognize its works, order them and find the field to display. The choice of ascending ranks with wrap and continued display after unlisting is a trial design by Codex. See the [technical analysis](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#declaring-collections).
+
+The Python First Mover in `scripts/garden_room.py` reads an `offers-collection` Relation at first seed. `scripts/garden_tide_studio.py` supplies a selector and two new seascapes, Frost and Dusk. The seed adds selectors or selector Properties, offers, controls and Laws in the isolated v16 data tree under `scratch/capture-verification/garden-room-exhibition-v16`, including PixelAtelier, TideStudio and SwatchHouse. Zach’s existing DID is the recorded author, with Codex as injector. The prepared copy carries forward v5 paintings A and B and Ink, with C blank. It does not synchronize later work in other editions. Earlier rooms and the inhabited data home stay separate.
+
+Run `python3 -B scripts/garden_room.py --catalogs --verify`. Ten Home view pairs matched byte for byte. A subsequent populated three-launch run with a targeted borrow refusal preserved both cursors and the previous wall cell on refusal, allowed a retry and restored the unlisted pin. C++ changes for this pass are confined to the walkthrough. The temporary host still checks binding receipts. Next, test a denied component of a Shape Garden projection before extending this contract beyond one field.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T15:44:39-08:00 PST.*

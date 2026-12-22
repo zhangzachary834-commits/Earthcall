@@ -234,6 +234,153 @@ static void run(Session& session,const std::string& phase) {
         click(1140,610);
         return;
     }
+    if (phase.rfind("catalog-",0)==0) {
+        auto& wall=*Session::target("atelier-exhibit");
+        auto& tide=*mgr.zones()[Session::index("TideStudio")];
+        auto* a=tide.formation().findMemberByIdentifier("plate-A");
+        auto* b=tide.formation().findMemberByIdentifier("plate-B");
+        auto* paint=mgr.zones()[Session::index("PixelAtelier")]->formation().findMemberByIdentifier("atelier-original-A");
+        require(a && b && paint,"Missing collection members");
+        auto pinned=[&](Singular* source) {
+            bool sea=source!=paint;
+            require(wall.getPropertyCell("canvas").valid() &&
+                    wall.getPropertyCell("canvas")==source->getPropertyCell(sea?"horizon":"canvas") &&
+                    read(wall,"pinnedKey")==read(*source,sea?"plate":"paintingKey") &&
+                    read(wall,"pin")==PropertyValue(std::string(sea?"live-TideStudio":"live")),"Wrong catalog pin");
+        };
+        if (phase=="catalog-first") {
+            click(1098,82); click(176,80); click(772,582); click(1140,610);
+            capture("collections"); click(1180,496); pinned(b); capture("frost");
+            click(1098,82); click(1180,374); pinned(paint);
+        } else if (phase=="catalog-second") {
+            pinned(paint); click(1098,82);
+            const auto previous=wall.getPropertyCell("canvas");
+            const auto saved=fs::current_path()/"data/homes/SwatchHouse/home.ecform";
+            const auto stamp=fs::last_write_time(saved);
+            PolicyRule deny;
+            deny.allow=false;
+            deny.op=AccessOp::BorrowWeak;
+            deny.targetBearer=a;
+            deny.pathPattern="horizon";
+            deny.governingLaw=session.laws.find("atelier-pin-live-TideStudio");
+            require(deny.governingLaw,"Missing collection Law");
+            TransferPolicy::instance().addPolicyRule(deny);
+            clickExpectFail(1180,496,"Binding change refused");
+            require(fs::last_write_time(saved)==stamp && wall.getPropertyCell("canvas")==previous &&
+                    read(wall,"lastOfferPage-TideStudio")==PropertyValue(10.) &&
+                    read(wall,"lastOfferPage")==PropertyValue(1.),"Denied offer moved a cursor or checkpoint");
+            click(1180,374); pinned(paint);
+            TransferPolicy::instance().clearPolicyRules();
+            click(1098,82); click(1180,496); pinned(a); capture("dusk");
+            click(1180,440); click(788,476); click(820,554); pinned(a);
+        } else {
+            pinned(a);
+            require(read(*a,"published")==PropertyValue(false),"Withdrawal lost");
+            click(1098,82); click(1180,496); pinned(b);
+            click(1098,82); click(1180,496); pinned(b);
+            click(1098,82); click(1180,374); pinned(paint);
+        }
+        return;
+    }
+    if (phase.rfind("scope-",0)==0) {
+        auto& wall=*Session::target("atelier-exhibit");
+        auto* tide=mgr.zones()[Session::index("TideStudio")]->formation().findMemberByIdentifier("tide-window");
+        auto* a=mgr.zones()[Session::index("PixelAtelier")]->formation().findMemberByIdentifier("atelier-original-A");
+        require(tide && a,"Invited members missing");
+        auto check=[&](bool sea) {
+            auto cell=wall.getPropertyCell("canvas");
+            require(cell.valid() && wall.getPropertyCellMode("canvas")==CellOwnershipMode::Weak &&
+                    cell==(sea?tide->getPropertyCell("sea"):a->getPropertyCell("canvas")) &&
+                    read(wall,"pin")==PropertyValue(std::string(sea?"zone-10-TideStudio-A":"A")),"Wrong local A");
+        };
+        if (phase=="scope-hang") {
+            click(1098,82);
+            const auto empty=wall.getPropertyCell("canvas");
+            PolicyRule deny;
+            deny.allow=false;
+            deny.op=AccessOp::BorrowWeak;
+            deny.targetBearer=tide;
+            deny.pathPattern="sea";
+            deny.governingLaw=session.laws.find("atelier-pin-zone-10-TideStudio-A");
+            require(deny.governingLaw,"Missing scoped Law");
+            TransferPolicy::instance().addPolicyRule(deny);
+            clickExpectFail(1180,206,"Binding change refused");
+            require(wall.getPropertyCell("canvas")==empty,"Denied tide changed wall");
+            click(98,150); check(false);
+            TransferPolicy::instance().clearPolicyRules();
+            click(1098,82); click(1180,206); check(true); capture("ebb");
+        } else if (phase=="scope-unlist") {
+            check(true); click(1180,440);
+            require(mgr.active().getIdentifier()=="TideStudio","Missing workshop route");
+            click(820,348); click(820,244); capture("studio");
+            require(read(*tide,"available")==PropertyValue(false),"Unlisting failed");
+            click(820,554); check(true); capture("flow");
+        } else {
+            check(true); capture("flow-again");
+            click(1098,82); click(1180,206);
+            require(read(wall,"wantsPainting")==PropertyValue(false),"Unlisted tide still selectable");
+            click(98,150); check(false);
+            click(1180,440); click(820,348); click(820,554); check(false);
+            click(1098,82); click(1180,206); check(true);
+        }
+        return;
+    }
+    if (phase.rfind("providers-",0)==0) {
+        auto& wall=*Session::target("atelier-exhibit");
+        auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
+        auto* a=studio.formation().findMemberByIdentifier("atelier-original-A");
+        auto painting=[&] {
+            require(a && wall.getPropertyCell("canvas").valid() &&
+                    wall.getPropertyCell("canvas")==a->getPropertyCell("canvas") &&
+                    read(wall,"pin")==PropertyValue(std::string("live")),"Painting pin changed");
+        };
+        auto solid=[&](int which) {
+            painting();
+            auto* obj=works().at(which);
+            require(read(open,"listed")==PropertyValue(true) &&
+                    read(open,"original")==PropertyValue(obj->getIdentifier()) &&
+                    read(open,"serial")==read(*obj,"gallery.serial"),"Wrong sculpture selected");
+            for (const auto* key:{"field.expr","field.extent","rotation","color"})
+                require(read(view,key)==read(*obj,key),std::string("Wrong sculpture ")+key);
+        };
+        if (phase=="providers-create") {
+            click(1098,82); click(176,80); click(772,582); click(1140,610);
+            click(1180,374); painting();
+            click(280,626); click(128,590); click(124,534); click(128,590);
+            require(works().size()==2,"Two new solids");
+            click(426,308); click(1018,676); click(747,308); click(1018,676);
+            for (auto* obj:works()) require(read(*obj,"listedAtHome")==PropertyValue(true),"Both listed");
+            capture("solid-listings");
+            click(1100,66); click(1180,626); solid(0);
+            // Deny one member of the next candidate. Its key must not move
+            // independently of the serial and leave Home pointing at a hybrid.
+            PolicyRule deny;
+            deny.allow=false;
+            deny.op=AccessOp::Write;
+            deny.targetBearer=&open;
+            deny.pathPattern="serial";
+            deny.governingLaw=session.laws.find("room-solid-candidate-"+works()[1]->getIdentifier());
+            require(deny.governingLaw,"Missing second solid candidate Law");
+            TransferPolicy::instance().addPolicyRule(deny);
+            click(1180,626); solid(0);
+            TransferPolicy::instance().clearPolicyRules();
+            click(1180,626); solid(1);
+            capture("two-providers");
+        } else if (phase=="providers-reopen") {
+            solid(1); click(730,626); click(1160,676);
+            require(read(*works()[1],"listedAtHome")==PropertyValue(false),"Unlist selected solid");
+            click(1100,66); solid(1); click(1180,626); solid(0);
+            click(176,80); click(940,582); click(1140,610); solid(0);
+        } else {
+            solid(0);
+            require(read(*a,"listedAtHome")==PropertyValue(false) &&
+                    read(*works()[1],"listedAtHome")==PropertyValue(false),"Unlisting lost");
+            click(730,626); click(1160,676); click(1100,66); click(1180,626); solid(0);
+            click(980,626); click(1180,626); painting();
+            require(read(open,"listed")==PropertyValue(false),"Empty rotation restored a solid");
+        }
+        return;
+    }
     if (phase.rfind("list-",0)==0) {
         auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
         auto& exhibit=*Session::target("atelier-exhibit");

@@ -3,7 +3,7 @@
 Earthcall is a Person-centered ontology that orders the engine attached to it. The engine here is not the order of truth in Earthcall—the ontology is, and the engine serves as the vessel for that.
 Its Christ-centered telos is Zach’s [Earthcall Ourverse Manifesto](docs/core/Earthcall%20Ourverse%20Manifesto/EarthcallOurverse.md): a vessel of shared human life that glorifies God, holds encounters with Christ and each other, and represents without replacing.
 
-**You are almost certainly about to do the standard engineering thing, and it is usually wrong here** — not because it is bad engineering, but because it is engineering for a different kind of system. Spend the two minutes on the refusals and router below. Read the three required companions before implementation; the [agent compass](docs/AGENT_COMPASS.md) distinguishes landed mechanisms, architectural direction, and open human decisions.
+**You are almost certainly about to do the standard engineering thing, and it is usually wrong here** — not because it is bad engineering, but because it is engineering for a different kind of system. Spend the two minutes on the refusals and router below. Read the three required companions before implementation; the [agent compass](docs/AGENT_COMPASS.md) distinguishes landed mechanisms, architectural direction, and open human decisions. For Garden Room and cross-Zone workshop passes, [update the living report](docs/Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#maintaining-this-report).
 Don't use subagents because they tend to take up an enormous amount of tokens (120k just for basic lookups, which kills my usage quotas).
 If you are using Github Connector, you can run tests and build using Github Actions. 
 
