@@ -1,0 +1,222 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-chess3d-capture-white",
+  "injected_by": "Antigravity / Gemini Helium, 2026-12-21 Raumschach 5x5x5 3D Chess Zone authoring",
+  "law": {
+    "id": "law-chess3d-capture-white",
+    "name": "capture-white-piece-to-rack",
+    "enabled": true,
+    "activation": 0,
+    "scope": 1,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 3,
+      "children": [
+        {
+          "kind": 2,
+          "relationType": "instance-of",
+          "otherId": "category.chess3d.piece"
+        },
+        {
+          "kind": 0,
+          "path": "onBoard",
+          "op": 0,
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        },
+        {
+          "kind": 0,
+          "path": "chessColor",
+          "op": 0,
+          "operand": {
+            "t": "int",
+            "v": 0
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@event.subject.chessColor",
+          "op": 0,
+          "operand": {
+            "t": "int",
+            "v": 1
+          }
+        },
+        {
+          "kind": 0,
+          "path": "gridX",
+          "op": 0,
+          "operandPath": "@state.chess3d.targetX"
+        },
+        {
+          "kind": 0,
+          "path": "gridY",
+          "op": 0,
+          "operandPath": "@state.chess3d.targetY"
+        },
+        {
+          "kind": 0,
+          "path": "gridZ",
+          "op": 0,
+          "operandPath": "@state.chess3d.targetZ"
+        }
+      ]
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 0,
+          "path": "onBoard",
+          "operand": {
+            "t": "bool",
+            "v": false
+          }
+        },
+        {
+          "kind": 0,
+          "path": "isSelected",
+          "operand": {
+            "t": "bool",
+            "v": false
+          }
+        },
+        {
+          "kind": 0,
+          "path": "gridX",
+          "operand": {
+            "t": "int",
+            "v": -1
+          }
+        },
+        {
+          "kind": 0,
+          "path": "gridY",
+          "operand": {
+            "t": "int",
+            "v": -1
+          }
+        },
+        {
+          "kind": 0,
+          "path": "gridZ",
+          "operand": {
+            "t": "int",
+            "v": -1
+          }
+        },
+        {
+          "kind": 8,
+          "path": "capturedSlot",
+          "bindings": {
+            "s": "@state.chess3d.nextWhiteCapturedSlot"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "s": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 0,
+          "path": "position.x",
+          "operand": {
+            "t": "double",
+            "v": -4.8
+          }
+        },
+        {
+          "kind": 8,
+          "path": "position.y",
+          "bindings": {
+            "s": "@state.chess3d.nextWhiteCapturedSlot"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 0.42,
+                        "factors": {
+                          "s": 1.0
+                        }
+                      },
+                      {
+                        "c": 0.85
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 0,
+          "path": "position.z",
+          "operand": {
+            "t": "double",
+            "v": 0.0
+          }
+        },
+        {
+          "kind": 1,
+          "path": "@state.chess3d.nextWhiteCapturedSlot",
+          "operand": {
+            "t": "int",
+            "v": 1
+          }
+        },
+        {
+          "kind": 1,
+          "path": "@state.chess3d.blackCaptures",
+          "operand": {
+            "t": "int",
+            "v": 1
+          }
+        },
+        {
+          "kind": 10,
+          "eventType": "piece-captured"
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "piece-moved"
+  ]
+}

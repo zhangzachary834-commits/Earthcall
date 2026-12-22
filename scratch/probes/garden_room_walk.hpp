@@ -234,6 +234,144 @@ static void run(Session& session,const std::string& phase) {
         click(1140,610);
         return;
     }
+    if (phase.rfind("list-",0)==0) {
+        auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
+        auto& exhibit=*Session::target("atelier-exhibit");
+        auto* tool=studio.formation().findMemberByIdentifier("atelier-artwork");
+        require(tool,"Missing easel");
+        auto& desk=*tool;
+        auto sheet=[&](int page) -> Singular& {
+            for (auto& obj:studio.getOwnedObjects())
+                if (obj && obj->hasDynamicProperty("isPainting") && read(*obj,"page")==PropertyValue(double(page)))
+                    return *obj;
+            throw std::runtime_error("Missing listed sheet");
+        };
+        auto hang=[&](int page) {
+            std::cerr<<"Expected "<<page<<" got "<<std::get<double>(read(desk,"offerPage"))<<std::endl;
+            require(read(desk,"offeredKey")==read(sheet(page),"paintingKey"),"Wrong next listing");
+            click(1180,374);
+            require(exhibit.getPropertyCell("canvas").valid() &&
+                    exhibit.getPropertyCell("canvas")==sheet(page).getPropertyCell("canvas") &&
+                    read(exhibit,"lastOfferPage")==PropertyValue(double(page)),"Wrong rotation pin");
+        };
+        auto up=[&](int page,bool listed) {
+            require(read(sheet(page),"listedAtHome")==PropertyValue(listed),"Listing changed on another page");
+        };
+        if (phase=="list-create") {
+            click(1098,82); click(176,80);
+            for(int i=4;i<=6;i++) {
+                click(945,457); click(210+(i-4)*28,142);
+                up(i,false);
+                if (i!=5) click(772,582);
+            }
+            click(950,400); click(772,582);
+            up(2,true); up(4,true); up(5,false); up(6,true);
+            click(1140,610);
+            const auto saved=fs::current_path()/"data/homes/SwatchHouse/home.ecform";
+            const auto stamp=fs::last_write_time(saved);
+            const auto empty=exhibit.getPropertyCell("canvas");
+            require(read(desk,"offeredKey")==read(sheet(2),"paintingKey"),"Expected page two candidate");
+            // Another authoring action removes a candidate between discovery and click.
+            lawSetValue(sheet(2),PropertyPath::parse("listedAtHome"),false);
+            clickExpectFail(1180,374,"Binding change refused");
+            require(fs::last_write_time(saved)==stamp && exhibit.getPropertyCell("canvas")==empty &&
+                    read(exhibit,"lastOfferPage")==PropertyValue(0.) &&
+                    read(exhibit,"wantsPainting")==PropertyValue(false),"Stale listing reached the wall");
+            hang(4);
+            click(176,80); click(772,582); up(2,true); click(1140,610);
+        } else if (phase=="list-reopen") {
+            up(2,true); up(4,true); up(5,false); up(6,true);
+            click(1098,82); hang(6); click(1098,82); hang(2); click(1098,82); hang(4);
+            click(176,80); click(950,220); click(950,220);
+            require(read(desk,"page")==PropertyValue(4.),"Expected page four");
+            click(940,582); up(4,false); up(2,true); up(6,true);
+            require(read(*Session::target("atelier-wall-status"),"displayName")==
+                    PropertyValue(std::string("Home follows this painting")),"Easel omitted active pin");
+            capture("unlisted-editor"); click(1140,610);
+        } else {
+            up(4,false); up(2,true); up(6,true);
+            capture("before-stroke");
+            click(176,80); click(294,142); click(1140,610); capture("after-stroke");
+            auto field=std::get<std::shared_ptr<OntoMath::VectorField>>(read(exhibit,"canvas"));
+            auto c=field->astDefinition.evaluate({{"u",294./1280},{"v",142./720}});
+            require(c && glm::length(std::get<glm::vec3>(*c)-glm::vec3(1,.84f,0))<.01f &&
+                    exhibit.getPropertyCell("canvas")==sheet(4).getPropertyCell("canvas"),"Post-withdrawal stroke lost");
+            click(1098,82); hang(6); click(1098,82); hang(2); click(1098,82); hang(6);
+        }
+        return;
+    }
+    if (phase.rfind("live-",0)==0) {
+        auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
+        auto& exhibit=*Session::target("atelier-exhibit");
+        auto& choice=*Session::target("room-live-offer");
+        auto* tool=studio.formation().findMemberByIdentifier("atelier-artwork");
+        require(tool,"Missing live offer source");
+        auto& desk=*tool;
+        auto original=[&]() -> Singular& {
+            for (auto& obj:studio.getOwnedObjects())
+                if (obj && obj->hasDynamicProperty("isPainting") && read(*obj,"page")==PropertyValue(4.))
+                    return *obj;
+            throw std::runtime_error("Missing offered original");
+        };
+        auto listed=[&](bool shown) {
+            require((std::get<float>(read(choice,"x2D"))>0)==shown,"Wrong live choice visibility");
+        };
+        auto pinned=[&] {
+            require(read(exhibit,"pin")==PropertyValue(std::string("live")) &&
+                    read(exhibit,"pinnedKey")==read(original(),"paintingKey") &&
+                    exhibit.getPropertyCellMode("canvas")==CellOwnershipMode::Weak &&
+                    exhibit.getPropertyCell("canvas").valid() &&
+                    exhibit.getPropertyCell("canvas")==original().getPropertyCell("canvas") &&
+                    exhibit.getPropertyCell("canvas")!=desk.getPropertyCell("canvas"),"Lost live pin");
+        };
+        if (phase=="live-create") {
+            click(1098,82); listed(false);
+            click(176,80); click(945,457); click(210,142); click(772,582);
+            require(read(desk,"offeredKey")==read(original(),"paintingKey"),"Live offer failed");
+            capture("live-editor");
+            click(772,399); click(1140,610); listed(true); capture("live-choice");
+            const auto empty=exhibit.getPropertyCell("canvas");
+            const auto path=fs::current_path()/"data/homes/SwatchHouse/home.ecform";
+            const auto stamp=fs::last_write_time(path);
+            auto* other=studio.formation().findMemberByIdentifier("atelier-original-B");
+            require(other,"Missing duplicate fixture");
+            const auto key=PropertyPath::parse("paintingKey");
+            const auto saved=read(*other,"paintingKey");
+            lawSetValue(*other,key,read(original(),"paintingKey"));
+            clickExpectFail(1180,374,"Missing or ambiguous receipt source");
+            lawSetValue(*other,key,saved);
+            require(exhibit.getPropertyCell("canvas")==empty,"Ambiguous offer wrote to Home");
+            PolicyRule deny;
+            deny.allow=false;
+            deny.op=AccessOp::BorrowWeak;
+            deny.targetBearer=&original();
+            deny.pathPattern="canvas";
+            deny.governingLaw=session.laws.find("atelier-pin-live");
+            require(deny.governingLaw,"No live binding Law");
+            TransferPolicy::instance().addPolicyRule(deny);
+            clickExpectFail(1180,374,"Binding change refused");
+            TransferPolicy::instance().clearPolicyRules();
+            require(fs::last_write_time(path)==stamp && read(exhibit,"pinnedKey")==PropertyValue(std::string{}) &&
+                    exhibit.getPropertyCell("canvas")==empty && read(exhibit,"wantsPainting")==PropertyValue(false),
+                    "Refused live borrow changed the wall");
+            listed(true); click(1180,374); pinned(); listed(false); capture("live-hung");
+        } else if (phase=="live-reopen") {
+            pinned();
+            require(read(desk,"offeredKey")==read(original(),"paintingKey"),"Offer lost after restart");
+            click(176,80); click(940,582); click(1140,610); pinned();
+            require(read(desk,"offeredKey")==PropertyValue(std::string{}),"Offer still listed");
+        } else {
+            pinned(); capture("live-retained");
+            require(read(desk,"offeredKey")==PropertyValue(std::string{}),"Withdrawal lost on reopen");
+            click(1098,82); listed(false); click(1180,374);
+            require(read(exhibit,"wantsPainting")==PropertyValue(false),"Hidden offer still hangs");
+            click(176,80); click(772,582); click(1140,610); listed(true);
+            click(1180,374);
+            require(exhibit.getPropertyCell("canvas")==desk.getPropertyCell("canvas") &&
+                    read(exhibit,"pinnedKey")==read(desk,"activeWork"),"Replacement offer failed");
+        }
+        return;
+    }
     if (phase=="offer-hang" || phase=="offer-reopen") {
         auto& exhibit=*Session::target("atelier-exhibit");
         auto& provider=*mgr.zones()[Session::index("DawnStudy")];

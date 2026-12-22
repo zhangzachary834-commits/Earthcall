@@ -31,6 +31,10 @@ Zach’s direction, December 17, 2026. **Tell him before writing the C++.** If t
 
 For a Publish conditional on one successful Set or weak Map, use [`afterWrite`](architecture/law/LAW_AND_CREATION_SYSTEM.md#publishing-after-a-specific-write). [Exhibition v2](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#publishing-the-outcome-of-one-write) uses the result and retains a temporary host adapter for checkpointing. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T19:46:37-08:00 PST.*
 
+[Listings v13](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#independent-listings-and-the-live-wall) stores listing state per original. Test a stroke after withdrawal and reopen. Old and new displays can look identical until the source changes. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T22:51:23-08:00 PST.*
+
+[Live Offers v12](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#live-offers-and-withdrawal) separates listing from an accepted pin. Preserve exact actor and cell checks when replacing the temporary C++ receipt bridge. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T18:42:08-08:00 PST.*
+
 [Discovery v11](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#invited-workshop-offers) compiles explicit offers from invited workshop Relations at first seed. Preserve the runtime permission check and cold reopen test. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T18:31:30-08:00 PST.*
 
 [Archive v10.2](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#disk-backed-field-history) keeps compressed history in data/field-archive. Preserve the entire room data directory and use an archive-aware host. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T17:59:55-08:00 PST.*

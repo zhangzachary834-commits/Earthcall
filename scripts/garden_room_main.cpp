@@ -105,6 +105,34 @@ struct Session {
         return match;
     }
 
+    // Temporary trial receipt bridge for an authored source-side write.
+    // Replace with Law-visible actor and destination evidence on the receipt.
+    // Resolve only inside the invited provider. A missing or duplicate key
+    // must fail before dispatch, never by choosing the first candidate.
+    static Singular* sourceActor(const Json& spec) {
+        auto& zone=*mgr.zones()[index(spec.at("zone"))];
+        const auto selector=spec.at("selector").get<std::string>();
+        auto selected=PropertyPath::parse(spec.at("selected").get<std::string>());
+        auto key=PropertyPath::parse(spec.at("key").get<std::string>());
+        PropertyValue wanted;
+        bool found=false;
+        for (auto& obj:zone.getOwnedObjects()) {
+            if (!obj || obj->getIdentifier()!=selector) continue;
+            if (found || selected.getValue(*obj,wanted)!=PropertyPath::PathResult::Ok) return nullptr;
+            found=true;
+        }
+        if (!found || !std::holds_alternative<std::string>(wanted) || std::get<std::string>(wanted).empty())
+            return nullptr;
+        Singular* result=nullptr;
+        for (auto& obj:zone.getOwnedObjects()) {
+            PropertyValue candidate;
+            if (!obj || key.getValue(*obj,candidate)!=PropertyPath::PathResult::Ok || candidate!=wanted) continue;
+            if (result) return nullptr;
+            result=obj.get();
+        }
+        return result;
+    }
+
     std::set<std::string> ambiguousSources;
     double lastBindMs = 0.0;
     size_t lastBoundWorks = 0;
@@ -338,6 +366,7 @@ struct Session {
         const bool byEvent=route->contains("requireEvent");
         const auto receipt=route->find(byEvent ? "requireEvent" : "requireRebind");
         Singular* observer=nullptr;
+        Singular* writer=nullptr;
         CellId priorCell{};
         PropertyValue priorIntent;
         Core::EventBus::SubscriptionToken listener;
@@ -354,6 +383,8 @@ struct Session {
                 require(std::holds_alternative<bool>(priorIntent),"Expected a toggle request");
                 const auto* expected=laws.find(receipt->at(std::get<bool>(priorIntent) ? "whenFalse" : "whenTrue"));
                 require(expected,"Missing confirmation Law");
+                writer=receipt->contains("sourceActor") ? sourceActor(receipt->at("sourceActor")) : observer;
+                require(writer,"Missing or ambiguous receipt source");
                 const auto type=receipt->at("event").get<std::string>();
                 const auto* issuer=correlated ? laws.find(receipt->at("requester")) : nullptr;
                 const auto ask=correlated ? receipt->at("request").get<std::string>() : std::string{};
@@ -371,7 +402,7 @@ struct Session {
                         ctx.actor==&mgr.active() && cause && cause->occurrenceId()==arrivalId) {
                         if (++issued==1) requestId=e.occurrenceId();
                     }
-                    if (e.type!=type || ctx.authorizingLaw!=expected || ctx.actor!=observer) return;
+                    if (e.type!=type || ctx.authorizingLaw!=expected || ctx.actor!=writer) return;
                     if (!correlated || (issued==1 && cause && cause->occurrenceId()==requestId))
                         ++confirmations;
                 });
@@ -406,6 +437,12 @@ struct Session {
             } else {
                 const auto cell=observer->getPropertyCell(receipt->at("property").get<std::string>());
                 confirmed=cell!=priorCell && cell.valid() && !PropertyCellTable::instance().isExpired(cell);
+            }
+            if (confirmed && byEvent && receipt->contains("sourceActor")) {
+                const auto& spec=receipt->at("sourceActor");
+                const auto dst=observer->getPropertyCell(spec.at("destination").get<std::string>());
+                confirmed=sourceActor(spec)==writer && dst.valid() && !PropertyCellTable::instance().isExpired(dst)
+                       && dst==writer->getPropertyCell(spec.at("source").get<std::string>());
             }
             // The marker describes the last confirmed binding, never an
             // entry, a compensating restore, or a permission grant.

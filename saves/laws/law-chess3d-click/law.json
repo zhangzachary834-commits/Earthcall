@@ -1,0 +1,1165 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-chess3d-click",
+  "injected_by": "Antigravity / Gemini Helium, 2026-12-21 Raumschach 5x5x5 3D Chess Zone authoring",
+  "law": {
+    "id": "law-chess3d-click",
+    "name": "handle-chess3d-click",
+    "enabled": true,
+    "activation": 0,
+    "scope": 0,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 3,
+      "children": [
+        {
+          "kind": 0,
+          "path": "@state.chess3d.gameOver",
+          "op": 0,
+          "operand": {
+            "t": "bool",
+            "v": false
+          }
+        },
+        {
+          "kind": 4,
+          "children": [
+            {
+              "kind": 2,
+              "relationType": "instance-of",
+              "otherId": "category.chess3d.cell"
+            },
+            {
+              "kind": 3,
+              "children": [
+                {
+                  "kind": 2,
+                  "relationType": "instance-of",
+                  "otherId": "category.chess3d.piece"
+                },
+                {
+                  "kind": 0,
+                  "path": "onBoard",
+                  "op": 0,
+                  "operand": {
+                    "t": "bool",
+                    "v": true
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "@state.chess3d.targetX",
+          "bindings": {
+            "gx": "gridX"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "gx": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.targetY",
+          "bindings": {
+            "gy": "gridY"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "gy": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.targetZ",
+          "bindings": {
+            "gz": "gridZ"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "gz": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.dx",
+          "bindings": {
+            "tx": "@state.chess3d.targetX",
+            "sx": "@state.chess3d.selectedX"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "tx": 1.0
+                        }
+                      },
+                      {
+                        "c": -1.0,
+                        "factors": {
+                          "sx": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.dy",
+          "bindings": {
+            "ty": "@state.chess3d.targetY",
+            "sy": "@state.chess3d.selectedY"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "ty": 1.0
+                        }
+                      },
+                      {
+                        "c": -1.0,
+                        "factors": {
+                          "sy": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.dz",
+          "bindings": {
+            "tz": "@state.chess3d.targetZ",
+            "sz": "@state.chess3d.selectedZ"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "tz": 1.0
+                        }
+                      },
+                      {
+                        "c": -1.0,
+                        "factors": {
+                          "sz": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.adx",
+          "bindings": {
+            "dx": "@state.chess3d.dx"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 25,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {
+                              "dx": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.ady",
+          "bindings": {
+            "dy": "@state.chess3d.dy"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 25,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {
+                              "dy": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.adz",
+          "bindings": {
+            "dz": "@state.chess3d.dz"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 25,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {
+                              "dz": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.distSq",
+          "bindings": {
+            "dx": "@state.chess3d.dx",
+            "dy": "@state.chess3d.dy",
+            "dz": "@state.chess3d.dz"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "dx": 2.0
+                        }
+                      },
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "dy": 2.0
+                        }
+                      },
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "dz": 2.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.steps",
+          "bindings": {
+            "adx": "@state.chess3d.adx",
+            "ady": "@state.chess3d.ady",
+            "adz": "@state.chess3d.adz"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 6,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.5
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 4,
+                      "children": [
+                        {
+                          "op": 4,
+                          "children": [
+                            {
+                              "op": 6,
+                              "children": [
+                                {
+                                  "op": 0,
+                                  "scalarForm": {
+                                    "terms": [
+                                      {
+                                        "c": 0.5
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "op": 4,
+                                  "children": [
+                                    {
+                                      "op": 4,
+                                      "children": [
+                                        {
+                                          "op": 0,
+                                          "scalarForm": {
+                                            "terms": [
+                                              {
+                                                "c": 1.0,
+                                                "factors": {
+                                                  "adx": 1.0
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "op": 0,
+                                          "scalarForm": {
+                                            "terms": [
+                                              {
+                                                "c": 1.0,
+                                                "factors": {
+                                                  "ady": 1.0
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "op": 25,
+                                      "children": [
+                                        {
+                                          "op": 5,
+                                          "children": [
+                                            {
+                                              "op": 0,
+                                              "scalarForm": {
+                                                "terms": [
+                                                  {
+                                                    "c": 1.0,
+                                                    "factors": {
+                                                      "adx": 1.0
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "op": 0,
+                                              "scalarForm": {
+                                                "terms": [
+                                                  {
+                                                    "c": 1.0,
+                                                    "factors": {
+                                                      "ady": 1.0
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "op": 0,
+                              "scalarForm": {
+                                "terms": [
+                                  {
+                                    "c": 1.0,
+                                    "factors": {
+                                      "adz": 1.0
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "op": 25,
+                          "children": [
+                            {
+                              "op": 5,
+                              "children": [
+                                {
+                                  "op": 6,
+                                  "children": [
+                                    {
+                                      "op": 0,
+                                      "scalarForm": {
+                                        "terms": [
+                                          {
+                                            "c": 0.5
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "op": 4,
+                                      "children": [
+                                        {
+                                          "op": 4,
+                                          "children": [
+                                            {
+                                              "op": 0,
+                                              "scalarForm": {
+                                                "terms": [
+                                                  {
+                                                    "c": 1.0,
+                                                    "factors": {
+                                                      "adx": 1.0
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "op": 0,
+                                              "scalarForm": {
+                                                "terms": [
+                                                  {
+                                                    "c": 1.0,
+                                                    "factors": {
+                                                      "ady": 1.0
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "op": 25,
+                                          "children": [
+                                            {
+                                              "op": 5,
+                                              "children": [
+                                                {
+                                                  "op": 0,
+                                                  "scalarForm": {
+                                                    "terms": [
+                                                      {
+                                                        "c": 1.0,
+                                                        "factors": {
+                                                          "adx": 1.0
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                {
+                                                  "op": 0,
+                                                  "scalarForm": {
+                                                    "terms": [
+                                                      {
+                                                        "c": 1.0,
+                                                        "factors": {
+                                                          "ady": 1.0
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "op": 0,
+                                  "scalarForm": {
+                                    "terms": [
+                                      {
+                                        "c": 1.0,
+                                        "factors": {
+                                          "adz": 1.0
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.ux",
+          "bindings": {
+            "dx": "@state.chess3d.dx"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 26,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {
+                              "dx": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": -1.0
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.uy",
+          "bindings": {
+            "dy": "@state.chess3d.dy"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 26,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {
+                              "dy": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": -1.0
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.uz",
+          "bindings": {
+            "dz": "@state.chess3d.dz"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 26,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {
+                              "dz": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": -1.0
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.s1x",
+          "bindings": {
+            "sx": "@state.chess3d.selectedX",
+            "ux": "@state.chess3d.ux"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "sx": 1.0
+                        }
+                      },
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "ux": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.s1y",
+          "bindings": {
+            "sy": "@state.chess3d.selectedY",
+            "uy": "@state.chess3d.uy"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "sy": 1.0
+                        }
+                      },
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "uy": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.s1z",
+          "bindings": {
+            "sz": "@state.chess3d.selectedZ",
+            "uz": "@state.chess3d.uz"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "sz": 1.0
+                        }
+                      },
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "uz": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.s2x",
+          "bindings": {
+            "sx": "@state.chess3d.selectedX",
+            "ux": "@state.chess3d.ux"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "sx": 1.0
+                        }
+                      },
+                      {
+                        "c": 2.0,
+                        "factors": {
+                          "ux": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.s2y",
+          "bindings": {
+            "sy": "@state.chess3d.selectedY",
+            "uy": "@state.chess3d.uy"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "sy": 1.0
+                        }
+                      },
+                      {
+                        "c": 2.0,
+                        "factors": {
+                          "uy": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.s2z",
+          "bindings": {
+            "sz": "@state.chess3d.selectedZ",
+            "uz": "@state.chess3d.uz"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "sz": 1.0
+                        }
+                      },
+                      {
+                        "c": 2.0,
+                        "factors": {
+                          "uz": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.s3x",
+          "bindings": {
+            "sx": "@state.chess3d.selectedX",
+            "ux": "@state.chess3d.ux"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "sx": 1.0
+                        }
+                      },
+                      {
+                        "c": 3.0,
+                        "factors": {
+                          "ux": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.s3y",
+          "bindings": {
+            "sy": "@state.chess3d.selectedY",
+            "uy": "@state.chess3d.uy"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "sy": 1.0
+                        }
+                      },
+                      {
+                        "c": 3.0,
+                        "factors": {
+                          "uy": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@state.chess3d.s3z",
+          "bindings": {
+            "sz": "@state.chess3d.selectedZ",
+            "uz": "@state.chess3d.uz"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "sz": 1.0
+                        }
+                      },
+                      {
+                        "c": 3.0,
+                        "factors": {
+                          "uz": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.justDeselected",
+          "operand": {
+            "t": "bool",
+            "v": false
+          }
+        },
+        {
+          "kind": 10,
+          "eventType": "board-clicked",
+          "publishSubject": "state.chess3d"
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "object-clicked"
+  ]
+}

@@ -30,7 +30,7 @@ class Offers(unittest.TestCase):
                 room.screen_offers(providers)
 
     def test_reject_invalid_routes(self):
-        for field, bad in (("key","current"),("field","mist.other"),("field","missing"),("caption","")):
+        for field, bad in (("key","current"),("key","live"),("field","mist.other"),("field","missing"),("caption","")):
             doc = provider(key=bad if field=="key" else "sky")
             doc["formationRelations"][0]["authoredProperties"]["offer."+field] = room.value(bad)
             with self.assertRaises(ValueError):

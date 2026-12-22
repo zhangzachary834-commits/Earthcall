@@ -31,7 +31,7 @@ link = f"@{ROOM}.room-open."
 choice = f"@{SHOP}.room-show."
 
 
-def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False, pinning=False, coherent=False, compact=False, deferred=False, archived=False, discovery=False):
+def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False, pinning=False, coherent=False, compact=False, deferred=False, archived=False, discovery=False, live=False, rotation=False):
     """Only first seeds reach here. Resume never reauthors an existing save."""
     root.mkdir()
     signature = SIGN if not atelier else (
@@ -55,6 +55,10 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
         signature += " / disk-backed fields 2026-12-21"
     if discovery:
         signature += " / authored offers 2026-12-21"
+    if live:
+        signature += " / live workshop offer 2026-12-21"
+    if rotation:
+        signature += " / independent listings 2026-12-21"
     sw.INJECTOR = ex.INJECTOR = signature
     edition = str(uuid.uuid4())
     manifest = dict(schema=4 if exhibition else 1, start=ROOM, author=sw.AUTHOR, injected_by=signature, routes=[],
@@ -143,7 +147,7 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
     # Composition belongs to the seed author. Only invited providers participate.
     invited = [dawn_study] if discovery else []
     if atelier:
-        connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred, archived, manifest if discovery else None, invited)
+        connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred, archived, manifest if discovery else None, invited, live, rotation)
     write(root, "home", ROOM, home)
 
     def garden(doc):
@@ -298,7 +302,7 @@ def screen_offers(providers):
             if (not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", key)
                     or not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", field)
                     or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 -]{0,13}", caption)
-                    or key in {"edit","current","pinning"} or key in found
+                    or key in {"edit","current","pinning","live","listing"} or key in found
                     or role != "presents-"+key or edge["entityA"] != name or edge["directed"] is not True
                     or sum(e["type"] == role and name in (e["entityA"],e["entityB"]) for e in edges) != 1
                     or len(sources) != 1
@@ -310,7 +314,7 @@ def screen_offers(providers):
     return sorted(found.items())
 
 
-def connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred, archived, discovery, invited):
+def connect_atelier(root, home, route, declare, signature, exhibition, pair, gallery, source, collection, pinning, coherent, compact, deferred, archived, discovery, invited, live, rotation):
     """Two simultaneous Home views. Only the workshop can edit its picture."""
     import author_home_neighbors as art
     from author_basic_material_color_picker import material, object_2d
@@ -383,8 +387,12 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
         if gallery:
             # Only offer a new source when the current work is down. A
             # refused removal therefore retains its original source.
+            reset_pin = [put("pin", "edit")]
+            if live:
+                # Neither a released display nor a refused candidate retains a selection.
+                reset_pin.append(put("pinnedKey", ""))
             declare(home, "room-unpin", "atelier-exhibit", eq("wantsPainting", False),
-                    [put("pin", "edit")], "painting-observation-bound")
+                    reset_pin, "painting-observation-bound")
             def pin_button(i, letter, caption):
                 x, y = (22.,128+i*56) if i<3 else (1108.,128+(i-3)*56)
                 key = "room-pin-"+letter
@@ -455,7 +463,7 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
     button(editor, "atelier-save-hint", "Save & Home keeps this painting", 692, 502, 338, NAVY)
     route(editor, "atelier-close", ROOM, save=[name])
     if pair:
-        author_pair(root, home, editor, objects, declare, gallery, source, collection, coherent, discovery)
+        author_pair(root, home, editor, objects, declare, gallery, source, collection, coherent, discovery, rotation)
     if pinning:
         book = next(o for o in editor["world"]["objects"] if o["objectID"]=="atelier-sheet")["authoredProperties"]["book"]["v"]
         exhibit["authoredProperties"]["pinnedKey"] = value("")
@@ -504,10 +512,118 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
                         eq("pin",key), dict(kind=2,relationType=role)), "canvas",
                         f"@viaZone({role}).via.{member}.{field}")
                 pin_button(i,key,caption)
+        if live:
+            # Listing is a workshop decision. An accepted pin keeps its own
+            # key and must still pass the borrow Law on every restoration.
+            studio = "@PixelAtelier.atelier-artwork."
+            offered = studio+"offeredKey"
+            objects["atelier-artwork"]["authoredProperties"]["offeredKey"] = value("")
+            available = art._cmp_ne(offered,value(""))
+            if rotation:
+                author_offer_rotation(root,home,editor,objects,declare,book,accepted)
+            else:
+                button(editor,"atelier-offer","Offer current",692,562,160,TEAL)
+                button(editor,"atelier-withdraw","No offer",870,562,160,NAVY)
+                declare(editor,"atelier-offer-current","atelier-offer",art._cmp_ne(studio+"activeWork",value("")),
+                        [cell(offered,studio+"activeWork","copy")],"object-clicked")
+                declare(editor,"atelier-withdraw-offer","atelier-withdraw",available,
+                        [put(offered,"")],"object-clicked")
+                for on, condition in ((True,available),(False,eq(offered,""))):
+                    declare(editor,"atelier-offer-status-"+str(on).lower(),"atelier-withdraw",condition,
+                            [put("displayName","Withdraw offer" if on else "No offer")],level=True)
+                same = art._cmp_eq_path(studio+"activeWork",offered)
+                for on,condition in ((True,same),(False,art._not(same))):
+                    declare(editor,"atelier-offer-selection-"+str(on).lower(),"atelier-offer",condition,
+                            [put("displayName","Offered" if on else "Offer current")],level=True)
+
+            control = "room-live-offer"
+            button(home,control,"Hang next" if rotation else "Hang offer",-300,352,150,GOLD,
+                   mode="listing" if rotation else "live",show=True)
+            can_hang = all_of(eq(requested,False),available)
+            for on,condition in ((True,can_hang),(False,art._any(eq(requested,True),eq(offered,"")))):
+                declare(home,control+"-position-"+str(on).lower(),control,condition,
+                        [dict(kind=0,path="x2D",operand=dict(t="float",v=1108. if on else -300.))],level=True)
+            receipt = dict(confirm, requester=control+"-change", whenTrue="atelier-pin-live",
+                           sourceActor=dict(zone=name, selector="atelier-artwork", selected="offeredKey",
+                                            key="paintingKey", source="canvas", destination="canvas"))
+            route(home,control,ROOM,can_hang,checkpoint=True,event=control+"-requested",
+                  arrival=control+"-started",confirm=receipt)
+            handle = "@SwatchHouse."+control+"."
+            group = dict(kind=5,bindTogether=[cell(PICTURE+"pinnedKey",offered,"copy"),
+                         cell(PICTURE+"pin",handle+"mode","copy"),cell(requested,handle+"show","copy")])
+            declare(home,control+"-change",ROOM,can_hang,
+                    [dict(kind=5,afterWrite=[group,dict(kind=5,children=[ask])])],control+"-started")
+            # A cached candidate is not a grant. Recheck listing at acquisition.
+            # Only the host-confirmed request changes listing to an accepted live pin.
+            eligible = eq(PICTURE+"pin","live")
+            if rotation:
+                eligible = art._any(eligible,all_of(eq(PICTURE+"pin","listing"),eq("listedAtHome",True)))
+            observe("atelier-pin-live",all_of(eq("book",book),eq("isPainting",True),
+                    eq(requested,True),eligible,art._cmp_ne("paintingKey",value("")),
+                    art._cmp_eq_path("paintingKey",PICTURE+"pinnedKey")),PICTURE+"canvas","canvas",True)
     write(root, "zone", name, editor)
 
 
-def author_pair(root, home, editor, objects, declare, gallery, source, collection, coherent, discovery):
+def author_offer_rotation(root, home, editor, objects, declare, book, accepted):
+    """Each original owns its listing. A successful pin advances the Home cursor."""
+    import author_home_neighbors as art
+    number = lambda n: dict(t="double",v=float(n))
+    studio = "@PixelAtelier.atelier-artwork."
+    listed = studio+"listedAtHome"
+    button(editor,"atelier-offer","List this",692,562,160,TEAL)
+    button(editor,"atelier-withdraw","Unlisted",870,562,160,NAVY)
+    for on,handle in ((True,"atelier-offer"),(False,"atelier-withdraw")):
+        declare(editor,handle+"-this",handle,eq(listed,not on),[put(listed,on)],"object-clicked")
+    for on in (True,False):
+        declare(editor,"atelier-list-status-"+str(on).lower(),"atelier-offer",eq(listed,on),
+                [put("displayName","Listed" if on else "List this")],level=True)
+        declare(editor,"atelier-unlist-status-"+str(on).lower(),"atelier-withdraw",eq(listed,on),
+                [put("displayName","Unlist this" if on else "Unlisted")],level=True)
+
+    # Opus, The Easel Said "No Offer": unlisting never freezes a live cell.
+    # Report the authored wall selection, without inferring permission from it.
+    button(editor,"atelier-wall-status","Unlisting keeps pins live",692,618,338,NAVY)
+    match = art._cmp_eq_path
+    wall = all_of(eq(PICTURE+"wantsPainting",True),art._any(
+        eq(PICTURE+"pin","edit"),match(PICTURE+"pin",studio+"activeWork"),
+        all_of(art._any(eq(PICTURE+"pin","live"),eq(PICTURE+"pin","current")),
+               match(PICTURE+"pinnedKey",studio+"activeWork"))))
+    for on,condition in ((True,wall),(False,art._not(wall))):
+        declare(editor,"atelier-wall-status-"+str(on).lower(),"atelier-wall-status",condition,
+                [put("displayName","Home follows this painting" if on else "Unlisting keeps pins live")],level=True)
+
+    # Freeze the last successful page. Select the smallest listed page above it,
+    # wrapping to the lowest listed page. This order is independent of traversal.
+    # No scan per frame and no per-original Law or host-side catalog.
+    exhibit = next(o for o in home["world"]["objects"] if o["objectID"]=="atelier-exhibit")
+    exhibit["authoredProperties"]["lastOfferPage"] = number(0)
+    objects["atelier-artwork"]["authoredProperties"]["offerPage"] = number(0)
+    cursor = PICTURE+"lastOfferPage"
+    best = studio+"offerPage"
+    offered = studio+"offeredKey"
+    declare(home,"room-remember-offer","atelier-exhibit",all_of(eq("pin","listing"),eq("wantsPainting",True)),
+            [put("pin","live"),cell("lastOfferPage",best,"copy")],accepted)
+    event = "listed-works-requested"
+    declare(home,"room-find-offer","atelier-exhibit",eq("wantsPainting",False),
+            [put(offered,""),dict(kind=0,path=best,operand=number(0)),dict(kind=10,eventType=event)],
+            "painting-observation-bound")
+    above = dict(kind=0,path="page",op=4,operandPath=cursor)
+    best_above = dict(kind=0,path=best,op=4,operandPath=cursor)
+    earlier = dict(kind=0,path="page",op=2,operandPath=best)
+    improves = art._any(eq(offered,""),all_of(above,art._not(best_above)),
+                        all_of(above,best_above,earlier),
+                        all_of(art._not(above),art._not(best_above),earlier))
+    lid = "room-select-listed"
+    record = law(lid,"atelier-sheet",all_of(eq("book",book),eq("isPainting",True),
+                 eq("listedAtHome",True),art._cmp_ne("paintingKey",value("")),improves),
+                 [dict(kind=5,bindTogether=[cell(best,"page","copy"),cell(offered,"paintingKey","copy")])],
+                 event=event)
+    record["law"].update(scope=1,targets=[])
+    write(root,"law",lid,record)
+    home["lawRefs"].append(lid)
+
+
+def author_pair(root, home, editor, objects, declare, gallery, source, collection, coherent, discovery, rotation):
     # Each original starts from the blank easel. Apply any imported
     # canvas to the easel only after every original has been created.
     from copy import deepcopy
@@ -518,6 +634,9 @@ def author_pair(root, home, editor, objects, declare, gallery, source, collectio
     keys = ("canvas", "undo", "redo", "canUndo", "canRedo", "revision")
     if gallery:
         keys += tuple(k+str(n) for n in range(2,5) for k in ("undo","redo","canUndo","canRedo"))
+    if rotation:
+        easel["listedAtHome"] = value(False)
+        keys += ("listedAtHome",)
     if collection:
         # Scope Everyone can see other Zones. A page number is meaningful
         # only inside the authored collection that assigned it.
@@ -750,6 +869,8 @@ def main():
     mode.add_argument("--verify-safety", action="store_true", help="Exercise Pass 3 save, entry, link, and scale checks")
     parser.add_argument("--atelier", action="store_true", help="Use the separate Garden Room with Pixel Atelier")
     parser.add_argument("--exhibition", action="store_true", help="Use a separate Atelier with reversible hanging")
+    parser.add_argument("--listings", action="store_true", help="List multiple originals and rotate the wall")
+    parser.add_argument("--live-offers", action="store_true", help="Offer or withdraw an original while running")
     parser.add_argument("--discovery", action="store_true", help="Compile invited workshop offers into a separate room")
     parser.add_argument("--archive", action="store_true", help="Retain field snapshots on disk in a separate room")
     parser.add_argument("--deferred", action="store_true", help="Decode retained history only on undo or redo")
@@ -764,6 +885,10 @@ def main():
         resume.add_argument(f"--resume-exhibition-v{edition}", action="store_const", const=edition,
                             dest="resume", help=f"Open an existing v{edition} trial")
     args = parser.parse_args()
+    if args.listings:
+        args.live_offers = True
+    if args.live_offers:
+        args.discovery = True
     if args.discovery:
         args.archive = True
     if args.archive:
@@ -795,7 +920,7 @@ def main():
         parser.error("The safety suite targets the original Garden Room layout")
     room_dir = "garden-room-atelier-v1" if args.atelier else "garden-room-v1"
     if args.exhibition:
-        editions = [(11,args.discovery), ("10.2",args.archive), ("10.1",args.deferred), (10,args.compact), (9,args.coherent), (8,args.pins), (7,args.collection),
+        editions = [(13,args.listings), (12,args.live_offers), (11,args.discovery), ("10.2",args.archive), ("10.1",args.deferred), (10,args.compact), (9,args.coherent), (8,args.pins), (7,args.collection),
                     (6,args.gallery), (5,args.pair)]
         edition = args.resume or next((v for v, enabled in editions if enabled), 4)
         room_dir = f"garden-room-exhibition-v{edition}"
@@ -826,7 +951,7 @@ def main():
                 source = parent/"garden-room-exhibition-v5"/"data"
                 import_previous = args.gallery and not verify_mode and (source/"zones/PixelAtelier/zone.ecform").exists()
                 seed(initial, atelier=args.atelier, exhibition=args.exhibition, pair=args.pair,
-                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection, pinning=args.pins, coherent=args.coherent, compact=args.compact, deferred=args.deferred, archived=args.archive, discovery=args.discovery)
+                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection, pinning=args.pins, coherent=args.coherent, compact=args.compact, deferred=args.deferred, archived=args.archive, discovery=args.discovery, live=args.live_offers, rotation=args.listings)
                 initial.rename(data)
         elif (not (data/"garden-room.json").is_file() or data.is_symlink()
               or any(p.is_symlink() for p in data.rglob("*"))):
@@ -922,6 +1047,18 @@ def main():
                 pairs.extend([("pair-paint-home", "pair-cold-home"),
                               ("pair-paint-home", "pair-reopen-home"),
                               ("pair-paint-easel", "pair-reopen-easel")])
+            if args.listings:
+                trial = make_substage("listings", copy_from=data)
+                for phase in ("list-create","list-reopen","list-unlisted"):
+                    run_phase(exe,trial,phase)
+                if filecmp.cmp(trial/"before-stroke.png",trial/"after-stroke.png",shallow=False):
+                    raise ValueError("Later stroke did not reach the live pin")
+            elif args.live_offers:
+                trial = make_substage("live", copy_from=data)
+                for phase in ("live-create","live-reopen","live-withdrawn"):
+                    run_phase(exe,trial,phase)
+                if not filecmp.cmp(trial/"live-hung.png",trial/"live-retained.png",shallow=False):
+                    raise ValueError("Withdrawal changed a previously accepted pin")
             if args.discovery:
                 trial = make_substage("offers", copy_from=data)
                 for phase in ("offer-hang","offer-reopen"):

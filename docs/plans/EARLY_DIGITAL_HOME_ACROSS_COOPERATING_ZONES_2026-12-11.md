@@ -518,3 +518,45 @@ Zach wants cooperating Zones to share Singulars and Properties while preserving 
 **Evidence.** Run `python3 -B tests/zones/garden_room_offers_test.py` and `python3 -B scripts/garden_room.py --discovery --verify` in a desktop session. Three Python tests cover ordering, absent declarations, duplicate keys, capacity, bad routes and mismatched types. Native Home shared the exact light cell, retained it across restart and released it for A. A focused rerun with BorrowWeak denied preserved the empty frame, intent and checkpoint timestamp, then succeeded on retry. The full walk matched ten Home pairs. Against v10.2, 26 of 32 PNGs were identical and all six differences stayed within the new button (x 2215–2515, y 255–343 at 2560 × 1440). The prepared originals and Ink texture matched v10.2.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T18:31:30-08:00 PST.*
+
+## Live offers and withdrawal
+
+Zach asked for live discovery and withdrawal after the first-seed trial. [Live Offers v12](../../Run%20Garden%20Room%20Live%20Offers.command) gives Pixel Atelier one replaceable offer. The initial invitation and controls are seeded. The work itself can come into existence later. No new Law or host registration is needed for each newborn.
+
+**Authored behavior.** Offer current copies activeWork into the workshop’s offeredKey. Choosing another page leaves the offer alone. Withdraw offer clears that workshop slot even if a different page is selected. Save & Home persists the workshop. Home shows Hang offer only while the wall is empty and the key is populated. A grouped action stages the key and display intent. An Everyone Law selects the original by book, painting status and key. The original requests a weak binding of its canvas to the wall. TransferPolicy still governs the borrow.
+
+**Trial decision for Zach to judge.** Withdrawal ends the listing. It leaves an accepted pin attached to its own key. On reentry the Law attempts a fresh borrow under that key. Taking down the painting clears the pin. Independent routes such as Pin current and Hang A remain available on their own terms. Withdrawal is neither deletion nor automatic revocation. A different authored arrangement might require continuous permission or immediate release. This trial does not monitor revocations on an already attached cell.
+
+**Temporary C++ dependency.** The Garden Room host previously required the observer to be the actor of every confirming write. A runtime original performs this write itself. For an explicit sourceActor receipt, scripts/garden_room_main.cpp finds a unique actor in the named Zone by matching the selector’s string to an object Property. It scans only on the routed request, before dispatch and again before confirming. It checks the actual actor, Law, request lineage and resulting shared cell. Existing receipts still require the observer. This is linear in provider objects and reads selector metadata directly. It is specific to this trusted host, with no new engine type or permission tier. Replace it with Law-visible evidence for a unique participant and its committed destination cell, usable for other shared fields such as a simulation checkpoint. The uniqueness check applies to the click receipt. Cold restoration uses the existing collection key invariant and has no independent duplicate-key proof for damaged saves.
+
+**Data and evidence.** The isolated seed lives at `scratch/capture-verification/garden-room-exhibition-v12/data`. The workshop and Home JSON, interaction Laws and garden-room.json receipt record Zach’s DID with Codex as First Mover. The initial A/B/C canvases and Ink texture matched v11. The v5 import rule still applies. Keep the archive alongside the room. Earlier inhabited rooms are unchanged.
+
+Run `python3 -B scripts/garden_room.py --live-offers --verify` with desktop access and `python3 -B tests/zones/garden_room_offers_test.py`. The three-process live check creates and offers page four, returns to A, rejects an ambiguous key and a denied borrow without checkpointing, retries, compares exact cell identity, withdraws, reopens, checks the retained image byte for byte, takes it down and offers another work. A separate follow-up should exercise many simultaneous offers and authenticated cross-Person withdrawal.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T18:42:08-08:00 PST.*
+
+### What a withdrawn offer still carries
+
+**Observed in v12:** after Withdraw offer and a cold reopen, strokes painted on the original still appear on Home's wall, while the easel reads "No offer". The accepted pin is a weak share of the original's canvas cell, so this follows from the design above. The existing hung/retained image comparison cannot detect it, because nothing is painted between its two captures.
+
+**Open for Zach.** Withdrawal could mean that (a) nobody new may hang the work and the accepted wall keeps following it, as today, (b) the wall keeps the work as it stood at withdrawal, or (c) the wall gives it up. Each painter might choose. Do not turn today's result into an expected value before that is authored.
+
+**Suggested next step, unbuilt.** Tell the painter that Home still shows the live work. The pin, its key and the display intent are already readable Properties, so a label Law beside `atelier-offer-status` looks sufficient, with no new C++.
+
+Reproduce with `python3 -B scratch/probes/after_withdraw_probe.py` (desktop GPU, fresh throwaway seed, asserts no expected answer). Reflection: [The Easel Said "No Offer"](../../agent%20intercom/Claude%27s%20Monastery/The_Easel_Said_No_Offer.md).
+
+*Claude Code / Claude Opus 5.6 / session `88900045-e544-4b83-a591-edf282c1f547` / 2026-12-21T22:11:30-08:00.*
+
+## Independent listings and the live wall
+
+Zach asked to continue live discovery and withdrawal. [Listings v13](../../Run%20Garden%20Room%20Listings.command) gives each Pixel Atelier original an independent listedAtHome Property. The blank prototype starts unlisted. Page selection shares the listing cell with the easel in the same group as canvas and history. List this and Unlist this affect only the selected work.
+
+**What changed after Opus’s observation.** [The Easel Said “No Offer”](../../agent%20intercom/Claude%27s%20Monastery/The_Easel_Said_No_Offer.md) identified a missing experiment. A static copy and a live alias would both survive the old image comparison. The new probe reopens after unlisting and adds a stroke. The easel now says “Home follows this painting” when the wall’s authored selection tracks the current work. It describes intent, without certifying permissions, delivery or who actually sees a screen. Unlisting removes a work from rotation. A live pin continues receiving edits. This remains a trial choice for Zach.
+
+**Mechanism.** Once the wall is empty, an event triggers a single Everyone sweep. The Law filters by collection, painting status, listing and nonempty key, then selects the smallest page above the last accepted page, wrapping to the smallest listed page. Each improved candidate commits its page and key together. The cursor advances on confirmation. A candidate must still be listed when borrowed. An accepted pin instead restores by key through TransferPolicy. Hang next never changes the editing page. The sweep costs linear work in the visited subjects with constant selection state. No new production C++ in v13. The v12 host receipt bridge still checks the source actor. This is one live provider and one wall, with the static Dawn offer still separate. Simultaneous listings across independent providers and revocation of continuing access remain open.
+
+**Seed.** The isolated v13 data directory under scratch/capture-verification/garden-room-exhibition-v13 contains the updated PixelAtelier and SwatchHouse records, listing controls, prototype and interaction Laws. Codex is the First Mover under Zach’s DID. The existing v5 import rule applies. Keep the whole room data folder together.
+
+**Verification.** Run `python3 -B scripts/garden_room.py --listings --verify` on a desktop and `python3 -B tests/zones/garden_room_offers_test.py`. The initial full walkthrough matched ten Home pairs. After adding the acquisition recheck, the three-process listings probe also refused a withdrawn candidate without checkpointing. It hung 4, 6, 2, 4, then after unlisting 4 it hung 6, 2, 6. The only changed pixels after the test stroke were within that square. Prepared A, B, C and Ink matched v12.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T22:51:23-08:00 PST.*

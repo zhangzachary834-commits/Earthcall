@@ -18,6 +18,12 @@ December 1 [groundwork checkpoint](../../../audits/AUTHORED_ZONE_ORDERING_PHASE0
 
 ## Early digital home across cooperating Zones
 
+- [ ] In [Listings v13](../../../../Run%20Garden%20Room%20Listings.command), use **List this** on several different originals. Return Home, take down and **Hang next** repeatedly. Unlist the one on the wall and paint another stroke. Does **Home follows this painting** make it clear what will happen? Confirm that the stroke appears at Home and the next rotation skips that work. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T22:51:23-08:00 PST.*
+
+- [ ] Open [Live Offers v12](../../../../Run%20Garden%20Room%20Live%20Offers.command), take down the painting, create and paint a new one, choose **Offer current**, select A, then **Save & Home** and **Hang offer**. Does the new work appear? Withdraw the offer in Pixel Atelier and return. Should the accepted pin remain as it does here? Take it down and check that Hang offer disappears. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T18:42:08-08:00 PST.*
+
+- [ ] In [Live Offers v12](../../../../Run%20Garden%20Room%20Live%20Offers.command), hang an offered painting, press **Withdraw offer**, add one more stroke and choose **Save & Home**. The new stroke will be on the wall. Is that what withdrawing should mean? If you can, have a friend do it and ask "Who can see what you just painted?" before they look. [The three meanings](../../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#what-a-withdrawn-offer-still-carries). *Claude Code / Claude Opus 5.6 / session `88900045-e544-4b83-a591-edf282c1f547` / 2026-12-21T22:11:30-08:00.*
+
 - [ ] Open [Discovery v11](../../../../Run%20Garden%20Room%20Discovery.command), take down the painting and choose **Hang dawn** on the right. Reopen the room. Does the sunrise stay on the wall, and is it clear that Edit painting still opens Pixel Atelier? Take it down and hang A again. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T18:31:30-08:00 PST.*
 
 - [ ] Open [Archive v10.2](../../../../Run%20Garden%20Room%20Archive.command), draw four strokes, undo twice, save and reopen. Redo twice. Do both strokes return exactly and does each click still feel immediate? Keep the whole data folder together. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T17:59:55-08:00 PST.*
@@ -69,3 +75,10 @@ The local live gate and independent MCP clients pass; these checks confirm the a
 - [ ] In the installed Earthcall Sandbox Import app, refresh and select **Gemini Shared Workspace**; confirm its preview/handoff remains usable and the installed bidirectional merge controls remain available. Do not apply unreviewed changes merely to complete this check.
 
 Codex / GPT-6 / Sixth-One Sun / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` / 2026-12-08T13:00:56-08:00.
+
+## Zone-Native 3D Chess (5×5×5 Raumschach)
+
+- [ ] Launch Earthcall (which seeds `saves/zones/Chess3D` into the data home on boot), open **Chess 3D (Raumschach 5x5x5)**, and verify all 5 translucent glass levels, 4 brass pillars, 2 side capture racks, and all 40 sculpted pieces (especially the pearl-gold and royal-amethyst Unicorn cones) are legible and brightly lit above the floor with zero clipping.
+- [ ] Click a White piece to verify it lifts `+0.35 m`, click it again to verify it lowers/deselects, switch to a friendly piece, then move a White pawn straight up (`+Z`) onto Level 3, leap a 3D Knight (`dx² + dy² + dz² = 5`), and try a Unicorn 3D space diagonal — report whether clicking through upper glass levels hits the intended lower-level cell cleanly. [Task record](../Specific%20Tasks/Zones%20and%20Ourverse/Zone_Native_3D_Chess/Zone_Native_3D_Chess.md).
+
+*Antigravity / Gemini Helium / session `e1346ea7-7d86-4945-8831-01e3e33dd09a` / 2026-12-21.*

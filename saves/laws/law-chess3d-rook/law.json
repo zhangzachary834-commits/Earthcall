@@ -1,0 +1,687 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-chess3d-rook",
+  "injected_by": "Antigravity / Gemini Helium, 2026-12-21 Raumschach 5x5x5 3D Chess Zone authoring",
+  "law": {
+    "id": "law-chess3d-rook",
+    "name": "raumschach-rook-move",
+    "enabled": true,
+    "activation": 0,
+    "scope": 1,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 3,
+      "children": [
+        {
+          "kind": 2,
+          "relationType": "instance-of",
+          "otherId": "category.chess3d.piece"
+        },
+        {
+          "kind": 0,
+          "path": "onBoard",
+          "op": 0,
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        },
+        {
+          "kind": 0,
+          "path": "isSelected",
+          "op": 0,
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        },
+        {
+          "kind": 0,
+          "path": "chessRole",
+          "op": 0,
+          "operand": {
+            "t": "int",
+            "v": 1
+          }
+        },
+        {
+          "kind": 0,
+          "path": "chessColor",
+          "op": 0,
+          "operandPath": "@state.chess3d.turn"
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.selectionActive",
+          "op": 0,
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.gameOver",
+          "op": 0,
+          "operand": {
+            "t": "bool",
+            "v": false
+          }
+        },
+        {
+          "kind": 5,
+          "children": [
+            {
+              "kind": 9,
+              "beingKind": 1,
+              "children": [
+                {
+                  "kind": 3,
+                  "children": [
+                    {
+                      "kind": 2,
+                      "relationType": "instance-of",
+                      "otherId": "category.chess3d.piece"
+                    },
+                    {
+                      "kind": 0,
+                      "path": "onBoard",
+                      "op": 0,
+                      "operand": {
+                        "t": "bool",
+                        "v": true
+                      }
+                    },
+                    {
+                      "kind": 0,
+                      "path": "gridX",
+                      "op": 0,
+                      "operandPath": "@state.chess3d.targetX"
+                    },
+                    {
+                      "kind": 0,
+                      "path": "gridY",
+                      "op": 0,
+                      "operandPath": "@state.chess3d.targetY"
+                    },
+                    {
+                      "kind": 0,
+                      "path": "gridZ",
+                      "op": 0,
+                      "operandPath": "@state.chess3d.targetZ"
+                    },
+                    {
+                      "kind": 0,
+                      "path": "chessColor",
+                      "op": 0,
+                      "operandPath": "@state.chess3d.turn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": 3,
+          "children": [
+            {
+              "kind": 4,
+              "children": [
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.steps",
+                  "op": 2,
+                  "operand": {
+                    "t": "int",
+                    "v": 2
+                  }
+                },
+                {
+                  "kind": 5,
+                  "children": [
+                    {
+                      "kind": 9,
+                      "beingKind": 1,
+                      "children": [
+                        {
+                          "kind": 3,
+                          "children": [
+                            {
+                              "kind": 2,
+                              "relationType": "instance-of",
+                              "otherId": "category.chess3d.piece"
+                            },
+                            {
+                              "kind": 0,
+                              "path": "onBoard",
+                              "op": 0,
+                              "operand": {
+                                "t": "bool",
+                                "v": true
+                              }
+                            },
+                            {
+                              "kind": 0,
+                              "path": "gridX",
+                              "op": 0,
+                              "operandPath": "@state.chess3d.s1x"
+                            },
+                            {
+                              "kind": 0,
+                              "path": "gridY",
+                              "op": 0,
+                              "operandPath": "@state.chess3d.s1y"
+                            },
+                            {
+                              "kind": 0,
+                              "path": "gridZ",
+                              "op": 0,
+                              "operandPath": "@state.chess3d.s1z"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": 4,
+              "children": [
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.steps",
+                  "op": 2,
+                  "operand": {
+                    "t": "int",
+                    "v": 3
+                  }
+                },
+                {
+                  "kind": 5,
+                  "children": [
+                    {
+                      "kind": 9,
+                      "beingKind": 1,
+                      "children": [
+                        {
+                          "kind": 3,
+                          "children": [
+                            {
+                              "kind": 2,
+                              "relationType": "instance-of",
+                              "otherId": "category.chess3d.piece"
+                            },
+                            {
+                              "kind": 0,
+                              "path": "onBoard",
+                              "op": 0,
+                              "operand": {
+                                "t": "bool",
+                                "v": true
+                              }
+                            },
+                            {
+                              "kind": 0,
+                              "path": "gridX",
+                              "op": 0,
+                              "operandPath": "@state.chess3d.s2x"
+                            },
+                            {
+                              "kind": 0,
+                              "path": "gridY",
+                              "op": 0,
+                              "operandPath": "@state.chess3d.s2y"
+                            },
+                            {
+                              "kind": 0,
+                              "path": "gridZ",
+                              "op": 0,
+                              "operandPath": "@state.chess3d.s2z"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": 4,
+              "children": [
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.steps",
+                  "op": 2,
+                  "operand": {
+                    "t": "int",
+                    "v": 4
+                  }
+                },
+                {
+                  "kind": 5,
+                  "children": [
+                    {
+                      "kind": 9,
+                      "beingKind": 1,
+                      "children": [
+                        {
+                          "kind": 3,
+                          "children": [
+                            {
+                              "kind": 2,
+                              "relationType": "instance-of",
+                              "otherId": "category.chess3d.piece"
+                            },
+                            {
+                              "kind": 0,
+                              "path": "onBoard",
+                              "op": 0,
+                              "operand": {
+                                "t": "bool",
+                                "v": true
+                              }
+                            },
+                            {
+                              "kind": 0,
+                              "path": "gridX",
+                              "op": 0,
+                              "operandPath": "@state.chess3d.s3x"
+                            },
+                            {
+                              "kind": 0,
+                              "path": "gridY",
+                              "op": 0,
+                              "operandPath": "@state.chess3d.s3y"
+                            },
+                            {
+                              "kind": 0,
+                              "path": "gridZ",
+                              "op": 0,
+                              "operandPath": "@state.chess3d.s3z"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": 4,
+          "children": [
+            {
+              "kind": 3,
+              "children": [
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.adx",
+                  "op": 4,
+                  "operand": {
+                    "t": "int",
+                    "v": 0
+                  }
+                },
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.ady",
+                  "op": 0,
+                  "operand": {
+                    "t": "int",
+                    "v": 0
+                  }
+                },
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.adz",
+                  "op": 0,
+                  "operand": {
+                    "t": "int",
+                    "v": 0
+                  }
+                }
+              ]
+            },
+            {
+              "kind": 3,
+              "children": [
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.adx",
+                  "op": 0,
+                  "operand": {
+                    "t": "int",
+                    "v": 0
+                  }
+                },
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.ady",
+                  "op": 4,
+                  "operand": {
+                    "t": "int",
+                    "v": 0
+                  }
+                },
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.adz",
+                  "op": 0,
+                  "operand": {
+                    "t": "int",
+                    "v": 0
+                  }
+                }
+              ]
+            },
+            {
+              "kind": 3,
+              "children": [
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.adx",
+                  "op": 0,
+                  "operand": {
+                    "t": "int",
+                    "v": 0
+                  }
+                },
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.ady",
+                  "op": 0,
+                  "operand": {
+                    "t": "int",
+                    "v": 0
+                  }
+                },
+                {
+                  "kind": 0,
+                  "path": "@state.chess3d.adz",
+                  "op": 4,
+                  "operand": {
+                    "t": "int",
+                    "v": 0
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "gridX",
+          "bindings": {
+            "tx": "@state.chess3d.targetX"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "tx": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "gridY",
+          "bindings": {
+            "ty": "@state.chess3d.targetY"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "ty": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "gridZ",
+          "bindings": {
+            "tz": "@state.chess3d.targetZ"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "tz": 1.0
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 0,
+          "path": "hasMoved",
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        },
+        {
+          "kind": 0,
+          "path": "isSelected",
+          "operand": {
+            "t": "bool",
+            "v": false
+          }
+        },
+        {
+          "kind": 8,
+          "path": "position.x",
+          "bindings": {
+            "tx": "@state.chess3d.targetX"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.25,
+                        "factors": {
+                          "tx": 1.0
+                        }
+                      },
+                      {
+                        "c": -2.5
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "position.y",
+          "bindings": {
+            "tz": "@state.chess3d.targetZ",
+            "ro": "restOffset"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 2.0,
+                        "factors": {
+                          "tz": 1.0
+                        }
+                      },
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "ro": 1.0
+                        }
+                      },
+                      {
+                        "c": 0.65
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "position.z",
+          "bindings": {
+            "ty": "@state.chess3d.targetY"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.25,
+                        "factors": {
+                          "ty": 1.0
+                        }
+                      },
+                      {
+                        "c": -2.5
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.selectionActive",
+          "operand": {
+            "t": "bool",
+            "v": false
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.selectedX",
+          "operand": {
+            "t": "int",
+            "v": -1
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.selectedY",
+          "operand": {
+            "t": "int",
+            "v": -1
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.selectedZ",
+          "operand": {
+            "t": "int",
+            "v": -1
+          }
+        },
+        {
+          "kind": 1,
+          "path": "@state.chess3d.moveCount",
+          "operand": {
+            "t": "int",
+            "v": 1
+          }
+        },
+        {
+          "kind": 10,
+          "eventType": "piece-moved"
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "board-clicked"
+  ]
+}

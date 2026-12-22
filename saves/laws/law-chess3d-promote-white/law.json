@@ -1,0 +1,101 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-chess3d-promote-white",
+  "injected_by": "Antigravity / Gemini Helium, 2026-12-21 Raumschach 5x5x5 3D Chess Zone authoring",
+  "law": {
+    "id": "law-chess3d-promote-white",
+    "name": "promote-white-pawn-to-queen",
+    "enabled": true,
+    "activation": 0,
+    "scope": 0,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 3,
+      "children": [
+        {
+          "kind": 2,
+          "relationType": "instance-of",
+          "otherId": "category.chess3d.piece"
+        },
+        {
+          "kind": 0,
+          "path": "onBoard",
+          "op": 0,
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        },
+        {
+          "kind": 0,
+          "path": "chessColor",
+          "op": 0,
+          "operand": {
+            "t": "int",
+            "v": 0
+          }
+        },
+        {
+          "kind": 0,
+          "path": "chessRole",
+          "op": 0,
+          "operand": {
+            "t": "int",
+            "v": 0
+          }
+        },
+        {
+          "kind": 0,
+          "path": "gridY",
+          "op": 0,
+          "operand": {
+            "t": "int",
+            "v": 4
+          }
+        },
+        {
+          "kind": 0,
+          "path": "gridZ",
+          "op": 0,
+          "operand": {
+            "t": "int",
+            "v": 4
+          }
+        }
+      ]
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 0,
+          "path": "chessRole",
+          "operand": {
+            "t": "int",
+            "v": 4
+          }
+        },
+        {
+          "kind": 0,
+          "path": "displayName",
+          "operand": {
+            "t": "string",
+            "v": "White Promoted Queen"
+          }
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "piece-moved"
+  ]
+}
