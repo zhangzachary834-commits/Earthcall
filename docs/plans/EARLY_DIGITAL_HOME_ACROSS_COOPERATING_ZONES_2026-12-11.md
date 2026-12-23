@@ -688,3 +688,11 @@ Zach requested the next transaction pass. A listing may stay unchanged while the
 I extended the C++ validation boundary because the authored predicate cannot by itself protect the interval after its last evaluation. The next step is to distinguish an authored requirement for one particular edge from a requirement for any matching edge. Preserve Zach’s route-sensitive jurisdiction distinction. Only the relevant authored act and route can establish whether two witnesses are interchangeable. Negative predicates need evidence that no matching edge appeared.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T14:56:40-08:00 PST.*
+
+## Absence at publication
+
+Zach requested the next pass after positive Relation continuity. I chose to test a route whose authored condition requires the absence of a matching edge. The [technical report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#absence-at-publication) records where the predicate applies and how it fails. The C++ change belongs inside grouped validation because an earlier Law cannot rule out a later insertion.
+
+The [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) still uses the same room. Only the verification copy’s `garden-room.json` adds the negative condition to the candidate template under its existing author. Codex stages a synthetic `fixture-suspended` Relation there for the test. No new playable rule or save migration. Next, decide how compound expressions can select alternative sufficient evidence without an unrelated failed branch vetoing publication.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T15:02:21-08:00 PST.*

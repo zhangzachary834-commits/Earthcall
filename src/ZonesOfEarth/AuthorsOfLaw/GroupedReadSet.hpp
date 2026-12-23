@@ -3,6 +3,7 @@
 #include "ConstructedBeing/Singular/Singular.hpp"
 #include "Singularity/TransferPolicy.hpp"
 #include <optional>
+#include <set>
 #include <unordered_map>
 
 // Transient optimistic validation for one synchronous Law dispatch. No world
@@ -56,6 +57,13 @@ class GroupedReadSet {
     // during the same tick. Only the publishing subject's witnesses apply.
     using Witnesses=std::unordered_map<const Relation*,std::function<bool()>>;
     std::unordered_map<const Singular*,Witnesses> relations;
+    struct Absences {
+        std::set<std::pair<std::string,std::string>> queries;
+        std::vector<const Singular*> zones;
+        bool unresolved=false;
+    };
+    std::unordered_map<const Singular*,Absences> absences;
+    static bool stillAbsent(const Singular&,const Absences&);
     bool invalid=false;
 public:
     GroupedReadSet(std::string scope, std::function<bool()> stable)
@@ -81,10 +89,15 @@ public:
     }
     static bool recording() { return active && !active->invalid; }
     static void observeRelated(const Singular& subject,const Relation& edge);
+    static void observeAbsence(const Singular&,const std::string& type,std::string other);
     static bool consume(const std::string& scope,const Singular& subject) {
         auto* set=active;
         if (!set || set->invalid || set->name!=scope || !set->sameMembership) return false;
         set->invalid=true; // one publication attempt per scope, including failures
+        // Enumerate providers before the remaining membership, policy and
+        // scalar checks. No callbacks between the final checks and writes.
+        if (auto it=set->absences.find(&subject);it!=set->absences.end())
+            if (!stillAbsent(subject,it->second)) return false;
         if (!set->sameMembership() ||
             set->revision!=TransferPolicy::instance().accessPolicyRevision()) return false;
         if (auto it=set->relations.find(&subject);it!=set->relations.end())

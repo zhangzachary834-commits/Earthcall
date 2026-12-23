@@ -51,6 +51,100 @@ void GroupedReadSet::observeRelated(const Singular& subject,const Relation& edge
     witnesses.emplace(&edge,[]{return false;});
 }
 
+// Use exactly the same direction, wildcard and saved-endpoint rules on
+// the indexed fast path and on the full graph at publication.
+static bool matchesRelation(const Singular& subject,const std::string& type,
+                            const std::string& other,const std::vector<Relation*>& edges,bool record) {
+    const Singular* self = &subject;
+    // The subject's stable identifier, computed only if some edge
+    // actually needs it — most edges are bound, and for those the
+    // pointer answers without building a string.
+    std::string selfId;
+    bool haveSelfId = false;
+    const auto isSelf = [&](const Singular* endpoint, const std::string& keptId) {
+        // BOUND: the pointer is exact and free.
+        if (endpoint) return endpoint == self;
+        // UNBOUND OR FORGOTTEN: the endpoint has no pointer but
+        // KEEPS its identifier (Relation::Endpoint::id() returns
+        // savedId; forget() keeps it; loadFromJson keeps unbound
+        // edges "for a later bind"). Stable Identifiers is a
+        // non-negotiable: that name IS the being.
+        //
+        // Comparing pointers alone was a regression (Formation Rete
+        // rung 4, 2026-09-10): a null pointer never equals a live
+        // subject, so every edge whose endpoint was unbound — or
+        // forgotten when a being was freed and then recreated under
+        // the same name by a Zone reload — silently stopped
+        // matching. Guarded by related_identity_endpoint_test.
+        if (keptId.empty()) return false;
+        if (!haveSelfId) { selfId = subject.getIdentifier(); haveSelfId = true; }
+        return !selfId.empty() && keptId == selfId;
+    };
+
+    for (const Relation* rel : edges) {
+        if (!rel) continue;
+        if (!type.empty() && rel->type != type) continue;
+
+        // aId()/bId() are only built when the pointer is absent,
+        // which is when they are needed; a bound endpoint never pays
+        // for a string here.
+        const bool isSource = isSelf(rel->a(), rel->a() ? std::string() : rel->aId());
+        const bool isTarget = isSelf(rel->b(), rel->b() ? std::string() : rel->bId());
+        // Direction is honored exactly as before: a directed
+        // relation holds only OF its source.
+        if (rel->directed ? !isSource : (!isSource && !isTarget)) continue;
+
+        if (other.empty()) {
+            if (record && GroupedReadSet::recording()) GroupedReadSet::observeRelated(subject,*rel);
+            return true;
+        }
+
+        // The far end, by the same rule: bound -> its identifier;
+        // unbound -> the identifier it kept.
+        const std::string farId = isSource ? rel->bId() : rel->aId();
+        if (!farId.empty() && farId == other) {
+            if (record && GroupedReadSet::recording()) GroupedReadSet::observeRelated(subject,*rel);
+            return true;
+        }
+    }
+    return false;
+}
+
+void GroupedReadSet::observeAbsence(const Singular& subject,const std::string& type,std::string other) {
+    auto& evidence=active->absences[&subject];
+    auto& world=Universe::instance();
+    if (other=="@event.subject" || other=="@event.object") {
+        auto* participant=other=="@event.subject" ? world.applicationEventSubject() : world.applicationEventObject();
+        if (!world.hasApplicationEvent() || !participant || (other=participant->getIdentifier()).empty()) {
+            evidence.unresolved=true;
+            return;
+        }
+    }
+    // An unavailable graph is not evidence of absence. Retain only zone
+    // identities, never the event or a pointer to a missing edge.
+    if (world.zones().empty()) evidence.unresolved=true;
+    for (auto* zone:world.zones())
+        if (std::find(evidence.zones.begin(),evidence.zones.end(),zone)==evidence.zones.end())
+            evidence.zones.push_back(zone);
+    evidence.queries.emplace(type,std::move(other));
+}
+
+bool GroupedReadSet::stillAbsent(const Singular& subject,const Absences& evidence) {
+    if (evidence.unresolved || evidence.queries.empty()) return false;
+    auto& world=Universe::instance();
+    // Include provider-only indexed candidates and scan the live graph too:
+    // an in-place retarget may not have invalidated the endpoint index.
+    std::vector<Relation*> edges;
+    world.relationsInvolving(subject,edges);
+    const auto all=world.relations();
+    for (const auto* prior:evidence.zones)
+        if (std::find(world.zones().begin(),world.zones().end(),prior)==world.zones().end()) return false;
+    for (const auto& [type,other]:evidence.queries)
+        if (matchesRelation(subject,type,other,all,false) ||
+            matchesRelation(subject,type,other,edges,false)) return false;
+    return true;
+}
+
 namespace {
 
 const char* opName(ConditionNode::Op op) {
@@ -384,32 +478,6 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                 // named. That also DEREFERENCES FEWER FAR ENDS than before: a
                 // relation may outlive its endpoints (rung 0), and the old
                 // path touched every far end in the world on every evaluation.
-                const Singular* self = &subject;
-                // The subject's stable identifier, computed only if some edge
-                // actually needs it — most edges are bound, and for those the
-                // pointer answers without building a string.
-                std::string selfId;
-                bool haveSelfId = false;
-                const auto isSelf = [&](const Singular* endpoint, const std::string& keptId) {
-                    // BOUND: the pointer is exact and free.
-                    if (endpoint) return endpoint == self;
-                    // UNBOUND OR FORGOTTEN: the endpoint has no pointer but
-                    // KEEPS its identifier (Relation::Endpoint::id() returns
-                    // savedId; forget() keeps it; loadFromJson keeps unbound
-                    // edges "for a later bind"). Stable Identifiers is a
-                    // non-negotiable: that name IS the being.
-                    //
-                    // Comparing pointers alone was a regression (Formation Rete
-                    // rung 4, 2026-09-10): a null pointer never equals a live
-                    // subject, so every edge whose endpoint was unbound — or
-                    // forgotten when a being was freed and then recreated under
-                    // the same name by a Zone reload — silently stopped
-                    // matching. Guarded by related_identity_endpoint_test.
-                    if (keptId.empty()) return false;
-                    if (!haveSelfId) { selfId = subject.getIdentifier(); haveSelfId = true; }
-                    return !selfId.empty() && keptId == selfId;
-                };
-
                 // CANDIDATES: from the endpoint index when the world has one
                 // (EngineInit installs it), otherwise every relation. The loop
                 // below re-checks which end the subject is, the type, direction
@@ -420,33 +488,7 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                 if (!Universe::instance().relationsInvolving(subject, edges)) {
                     edges = Universe::instance().relations();
                 }
-                for (const Relation* rel : edges) {
-                    if (!rel) continue;
-                    if (!type.empty() && rel->type != type) continue;
-
-                    // aId()/bId() are only built when the pointer is absent,
-                    // which is when they are needed; a bound endpoint never pays
-                    // for a string here.
-                    const bool isSource = isSelf(rel->a(), rel->a() ? std::string() : rel->aId());
-                    const bool isTarget = isSelf(rel->b(), rel->b() ? std::string() : rel->bId());
-                    // Direction is honored exactly as before: a directed
-                    // relation holds only OF its source.
-                    if (rel->directed ? !isSource : (!isSource && !isTarget)) continue;
-
-                    if (other.empty()) {
-                        if (GroupedReadSet::recording()) GroupedReadSet::observeRelated(subject,*rel);
-                        return true;
-                    }
-
-                    // The far end, by the same rule: bound -> its identifier;
-                    // unbound -> the identifier it kept.
-                    const std::string farId = isSource ? rel->bId() : rel->aId();
-                    if (!farId.empty() && farId == other) {
-                        if (GroupedReadSet::recording()) GroupedReadSet::observeRelated(subject,*rel);
-                        return true;
-                    }
-                }
-                return false;
+                return matchesRelation(subject,type,other,edges,true);
             };
         }
         case Kind::Overlaps: {
@@ -497,10 +539,15 @@ ECA::ConditionPredicate ConditionNode::compile() const {
             for (const auto& c : children) compiled.push_back(c.compile());
             const Kind k = kind;
             const std::string desc = this->describe();
-            return [compiled, k, desc](const ECA::Event& e, const Singular& target) {
+            const bool negativeEdge=k==Kind::Not && children.size()==1 && children[0].kind==Kind::Related;
+            const auto absence=negativeEdge ? std::make_optional(std::make_pair(children[0].relationType,children[0].otherId))
+                                            : std::nullopt;
+            return [compiled, k, desc, absence](const ECA::Event& e, const Singular& target) {
                 bool res = false;
                 if (k == Kind::Not) {
                     res = !compiled.empty() && !compiled[0](e, target);
+                    if (res && absence && GroupedReadSet::recording())
+                        GroupedReadSet::observeAbsence(target,absence->first,absence->second);
                 } else if (k == Kind::All) {
                     res = true;
                     for (const auto& p : compiled) {

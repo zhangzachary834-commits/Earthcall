@@ -664,6 +664,36 @@ static void run(Session& session,const std::string& phase) {
                     read(open,"displayName")==PropertyValue("Open "+id),"Incorrect checked selection");
             require(read(notice,"unconfirmed")==PropertyValue(refused),"Incorrect checked feedback");
         };
+        if (phase=="checked-absence") {
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            auto blocker=std::make_shared<Relation>("fixture-suspended",view,garden,true,1.0f);
+            bool fired=false;
+            PolicyRule hook;
+            hook.op=AccessOp::Write;
+            hook.targetBearer=&view;
+            hook.pathPattern="color";
+            hook.governingLaw=session.laws.find("room-solid-search");
+            hook.filter=[&](const AccessContext&) {
+                if (!fired && read(scratch,"best")==PropertyValue(7.)) {
+                    fired=true;
+                    require(home.formation().addRelation(blocker),"Could not stage late Relation");
+                }
+                return false;
+            };
+            TransferPolicy::instance().addPolicyRule(hook);
+            click(1180,626);
+            TransferPolicy::instance().clearPolicyRules();
+            require(fired,"Absent-edge callback never ran");
+            selected(6,true);
+            require(read(view,"field.expr")==before,"Late blocker changed exhibit");
+            click(1180,626);
+            selected(6,true); // already present at the initial evaluation
+            blocker->type="fixture-inactive";
+            click(1180,626);
+            selected(7,false);
+            return;
+        }
         if (phase=="checked-relation") {
             selected(6,false);
             const auto before=read(view,"field.expr");

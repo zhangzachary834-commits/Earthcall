@@ -554,7 +554,40 @@ static void testRelatedContinuity() {
     world.setActiveZones(previous);
 }
 
+static void testAbsentRelation() {
+    Object source("source"),target("target"),other("other");
+    source.setObjectID("source");
+    target.setObjectID("target");
+    other.setObjectID("other");
+    source.setDynamicProperty("proof",true);
+    auto& world=Universe::instance();
+    auto previous=world.zones();
+    for (int trial=0;trial<10;++trial) {
+        Zone zone("negative-trial","default");
+        world.setActiveZones({&zone});
+        GroupedReadSet scope("negative",[]{return true;});
+        scope.watch("",source,"proof",true);
+        GroupedReadSet::observe(PropertyPath::parse("proof"),true);
+        if (trial==7) world.setApplicationEvent(&source,&target);
+        auto absent=ConditionNode::negate(ConditionNode::related(
+            trial==5?"":"suspended",trial==6?"":trial==7 || trial==8?"@event.object":"target")).compile();
+        assert(absent(ECA::Event{},source));
+        if (trial==7) world.clearApplicationEvent();
+        auto edge=std::make_shared<Relation>(trial==4 || trial==5?"other-kind":"suspended",
+            trial==1 || trial==2?target:source,
+            trial==1 || trial==2?source:trial==3 || trial==6?other:target,trial!=2);
+        if (trial==9) world.clearActiveZones();
+        else if (trial!=8) assert(zone.formation().addRelation(edge));
+        if (trial==0) edge->forgetEndpoint(&target);
+        const bool accepted=GroupedReadSet::consume("negative",source);
+        assert(accepted==(trial==1 || trial==3 || trial==4));
+        world.clearActiveZones();
+    }
+    world.setActiveZones(previous);
+}
+
 int main() {
+    testAbsentRelation();
     testRelatedContinuity();
     testSharedGroup();
     testValidatedTogether();

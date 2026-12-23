@@ -1386,6 +1386,18 @@ def main():
 
         if args.verify and args.checked:
             if args.atomic:
+                # Test-only route restriction. Never add a prohibition to
+                # the playable manifest or infer one from authorship.
+                sub=make_substage("absence",copy_from=data)
+                manifest=sub/"data/garden-room.json"
+                trial=json.loads(manifest.read_text())
+                candidate,=(r for r in trial["templates"][ROOM]
+                            if r["identifier"]=="room-solid-candidate-"+W)
+                body=candidate["law"]
+                body["conditionModel"]=all_of(body["conditionModel"],
+                    dict(kind=5,children=[dict(kind=2,relationType="fixture-suspended",otherId=SHOP)]))
+                manifest.write_text(json.dumps(trial))
+                run_phase(exe,sub,"checked-absence")
                 run_phase(exe,make_substage("relation",copy_from=data),"checked-relation")
                 run_phase(exe,make_substage("cell",copy_from=data),"checked-cell")
             if args.recheck:
