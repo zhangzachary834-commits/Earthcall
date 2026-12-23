@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""Deepen three existing Zones by adding authored beings to them. No engine code.
+
+    python3 scripts/deepen_three_zones.py                    # dry run: say what would be added
+    python3 scripts/deepen_three_zones.py --apply            # patch the live data home
+    python3 scripts/deepen_three_zones.py --apply --zone "Temple of Echoes"
+    python3 scripts/deepen_three_zones.py --root saves --apply   # patch this checkout's snapshot
+
+Quit Earthcall before --apply: a running app holds these Zones in memory, and its next Save
+Zone would write over the patch.
+
+This follows docs/architecture/law/FIRST_MOVER_AUTHORING.md section 7. It patches the file on
+disk and never regenerates it:
+
+  * it only ADDS, by stable id. A being, material, field or law that already exists is left
+    exactly as it is, including one of these that a Person has since changed;
+  * before replacing a file it takes the additions back out of the new document and requires
+    what remains to equal the old one, then re-reads the staged bytes and compares again;
+  * it refuses if the file on disk changed between being read and being replaced;
+  * the previous file is copied to a backup outside the Zone's folder first;
+  * Law files are written before the Zone that names them, so no Zone ever names a missing Law.
+
+Author of record: Zach. Injected by: Claude Code / session_01XS3MrXotdYBaqrKqtcZUhm, 2026-12-23.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import datetime
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import earthcall_data_home  # noqa: E402
+import zone_temple_of_echoes  # noqa: E402
+import zone_cavern_of_light  # noqa: E402
+import zone_celestial_zenith  # noqa: E402
+
+BUILDERS = {m.ZONE: m.build for m in (zone_temple_of_echoes, zone_cavern_of_light, zone_celestial_zenith)}
+STAMP = "2026-12-23T15:30:00-08:00"
+
+
+class Refused(RuntimeError):
+    pass
+
+
+# The engine resolves zone.ecsave, then zone.ecform, then zone.json. An .ecform is a msgpack
+# map with one key, MigrationRoot, holding the Zone's JSON text.
+def read_doc(path: Path):
+    raw = path.read_bytes()
+    if path.suffix == ".json":
+        return raw, json.loads(raw)
+    import msgpack
+    outer = msgpack.unpackb(raw, raw=False)
+    if set(outer) != {"MigrationRoot"}:
+        raise Refused(f"{path}: not the .ecform layout this script knows ({sorted(outer)})")
+    return raw, json.loads(outer["MigrationRoot"])
+
+
+def encode(path: Path, doc, raw: bytes, added) -> bytes:
+    """Write doc the way the file was already written. In an indented file every line that was
+    there stays as it was, and each added entry takes one line of its own, so a diff shows
+    exactly what arrived."""
+    compact = {"ensure_ascii": False, "separators": (",", ":")}
+    if path.suffix != ".json":
+        import msgpack
+        return msgpack.packb({"MigrationRoot": json.dumps(doc, **compact)}, use_bin_type=True)
+    if not raw.startswith(b"{\n"):
+        return json.dumps(doc, **compact).encode()
+    slim, held = copy.deepcopy(doc), {}
+    for kind, home, key in (("objects", slim["world"], "objectID"), ("materials", slim, "name"), ("spatialFields", slim, "id")):
+        fresh = set(added[kind])
+        for i, entry in enumerate(home.get(kind, [])):
+            if entry.get(key) in fresh:
+                mark = f"@@added:{kind}:{i}@@"
+                held[json.dumps(mark)] = json.dumps(entry, **compact)
+                home[kind][i] = mark
+    indent = len(raw[2:]) - len(raw[2:].lstrip(b" "))
+    text = json.dumps(slim, ensure_ascii=False, indent=indent)
+    for mark, line in held.items():
+        text = text.replace(mark, line, 1)
+    return (text + ("\n" if raw.endswith(b"\n") else "")).encode()
+
+
+def merge(doc, extra):
+    """Return (new document, what was added). Existing entries are never touched."""
+    new, added = copy.deepcopy(doc), {"objects": [], "materials": [], "spatialFields": [], "rootProperties": [], "lawRefs": []}
+    world = new.setdefault("world", {})
+    for kind, home, key in (("objects", world, "objectID"), ("materials", new, "name"), ("spatialFields", new, "id")):
+        have = {e.get(key) for e in home.get(kind, [])}
+        fresh = [e for e in extra[kind] if e[key] not in have]
+        if fresh:
+            home.setdefault(kind, []).extend(fresh)
+            added[kind] = [e[key] for e in fresh]
+    root = new.get("spatialRoot")
+    if not isinstance(root, dict):
+        raise Refused("the Zone has no spatialRoot to carry its reach of sight; open and save it once in Earthcall first")
+    props = root.setdefault("authoredProperties", {})
+    for k, value in extra["rootProperties"].items():
+        if k not in props:
+            props[k] = value
+            added["rootProperties"].append(k)
+    refs = new.setdefault("lawRefs", [])
+    for one in extra["laws"]:
+        if one["identifier"] not in refs:
+            refs.append(one["identifier"])
+            added["lawRefs"].append(one["identifier"])
+    return new, added
+
+
+def without(doc, added, original):
+    """Take exactly the additions back out, including containers that did not exist before."""
+    d = copy.deepcopy(doc)
+    for kind, home, was, key in (("objects", d["world"], original.get("world", {}), "objectID"),
+                                 ("materials", d, original, "name"), ("spatialFields", d, original, "id")):
+        gone = set(added[kind])
+        if kind in home:
+            home[kind] = [e for e in home[kind] if e.get(key) not in gone]
+            if kind not in was:
+                del home[kind]
+    if "world" not in original:
+        del d["world"]
+    for k in added["rootProperties"]:
+        del d["spatialRoot"]["authoredProperties"][k]
+    if "authoredProperties" not in original.get("spatialRoot", {}):
+        d["spatialRoot"].pop("authoredProperties", None)
+    d["lawRefs"] = [r for r in d["lawRefs"] if r not in added["lawRefs"]]
+    if "lawRefs" not in original:
+        del d["lawRefs"]
+    return d
+
+
+def replace_atomically(path: Path, data: bytes):
+    staged = path.with_name(f".{path.name}.staged-{os.getpid()}")
+    with open(staged, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(staged, path)
+
+
+def deepen(root: Path, name: str, apply: bool, backups: Path) -> None:
+    folder = root / "zones" / name
+    print(f"\n{name}")
+    if (folder / "zone.ecsave").exists():
+        raise Refused(f"{folder}/zone.ecsave would be loaded first and this script cannot patch that format")
+    files = [folder / f for f in ("zone.ecform", "zone.json") if (folder / f).exists()]
+    if not files:
+        print("  no such Zone here; nothing done")
+        return
+    extra = BUILDERS[name](STAMP)
+
+    plan = []
+    for path in files:
+        raw, doc = read_doc(path)
+        try:
+            new, added = merge(doc, extra)
+        except Refused as why:
+            if path.name == "zone.json" and len(files) > 1:
+                print(f"  {path.name}: left alone ({why}); the engine loads {files[0].name}")
+                continue
+            raise
+        if without(new, added, doc) != doc:
+            raise Refused(f"{path}: the additions do not come back out cleanly; nothing written")
+        counts = ", ".join(f"{len(v)} {k}" for k, v in added.items() if v) or "nothing (already here)"
+        print(f"  {path.name}: adds {counts}")
+        plan.append((path, raw, doc, new, added))
+
+    new_laws = []
+    for one in extra["laws"]:
+        target = root / "laws" / one["identifier"] / "law.json"
+        if target.exists():
+            print(f"  {one['identifier']}: already here, left as it is")
+        else:
+            new_laws.append((target, one))
+            print(f"  {one['identifier']}: {'writing' if apply else 'would write'}")
+    if not apply:
+        return
+
+    for target, one in new_laws:                              # dependencies first
+        target.parent.mkdir(parents=True, exist_ok=True)
+        replace_atomically(target, (json.dumps(one, ensure_ascii=False, indent=2) + "\n").encode())
+    for path, raw, doc, new, added in plan:
+        if not any(added.values()):
+            continue
+        data = encode(path, new, raw, added)
+        probe = path.with_name(f".{path.stem}.check-{os.getpid()}{path.suffix}")
+        probe.write_bytes(data)
+        try:
+            _, back = read_doc(probe)
+        finally:
+            probe.unlink()
+        if back != new or without(back, added, doc) != doc:
+            raise Refused(f"{path}: the staged bytes do not read back to the same Zone; nothing written")
+        if path.read_bytes() != raw:
+            raise Refused(f"{path}: changed on disk while this ran. Is Earthcall open? Nothing written")
+        keep = backups / name / path.name
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        keep.write_bytes(raw)
+        replace_atomically(path, data)
+        print(f"  {path.name}: patched ({len(raw):,} -> {len(data):,} bytes); the old file is at {keep}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", type=Path, help="a saves root holding zones/ and laws/ (default: the live data home)")
+    ap.add_argument("--zone", action="append", choices=sorted(BUILDERS), help="only this Zone; may repeat")
+    ap.add_argument("--apply", action="store_true", help="write; without it nothing is changed")
+    ap.add_argument("--backups", type=Path, help="where old Zone files go (default: beside the root, never inside it)")
+    a = ap.parse_args()
+    root = (a.root or earthcall_data_home.data_root()).expanduser().resolve()
+    if not (root / "zones").is_dir():
+        sys.exit(f"refused: {root} holds no zones/ folder")
+    when = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    backups = (a.backups or root.parent / "Earthcall-zone-backups" / f"deepen-three-zones-{when}").expanduser().resolve()
+    if root == backups or root in backups.parents:
+        sys.exit("refused: backups must be outside the saves root, or Earthcall would load them as Zones")
+    print(f"{'Patching' if a.apply else 'Dry run on'} {root}")
+    failed = False
+    for name in a.zone or list(BUILDERS):
+        try:
+            deepen(root, name, a.apply, backups)
+        except Refused as why:
+            failed = True
+            print(f"  REFUSED: {why}")
+    if not a.apply:
+        print("\nNothing was written. Add --apply to write.")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
