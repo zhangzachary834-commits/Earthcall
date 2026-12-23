@@ -680,3 +680,11 @@ Zach asked to extend atomic validation to shared Property cells. The [implementa
 The [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) continues the same room. No schema change, new save or migration. Next, decide when the entire history of a binding matters, including detaching and reattaching the same live cell. If needed, expose a per-binding revision and test every mutation route, including restore and transfer. Keep weak expiry non-owning.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T11:48:26-08:00 PST.*
+
+## Relation continuity
+
+Zach requested the next transaction pass. A listing may stay unchanged while the Relation through which Home displays it changes. The [technical report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#relation-continuity) gives the implementation and tests. The existing [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) still opens the same v23 data. No new authored beings or changes to the display contract.
+
+I extended the C++ validation boundary because the authored predicate cannot by itself protect the interval after its last evaluation. The next step is to distinguish an authored requirement for one particular edge from a requirement for any matching edge. Preserve Zach’s route-sensitive jurisdiction distinction. Only the relevant authored act and route can establish whether two witnesses are interchangeable. Negative predicates need evidence that no matching edge appeared.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T14:56:40-08:00 PST.*

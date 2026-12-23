@@ -35,6 +35,7 @@ struct GroupedBinding {
     }
 };
 
+class Relation;
 class GroupedReadSet {
     struct Entry {
         const Singular* owner;
@@ -50,6 +51,11 @@ class GroupedReadSet {
     std::unordered_map<std::string,Entry> reads;
     const decltype(TransferPolicy::instance().accessPolicyRevision()) revision =
         TransferPolicy::instance().accessPolicyRevision();
+    // Key by the actual edge, never by type or endpoint spelling alone.
+    // Do not make a publication depend on unrelated subjects evaluated
+    // during the same tick. Only the publishing subject's witnesses apply.
+    using Witnesses=std::unordered_map<const Relation*,std::function<bool()>>;
+    std::unordered_map<const Singular*,Witnesses> relations;
     bool invalid=false;
 public:
     GroupedReadSet(std::string scope, std::function<bool()> stable)
@@ -73,12 +79,17 @@ public:
             (e.seen && !(*e.seen==value))) active->invalid=true;
         else if (!e.seen) e.seen=value;
     }
-    static bool consume(const std::string& scope) {
+    static bool recording() { return active && !active->invalid; }
+    static void observeRelated(const Singular& subject,const Relation& edge);
+    static bool consume(const std::string& scope,const Singular& subject) {
         auto* set=active;
         if (!set || set->invalid || set->name!=scope || !set->sameMembership) return false;
         set->invalid=true; // one publication attempt per scope, including failures
         if (!set->sameMembership() ||
             set->revision!=TransferPolicy::instance().accessPolicyRevision()) return false;
+        if (auto it=set->relations.find(&subject);it!=set->relations.end())
+            for (const auto& edge:it->second)
+                if (!edge.second()) return false;
         bool witnessed=false;
         for (const auto& pair:set->reads) {
             const auto& e=pair.second;

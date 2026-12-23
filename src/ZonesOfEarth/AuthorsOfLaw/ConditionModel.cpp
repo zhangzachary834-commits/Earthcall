@@ -18,6 +18,39 @@
 #include <cmath>
 #include <utility>
 
+// Only the existing Related predicate chooses a witness. Remember the
+// successful edge within this dispatch, without owning it or changing its
+// lifetime. A provider with no Formation ownership cannot prove continuity.
+void GroupedReadSet::observeRelated(const Singular& subject,const Relation& edge) {
+    if (!recording()) return;
+    auto& witnesses=active->relations[&subject];
+    auto prior=witnesses.find(&edge);
+    if (prior!=witnesses.end()) {
+        if (!prior->second()) prior->second=[]{return false;};
+        return;
+    }
+    for (auto* zone:Universe::instance().zones()) {
+        if (!zone) continue;
+        const auto& edges=zone->formation().relations().getAll();
+        auto it=std::find_if(edges.begin(),edges.end(),[&](const auto& r){return r.get()==&edge;});
+        if (it==edges.end()) continue;
+        witnesses.emplace(&edge,[zone,original=std::weak_ptr<Relation>(*it),
+            a=edge.a(),b=edge.b(),aid=edge.aId(),bid=edge.bId(),
+            type=edge.type,directed=edge.directed] {
+            const auto& zones=Universe::instance().zones();
+            if (std::find(zones.begin(),zones.end(),zone)==zones.end()) return false;
+            auto live=original.lock();
+            if (!live) return false;
+            const auto& members=zone->formation().relations().getAll();
+            return std::find(members.begin(),members.end(),live)!=members.end() &&
+                live->type==type && live->directed==directed &&
+                live->a()==a && live->b()==b && live->aId()==aid && live->bId()==bid;
+        });
+        return;
+    }
+    witnesses.emplace(&edge,[]{return false;});
+}
+
 namespace {
 
 const char* opName(ConditionNode::Op op) {
@@ -400,12 +433,18 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                     // relation holds only OF its source.
                     if (rel->directed ? !isSource : (!isSource && !isTarget)) continue;
 
-                    if (other.empty()) return true;
+                    if (other.empty()) {
+                        if (GroupedReadSet::recording()) GroupedReadSet::observeRelated(subject,*rel);
+                        return true;
+                    }
 
                     // The far end, by the same rule: bound -> its identifier;
                     // unbound -> the identifier it kept.
                     const std::string farId = isSource ? rel->bId() : rel->aId();
-                    if (!farId.empty() && farId == other) return true;
+                    if (!farId.empty() && farId == other) {
+                        if (GroupedReadSet::recording()) GroupedReadSet::observeRelated(subject,*rel);
+                        return true;
+                    }
                 }
                 return false;
             };
@@ -544,7 +583,10 @@ ECA::ConditionPredicate ConditionNode::compileAssumingCategoryRoute(
     if (kind == Kind::Related &&
         relationType == provenRelationType &&
         otherId == provenOtherId) {
-        return [](const ECA::Event&, const Singular&) { return true; };
+        // A cached predicate proof alone does not identify the edge.
+        return [check=compile()](const ECA::Event& e,const Singular& subject) {
+            return !GroupedReadSet::recording() || check(e,subject);
+        };
     }
 
     // Only conjunction can safely inherit a necessary positive proof. Any,

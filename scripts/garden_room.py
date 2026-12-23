@@ -1386,6 +1386,7 @@ def main():
 
         if args.verify and args.checked:
             if args.atomic:
+                run_phase(exe,make_substage("relation",copy_from=data),"checked-relation")
                 run_phase(exe,make_substage("cell",copy_from=data),"checked-cell")
             if args.recheck:
                 run_phase(exe,make_substage("late",copy_from=data),"checked-late")

@@ -884,7 +884,7 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
             }
             plan[i].copy=std::move(key);
         }
-        if (!scope.empty() && !GroupedReadSet::consume(scope)) {
+        if (!scope.empty() && !GroupedReadSet::consume(scope,subject)) {
             emitEffect("bindTogether",false,"missing or stale grouped read set");
             return;
         }

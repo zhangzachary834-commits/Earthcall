@@ -664,6 +664,43 @@ static void run(Session& session,const std::string& phase) {
                     read(open,"displayName")==PropertyValue("Open "+id),"Incorrect checked selection");
             require(read(notice,"unconfirmed")==PropertyValue(refused),"Incorrect checked feedback");
         };
+        if (phase=="checked-relation") {
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            const auto edges=home.formation().relations().getRelationsOfType("displays-from");
+            require(edges.size()==1,"Expected one display Relation");
+            auto& edge=*edges.front();
+            require(edge.directed && edge.aId()=="room-form" && edge.bId()=="ShapeGarden",
+                    "Unexpected display endpoints");
+            const auto original=edge.type;
+            for (int trial=0;trial<2;++trial) {
+                bool fired=false;
+                PolicyRule hook;
+                hook.op=AccessOp::Write;
+                hook.targetBearer=&view;
+                hook.pathPattern="color";
+                hook.governingLaw=session.laws.find("room-solid-search");
+                hook.filter=[&](const AccessContext&) {
+                    if (!fired && read(scratch,"best")==PropertyValue(7.)) {
+                        fired=true;
+                        if (trial==0) edge.type="fixture-inactive";
+                        else edge.directed=false; // still matches the same positive condition
+                    }
+                    return false;
+                };
+                TransferPolicy::instance().addPolicyRule(hook);
+                click(1180,626);
+                TransferPolicy::instance().clearPolicyRules();
+                edge.type=original;
+                edge.directed=true;
+                require(fired,"Missing display Relation callback");
+                selected(6,true);
+                require(read(view,"field.expr")==before,"Changed Relation published geometry");
+            }
+            click(1180,626);
+            selected(7,false);
+            return;
+        }
         if (phase=="checked-cell") {
             using Mode=CellOwnershipMode;
             selected(6,false);

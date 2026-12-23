@@ -1,3 +1,4 @@
+#include "ZonesOfEarth/Zone/Zone.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/GroupedReadSet.hpp"
 #include "Singularity/Storage/SaveSystem.hpp"
 #include <chrono>
@@ -507,7 +508,54 @@ static void testSharedGroup() {
     assert(run(share,label,noop) && o.getPropertyCell("alias")==source);
 }
 
+static void testRelatedContinuity() {
+    Object from("source"),to("target"),other("other"),twin("twin");
+    from.setObjectID("origin");
+    to.setObjectID("destination");
+    twin.setObjectID("destination");
+    other.setObjectID("unrelated");
+    from.setDynamicProperty("proof",true);
+    Zone zone("relation-trial","default");
+    auto& graph=zone.formation();
+    auto edge=std::make_shared<Relation>("trial-link",from,to,true);
+    assert(graph.addRelation(edge));
+    auto side=std::make_shared<Relation>("trial-link",other,to,true);
+    assert(graph.addRelation(side));
+    auto& world=Universe::instance();
+    const auto previous=world.zones();
+    world.setActiveZones({&zone});
+    const auto condition=ConditionNode::related("trial-link","destination");
+    auto direct=condition.compile();
+    auto residual=condition.compileAssumingCategoryRoute("trial-link","destination");
+    for (int trial=0;trial<6;++trial) {
+        world.setActiveZones({&zone});
+        GroupedReadSet scope("trial",[]{return true;});
+        scope.watch("",from,"proof",true);
+        GroupedReadSet::observe(PropertyPath::parse("proof"),true);
+        ECA::Event event{};
+        assert((trial%2?direct:residual)(event,from));
+        assert(direct(event,other));
+        if (trial==0) side->directed=false;
+        if (trial==1) edge->bind(&from,&twin);
+        if (trial==2) edge->directed=false;
+        if (trial==3) edge->type="changed";
+        if (trial==4) world.clearActiveZones();
+        if (trial==5) {
+            // Only mutate this disposable graph. Equal endpoints and type
+            // on a replacement cannot attest to the original edge.
+            assert(graph.removeRelation(edge));
+            assert(graph.addRelation(std::make_shared<Relation>("trial-link",from,to,true)));
+        }
+        assert(GroupedReadSet::consume("trial",from)==(trial==0));
+        edge->bind(&from,&to);
+        edge->directed=side->directed=true;
+        edge->type="trial-link";
+    }
+    world.setActiveZones(previous);
+}
+
 int main() {
+    testRelatedContinuity();
     testSharedGroup();
     testValidatedTogether();
     std::cout << "Testing ActionModel...\n";
