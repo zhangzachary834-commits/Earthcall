@@ -64,7 +64,8 @@ RenderMaterial resolveRenderMaterial(const Material& m, const FaceAlbedo& albedo
         for (const auto& path : paths) {
             fingerprint += std::to_string(path.size()) + ":" + path + "=";
             PropertyValue value;
-            if (lawGetValue(m, PropertyPath::parse(path), value)) {
+            // The funnel takes a mutable subject for its write twin; this only reads.
+            if (lawGetValue(const_cast<Material&>(m), PropertyPath::parse(path), value)) {
                 rm.responseBindings.emplace(path, value);
                 try {
                     const std::string encoded = propertyValueToJson(value).dump();

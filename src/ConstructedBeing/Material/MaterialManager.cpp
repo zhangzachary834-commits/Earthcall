@@ -187,6 +187,18 @@ std::shared_ptr<Material> MaterialManager::create(const std::string& name) {
 
 void MaterialManager::add(const std::shared_ptr<Material>& m) {
     if (!m) return;
+    // remove() protects "default", so a Zone save that carries its own default must
+    // replace it in place. Appending a second one left lookups resolving a Material
+    // with no response while the seeded one sat unreachable: everything inheriting
+    // from it rendered black.
+    if (m->name() == "default") {
+        seedLegacyCompatibilityIfUnspecified(*m);
+        auto it = _materialIndexByName.find("default");
+        if (it != _materialIndexByName.end() && it->second < _materials.size()) {
+            _materials[it->second] = m;
+            return;
+        }
+    }
     // Replace any material of the same identity rather than duplicate it.
     remove(m->getIdentifier());
     _materials.push_back(m);

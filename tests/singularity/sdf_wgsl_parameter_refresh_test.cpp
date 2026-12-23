@@ -2832,7 +2832,7 @@ int main() {
             check(balancedProgBefore.wgsl == balancedProgAfter.wgsl,
                   "Balanced SmoothUnion WGSL is 100% byte-identical across parameter edits");
 
-            // 12.7 Rung 19 & 20: Analytic gradient flag, fallback stripping, and back-face lighting guard
+            // 12.7 Rung 19 & 20: Analytic gradient flag, fallback stripping, and source-transport visibility guard
             {
                 auto sphere = geom::SdfNode::leaf(geom::SdfPrim::Sphere, glm::vec3(1.5f));
                 sphere.offset = glm::vec3(0.0f, 1.0f, 0.0f);
@@ -2850,8 +2850,10 @@ int main() {
                       "fs marcher guards finite-difference fallback behind !kHasAnalyticGrad");
                 check(progAnalytic.wgsl.find("if (!kHasAnalyticGrad && gradLen <= 1e-6)") != std::string::npos,
                       "sourceTransportSignedStep guards finite-difference fallback behind !kHasAnalyticGrad");
-                check(progAnalytic.wgsl.find("if (HAS_AUTHORED_MATERIAL_RESPONSE || diff > 0.0)") != std::string::npos,
-                      "Single-source lighting contains back-face lighting guard");
+                check(progAnalytic.wgsl.find("diff > 0.0") == std::string::npos,
+                      "Renderer never infers a dark receiver from dot(n,L): Material math owns that");
+                check(progAnalytic.wgsl.find("if (shapedRadiance > 0.0) {") != std::string::npos,
+                      "Visibility is queried only when the source transports radiance");
                 check(progAnalytic.wgsl.find("let directRadiance = shapedRadiance * pathVisibility") != std::string::npos,
                       "Direct radiance expression is preserved inside lighting guard");
 

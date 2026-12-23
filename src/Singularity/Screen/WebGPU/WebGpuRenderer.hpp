@@ -391,6 +391,7 @@ private:
         uint64_t capacityBytes = 0;
         std::vector<float> mirror;
         std::vector<uint64_t> lastSignature;
+        std::vector<std::string> lastResponseBindingIdentities;
     };
     std::unordered_map<const SdfPipeline*, PersistentSdfParams> _persistentSdfParams;
     size_t _persistentSdfParamVramBytes = 0;
@@ -919,6 +920,7 @@ private:
     std::map<const SdfPipeline*, size_t> _sdfParamBatchCounts;
     std::deque<std::vector<float>> _unmemoizedParamCopies;
     std::map<const SdfPipeline*, std::vector<uint64_t>> _sdfBatchSignatures;
+    std::map<const SdfPipeline*, std::vector<std::string>> _sdfBatchResponseBindingIdentities;
     std::map<const SdfPipeline*, std::vector<glm::vec2>> _sdfHeightGridBatches;
     std::map<const SdfPipeline*, std::vector<uint32_t>> _sdfRangeNodeBatches;
     // Maps retain their vectors across frames so capacity is reused. This list

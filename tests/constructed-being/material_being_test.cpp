@@ -373,6 +373,24 @@ int main() {
         std::printf("  serialization: faceTextures round-trip and fallback defaults tested\n");
     }
 
+    // A Zone save carrying its own response-less default must replace the fallback,
+    // not shadow it with a Material that reflects nothing (everything black).
+    {
+        MaterialManager zoneMaterials;
+        zoneMaterials.mergeFromJson(nlohmann::json::array({
+            {{"name", "default"}, {"specular", 0.25f}},
+            {{"name", "clay"}}
+        }));
+        int defaults = 0;
+        for (const auto& m : zoneMaterials.getAll())
+            if (m && m->name() == "default") ++defaults;
+        assert(defaults == 1);
+        const auto resolved = zoneMaterials.defaultMaterial();
+        assert(resolved && resolved->specular == 0.25f);
+        assert(resolved->responseExpr && resolved->environmentResponseExpr);
+        std::printf("  a Zone's own default replaces the fallback and still reflects light\n");
+    }
+
     std::printf("material_being_test: ALL OK\n");
     return 0;
 }

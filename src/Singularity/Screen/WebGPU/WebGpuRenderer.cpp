@@ -570,6 +570,7 @@ void WebGpuRenderer::reloadShaders() {
     _sdfParamBatchCounts.clear();
     _unmemoizedParamCopies.clear();
     _sdfBatchSignatures.clear();
+    _sdfBatchResponseBindingIdentities.clear();
     _sdfHeightGridBatches.clear();
     _sdfRangeNodeBatches.clear();
     _sdfPipes.clear();
@@ -2566,6 +2567,7 @@ void WebGpuRenderer::drawImplicit(const geom::SdfNode& field, const glm::vec3& e
         instSig = instSig * 1099511628211ULL ^ static_cast<uint64_t>(memoParameterRevision);
         instSig = instSig * 1099511628211ULL ^ static_cast<uint64_t>(mat.colorRevision);
         instSig = instSig * 1099511628211ULL ^ static_cast<uint64_t>(mat.responseRevision);
+        instSig = instSig * 1099511628211ULL ^ static_cast<uint64_t>(mat.environmentResponseRevision);
         if (multiSource) {
             instSig = instSig * 1099511628211ULL ^ static_cast<uint64_t>(radianceSourcesRevision());
         } else {
@@ -2586,6 +2588,9 @@ void WebGpuRenderer::drawImplicit(const geom::SdfNode& field, const glm::vec3& e
         if (instSig == 0) instSig = 1ULL;
     }
     _sdfBatchSignatures[sp].push_back(instSig);
+    // Kept exact beside the compact revision signature, so a Bind value edit can
+    // never be hidden by an unchanged response AST revision.
+    _sdfBatchResponseBindingIdentities[sp].push_back(mat.responseBindingIdentity);
 
     mutableFrameStats().trianglesDrawn += 12;
 }
@@ -2691,6 +2696,7 @@ void WebGpuRenderer::flushSdfDraws() {
             _sdfParamPtrBatches[sp].clear();
             _sdfParamBatchCounts[sp] = 0;
             _sdfBatchSignatures[sp].clear();
+            _sdfBatchResponseBindingIdentities[sp].clear();
             _sdfHeightGridBatches[sp].clear();
             _sdfRangeNodeBatches[sp].clear();
         }
@@ -2901,6 +2907,7 @@ void WebGpuRenderer::flushSdfDraws() {
         }
 
         const auto& sig = _sdfBatchSignatures[sp];
+        const auto& responseBindings = _sdfBatchResponseBindingIdentities[sp];
         const bool persistentUsable =
             persistent.buffer && persistent.capacityBytes >= requiredBytes;
         bool allMemoized = !sig.empty();
@@ -2914,6 +2921,7 @@ void WebGpuRenderer::flushSdfDraws() {
         auto& params = _sdfParamsBatches[sp];
         bool paramsChanged = true;
         if (persistentUsable && allMemoized && persistent.lastSignature == sig &&
+            persistent.lastResponseBindingIdentities == responseBindings &&
             persistent.mirror.size() == totalParamCount) {
             paramsChanged = false;
         } else {
@@ -2940,13 +2948,16 @@ void WebGpuRenderer::flushSdfDraws() {
                 wgpuQueueWriteBuffer(_queue, paramBuffer, 0, params.data(), paramBytes);
                 persistent.mirror = params;
                 persistent.lastSignature = sig;
+                persistent.lastResponseBindingIdentities = responseBindings;
                 mutableFrameStats().sdfParameterBytesUploaded += paramBytes;
             } else {
                 persistent.lastSignature = sig;
+                persistent.lastResponseBindingIdentities = responseBindings;
             }
         } else if (paramBuffer) {
             persistent.mirror.clear();
             persistent.lastSignature = sig;
+            persistent.lastResponseBindingIdentities = responseBindings;
         } else {
             if (params.empty() && totalParamCount > 0) {
                 params.clear();
@@ -3095,6 +3106,7 @@ void WebGpuRenderer::flushSdfDraws() {
         _sdfParamPtrBatches[sp].clear();
         _sdfParamBatchCounts[sp] = 0;
         _sdfBatchSignatures[sp].clear();
+        _sdfBatchResponseBindingIdentities[sp].clear();
         _sdfHeightGridBatches[sp].clear();
         _sdfRangeNodeBatches[sp].clear();
     }
