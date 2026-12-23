@@ -696,3 +696,13 @@ Zach requested the next pass after positive Relation continuity. I chose to test
 The [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) still uses the same room. Only the verification copy’s `garden-room.json` adds the negative condition to the candidate template under its existing author. Codex stages a synthetic `fixture-suspended` Relation there for the test. No new playable rule or save migration. Next, decide how compound expressions can select alternative sufficient evidence without an unrelated failed branch vetoing publication.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T15:02:21-08:00 PST.*
+
+## Alternative Relation evidence
+
+Zach requested the next pass on alternative sufficient grounds. I chose continuity of an entire initially valid branch for the first trial. A new branch can support a fresh attempt. This preserves the existing principle that different routes may express different acts. Switching an authored logical justification here does not switch the transfer route.
+
+The [living report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#alternative-relation-evidence) records the production C++ change, limits and desktop comparison. Only the disposable copy of the candidate Law gains a test alternative under its existing author. Codex creates the two synthetic fixture Relations in that copy. The [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) resumes the same room.
+
+Before supporting mixed Property predicates, decide whether evaluating additional branches is permissible for each act. Require specific evidence for a denied, unobserved or expired input. Do not infer permission from the existence of a second route.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T15:41:11-08:00 PST.*

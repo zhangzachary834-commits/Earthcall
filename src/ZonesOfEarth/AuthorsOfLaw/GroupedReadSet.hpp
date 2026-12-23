@@ -56,13 +56,36 @@ class GroupedReadSet {
     // Do not make a publication depend on unrelated subjects evaluated
     // during the same tick. Only the publishing subject's witnesses apply.
     using Witnesses=std::unordered_map<const Relation*,std::function<bool()>>;
-    std::unordered_map<const Singular*,Witnesses> relations;
     struct Absences {
         std::set<std::pair<std::string,std::string>> queries;
         std::vector<const Singular*> zones;
         bool unresolved=false;
     };
-    std::unordered_map<const Singular*,Absences> absences;
+    struct Proof {
+        Witnesses edges;
+        Absences missing;
+        // Each observed Any requires one complete surviving branch.
+        std::vector<std::vector<Proof>> alternatives;
+        bool absenceValid=true;
+        void checkAbsences(const Singular& subject) {
+            if (missing.unresolved || !missing.queries.empty())
+                absenceValid=stillAbsent(subject,missing);
+            for (auto& group:alternatives)
+                for (auto& branch:group) branch.checkAbsences(subject);
+        }
+        bool holds() const {
+            if (!absenceValid) return false;
+            for (const auto& edge:edges) if (!edge.second()) return false;
+            for (const auto& group:alternatives) {
+                bool found=false;
+                for (const auto& branch:group)
+                    if (branch.holds()) { found=true; break; }
+                if (!found) return false;
+            }
+            return true;
+        }
+    };
+    std::unordered_map<const Singular*,Proof> proofs;
     static bool stillAbsent(const Singular&,const Absences&);
     bool invalid=false;
 public:
@@ -90,19 +113,38 @@ public:
     static bool recording() { return active && !active->invalid; }
     static void observeRelated(const Singular& subject,const Relation& edge);
     static void observeAbsence(const Singular&,const std::string& type,std::string other);
+    // Only pure graph predicates may enter this path. Never read an extra
+    // Property or attempt a different transfer to rescue a denied operation.
+    template<class Predicates,class Event>
+    static bool alternatives(const Singular& subject,const Predicates& predicates,const Event& event) {
+        auto& frame=active->proofs[&subject];
+        Proof parent=std::move(frame);
+        std::vector<Proof> satisfied;
+        try {
+            for (const auto& predicate:predicates) {
+                frame=Proof{};
+                if (predicate && predicate(event,subject)) satisfied.push_back(std::move(frame));
+            }
+        } catch (...) {
+            frame=std::move(parent);
+            throw;
+        }
+        frame=std::move(parent);
+        if (satisfied.empty()) return false;
+        frame.alternatives.push_back(std::move(satisfied));
+        return true;
+    }
     static bool consume(const std::string& scope,const Singular& subject) {
         auto* set=active;
         if (!set || set->invalid || set->name!=scope || !set->sameMembership) return false;
         set->invalid=true; // one publication attempt per scope, including failures
         // Enumerate providers before the remaining membership, policy and
         // scalar checks. No callbacks between the final checks and writes.
-        if (auto it=set->absences.find(&subject);it!=set->absences.end())
-            if (!stillAbsent(subject,it->second)) return false;
+        auto proof=set->proofs.find(&subject);
+        if (proof!=set->proofs.end()) proof->second.checkAbsences(subject);
         if (!set->sameMembership() ||
             set->revision!=TransferPolicy::instance().accessPolicyRevision()) return false;
-        if (auto it=set->relations.find(&subject);it!=set->relations.end())
-            for (const auto& edge:it->second)
-                if (!edge.second()) return false;
+        if (proof!=set->proofs.end() && !proof->second.holds()) return false;
         bool witnessed=false;
         for (const auto& pair:set->reads) {
             const auto& e=pair.second;

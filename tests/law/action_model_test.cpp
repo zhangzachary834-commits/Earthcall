@@ -586,7 +586,51 @@ static void testAbsentRelation() {
     world.setActiveZones(previous);
 }
 
+static void testRelationAlternatives() {
+    using C=ConditionNode;
+    Object from("from"),to("to");
+    from.setObjectID("origin");
+    to.setObjectID("destination");
+    from.setDynamicProperty("proof",true);
+    auto& world=Universe::instance();
+    const auto previous=world.zones();
+    for (int trial=0;trial<8;++trial) {
+        Zone zone("alternatives","default");
+        world.setActiveZones({&zone});
+        auto edge=[&](const std::string& type) {
+            auto r=std::make_shared<Relation>(type,from,to,true,1.f);
+            assert(zone.formation().addRelation(r));
+            return r;
+        };
+        auto a=edge("a"),b=edge("b"),c=edge("c"),d=edge("d");
+        auto has=[](const std::string& type){return C::related(type,"destination");};
+        auto first=C::all({has("a"),has("b")});
+        auto second=C::all({has("c"),has("d")});
+        if (trial==2) d->type="inactive";
+        if (trial==3) b->type="inactive"; // first branch fails after observing a
+        if (trial==4) first=C::negate(has("block"));
+        if (trial==5) second=C::all({has("c"),C::any({has("d"),has("other")})});
+        auto formula=C::any({first,second});
+        if (trial==6) formula=C::all({has("a"),formula});
+        if (trial==7) formula=C::all({formula,C::any({has("a"),has("b")})});
+        GroupedReadSet scope("trial",[]{return true;});
+        scope.watch("",from,"proof",true);
+        GroupedReadSet::observe(PropertyPath::parse("proof"),true);
+        assert(formula.compile()(ECA::Event{},from));
+        a->type="lost";
+        if (trial==1) d->type="lost"; // b and c cannot form a new branch
+        if (trial==2) d->type="d"; // late completion
+        if (trial==4) edge("block");
+        if (trial==7) b->type="lost"; // c and d survive, but the second Any fails
+        const bool ok=GroupedReadSet::consume("trial",from);
+        assert(ok==(trial==0 || trial==3 || trial==4 || trial==5));
+        world.clearActiveZones();
+    }
+    world.setActiveZones(previous);
+}
+
 int main() {
+    testRelationAlternatives();
     testAbsentRelation();
     testRelatedContinuity();
     testSharedGroup();

@@ -23,7 +23,7 @@
 // lifetime. A provider with no Formation ownership cannot prove continuity.
 void GroupedReadSet::observeRelated(const Singular& subject,const Relation& edge) {
     if (!recording()) return;
-    auto& witnesses=active->relations[&subject];
+    auto& witnesses=active->proofs[&subject].edges;
     auto prior=witnesses.find(&edge);
     if (prior!=witnesses.end()) {
         if (!prior->second()) prior->second=[]{return false;};
@@ -111,7 +111,7 @@ static bool matchesRelation(const Singular& subject,const std::string& type,
 }
 
 void GroupedReadSet::observeAbsence(const Singular& subject,const std::string& type,std::string other) {
-    auto& evidence=active->absences[&subject];
+    auto& evidence=active->proofs[&subject].missing;
     auto& world=Universe::instance();
     if (other=="@event.subject" || other=="@event.object") {
         auto* participant=other=="@event.subject" ? world.applicationEventSubject() : world.applicationEventObject();
@@ -143,6 +143,14 @@ bool GroupedReadSet::stillAbsent(const Singular& subject,const Absences& evidenc
         if (matchesRelation(subject,type,other,all,false) ||
             matchesRelation(subject,type,other,edges,false)) return false;
     return true;
+}
+
+static bool relationFormula(const ConditionNode& n) {
+    using K=ConditionNode::Kind;
+    if (n.kind==K::Related) return true;
+    if (n.kind==K::Not) return n.children.size()==1 && n.children.front().kind==K::Related;
+    return (n.kind==K::All || n.kind==K::Any) && !n.children.empty() &&
+           std::all_of(n.children.begin(),n.children.end(),relationFormula);
 }
 
 namespace {
@@ -542,7 +550,8 @@ ECA::ConditionPredicate ConditionNode::compile() const {
             const bool negativeEdge=k==Kind::Not && children.size()==1 && children[0].kind==Kind::Related;
             const auto absence=negativeEdge ? std::make_optional(std::make_pair(children[0].relationType,children[0].otherId))
                                             : std::nullopt;
-            return [compiled, k, desc, absence](const ECA::Event& e, const Singular& target) {
+            const bool graphAny=k==Kind::Any && relationFormula(*this);
+            return [compiled, k, desc, absence, graphAny](const ECA::Event& e, const Singular& target) {
                 bool res = false;
                 if (k == Kind::Not) {
                     res = !compiled.empty() && !compiled[0](e, target);
@@ -553,6 +562,8 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                     for (const auto& p : compiled) {
                         if (!p || !p(e, target)) { res = false; break; }
                     }
+                } else if (graphAny && GroupedReadSet::recording()) {
+                    res=GroupedReadSet::alternatives(target,compiled,e);
                 } else {
                     for (const auto& p : compiled) {           // Any
                         if (p && p(e, target)) { res = true; break; }

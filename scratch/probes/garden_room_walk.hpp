@@ -664,6 +664,40 @@ static void run(Session& session,const std::string& phase) {
                     read(open,"displayName")==PropertyValue("Open "+id),"Incorrect checked selection");
             require(read(notice,"unconfirmed")==PropertyValue(refused),"Incorrect checked feedback");
         };
+        if (phase=="checked-alternatives") {
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            auto block=std::make_shared<Relation>("fixture-suspended",view,garden,true,1.0f);
+            auto permit=std::make_shared<Relation>("fixture-allowed",view,garden,true,1.0f);
+            for (int trial=0;trial<2;++trial) {
+                bool fired=false;
+                PolicyRule hook;
+                hook.op=AccessOp::Write;
+                hook.targetBearer=&view;
+                hook.pathPattern="color";
+                hook.governingLaw=session.laws.find("room-solid-search");
+                hook.filter=[&](const AccessContext&) {
+                    if (!fired && read(scratch,"best")==PropertyValue(7.)) {
+                        fired=true;
+                        if (!trial) {
+                            require(home.formation().addRelation(block),"Missing late blocker");
+                            require(home.formation().addRelation(permit),"Missing late alternative");
+                        } else block->type="fixture-suspended";
+                    }
+                    return false;
+                };
+                TransferPolicy::instance().addPolicyRule(hook);
+                click(1180,626);
+                TransferPolicy::instance().clearPolicyRules();
+                require(fired,"Alternative callback never ran");
+                if (!trial) {
+                    selected(6,true); // permit arrived too late
+                    require(read(view,"field.expr")==before,"Late alternative changed geometry");
+                    block->type="fixture-inactive";
+                } else selected(7,false); // same permit held throughout
+            }
+            return;
+        }
         if (phase=="checked-absence") {
             selected(6,false);
             const auto before=read(view,"field.expr");

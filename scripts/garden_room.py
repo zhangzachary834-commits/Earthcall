@@ -1398,6 +1398,12 @@ def main():
                     dict(kind=5,children=[dict(kind=2,relationType="fixture-suspended",otherId=SHOP)]))
                 manifest.write_text(json.dumps(trial))
                 run_phase(exe,sub,"checked-absence")
+                sub=make_substage("alternatives",copy_from=data)
+                original,absence=body["conditionModel"]["children"]
+                body["conditionModel"]=all_of(original,dict(kind=4,children=[
+                    absence,dict(kind=2,relationType="fixture-allowed",otherId=SHOP)]))
+                (sub/"data/garden-room.json").write_text(json.dumps(trial))
+                run_phase(exe,sub,"checked-alternatives")
                 run_phase(exe,make_substage("relation",copy_from=data),"checked-relation")
                 run_phase(exe,make_substage("cell",copy_from=data),"checked-cell")
             if args.recheck:
