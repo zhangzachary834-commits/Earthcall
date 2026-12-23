@@ -683,6 +683,9 @@ bool TransferPolicy::checkAccess(Singular& bearer,
         effectiveCtx.actor = s_activeActor;
     }
 
+    // Filters can allocate cells and relocate the table. Match the identity
+    // admitted on entry, never dereference a pre-callback pointer afterwards.
+    const CellId admittedCell=effectiveCell ? effectiveCell->id : CellId{};
     const Singular* targetBearer = slot.owner ? slot.owner : &bearer;
     // Device rules match very few slots. Resolve jurisdictions only after an
     // operation's bearer and slot match, so unrelated reads stay cheap at boot.
@@ -703,7 +706,7 @@ bool TransferPolicy::checkAccess(Singular& bearer,
         }
 
         const CellId ruleCid = resolveRuleCellId(rule);
-        bool cellMatch = ruleCid.valid() && effectiveCell && (ruleCid == effectiveCell->id);
+        bool cellMatch = ruleCid.valid() && ruleCid==admittedCell;
         bool pathMatch = false;
         if (!rule.pathPattern.empty()) {
             if (rule.pathPattern == slot.dynamicKey ||

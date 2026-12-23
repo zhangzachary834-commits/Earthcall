@@ -1,3 +1,4 @@
+#include "GroupedReadSet.hpp"
 #include "ConditionModel.hpp"
 
 #include "ConstructedBeing/Singular/Object/Geometry/SdfJson.hpp"
@@ -248,6 +249,7 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                     }
                     return false;
                 }
+                GroupedReadSet::observe(lhsPath.path,lhs);
                 PropertyValue rhs = rhsLiteral;
                 if (!rhsPath.path.empty() && !lawGetValue(t, rhsPath, rhs)) {
                     if (ECA::LawAuditLogger::instance().wouldLog("CONDITION")) {
@@ -257,6 +259,7 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                     }
                     return false;
                 }
+                if (!rhsPath.path.empty()) GroupedReadSet::observe(rhsPath.path,rhs);
 
                 double a = 0.0, b = 0.0;
                 const bool numeric =

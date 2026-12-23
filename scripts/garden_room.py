@@ -42,7 +42,21 @@ def rotation_candidate(rank, cursor, best, empty):
                         all_of(art._not(above),art._not(best_above),earlier))
 
 
-def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False, pinning=False, coherent=False, compact=False, deferred=False, archived=False, discovery=False, live=False, rotation=False, providers=False, scoped=False, catalogs=False):
+def strictly_later(rank, cursor, best):
+    """Positive evidence only. A failed comparison cannot prove a loss."""
+    from author_home_neighbors import _any
+    def compare(left, op, right):
+        return dict(kind=0,path=left,op=op,operandPath=right)
+    above = compare(rank,4,cursor)
+    wrapped = compare(rank,3,cursor)
+    best_above = compare(best,4,cursor)
+    best_wrapped = compare(best,3,cursor)
+    later = compare(rank,4,best)
+    return _any(all_of(best_above,wrapped), all_of(best_above,above,later),
+                all_of(best_wrapped,wrapped,later))
+
+
+def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, source=None, collection=False, pinning=False, coherent=False, compact=False, deferred=False, archived=False, discovery=False, live=False, rotation=False, providers=False, scoped=False, catalogs=False, projections=False, orientation=False, checked=False, distinct=False, recheck=False):
     """Only first seeds reach here. Resume never reauthors an existing save."""
     root.mkdir()
     signature = SIGN if not atelier else (
@@ -76,6 +90,18 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
         signature += " / scoped providers 2026-12-22"
     if catalogs:
         signature += " / declared collections 2026-12-22"
+    if projections:
+        signature += " / grouped native projections 2026-12-22"
+    if orientation:
+        signature += " / orientation and exhibit feedback 2026-12-22"
+    if checked:
+        signature += " / checked listing search 2026-12-22"
+    if distinct:
+        signature += " / distinct contributions v21 2026-12-22"
+    if recheck:
+        if not distinct:
+            raise ValueError("Recheck requires distinct participation")
+        signature += " / rechecked listings v22 2026-12-22"
     sw.INJECTOR = ex.INJECTOR = signature
     edition = str(uuid.uuid4())
     manifest = dict(schema=4 if exhibition else 1, start=ROOM, author=sw.AUTHOR, injected_by=signature, routes=[],
@@ -126,6 +152,29 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
     button(home, "room-ink", "Ink studio", 418, 604, 190, NAVY)
     button(home, "room-open", "No exhibit", 628, 604, 220, TEAL, original="", listed=False, savePending=False)
     home["world"]["objects"][-1]["authoredProperties"]["serial"] = scalar
+    paths = ("field.expr", "field.extent", "rotation", "color")
+    display = [put("position", (1.55 if atelier else 0, 1, 0)),
+               put("@SwatchHouse.room-title.displayName", "GARDEN ROOM    /    "+W),
+               put(link+"displayName", "Open "+W)]
+    connected = dict(kind=2, relationType="displays-from", otherId=SHOP)
+    notice = "@SwatchHouse.room-exhibit-notice."
+    attempt = []
+    if orientation:
+        # The message reports the outcome, never a guessed policy cause.
+        button(home,"room-exhibit-notice","Could not exhibit solid",-400,535,316,NAVY,unconfirmed=False)
+        for on in (True,False):
+            declare(home,"room-notice-"+str(on).lower(),"room-exhibit-notice",eq("unconfirmed",on),
+                    [dict(kind=0,path="x2D",operand=dict(t="float",v=704. if on else -400.))],level=True)
+        attempt = [put(notice+"unconfirmed",True)]
+
+    def project(*metadata):
+        visuals = [dict(kind=25,propertyName="copyOrientation",input=work+k,path=k)
+                   if orientation and k=="rotation" else copy(k,work+k) for k in paths]
+        group = dict(kind=5,bindTogether=[*metadata,*visuals])
+        # Refreshing a previous work cannot confirm a new request.
+        success = [*display,put(notice+"unconfirmed",False)] if orientation and metadata else display
+        return [dict(kind=5,afterWrite=[group,dict(kind=5,children=success)])]
+
     if providers:
         # The selected exhibit survives an empty sweep. Only the working rank resets.
         button(home,"room-next-solid","Next solid",1108,604,150,GOLD)
@@ -133,18 +182,94 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
         selector = "@SwatchHouse.room-next-solid."
         route(home,"room-next-solid",ROOM,checkpoint=True,event="solid-next-requested",
               arrival="solid-next-started")
-        declare(home,"room-solid-search",ROOM,identity(ROOM),
-                [copy(selector+"origin",link+"serial"),dict(kind=0,path=selector+"best",operand=scalar),
-                 dict(kind=10,eventType="solid-listings-requested",publishSubject=ROOM)],"solid-next-started")
+        sweep = [copy(selector+"origin",link+"serial"),dict(kind=0,path=selector+"best",operand=scalar),
+                 dict(kind=10,eventType="solid-listings-requested",publishSubject=ROOM)]
+        if projections:
+            # Only the winner may publish. A denied winner cannot be replaced
+            # by an intermediate candidate just because it was enumerated first.
+            sweep.append(dict(kind=10,eventType="solid-search-completed",publishSubject="room-form"))
+        if checked:
+            one = dict(t="double",v=1.)
+            home["world"]["objects"][-1]["authoredProperties"].update(
+                emptyRank=scalar, winnerUnit=one, accounted=scalar)
+            reset = dict(kind=5,bindTogether=[copy(selector+"origin",link+"serial"),
+                copy(selector+"best",selector+"emptyRank"),copy(selector+"accounted",selector+"winnerUnit")])
+            # Only a completed reset may dispatch the search stages. In
+            # particular a denied reset cannot reuse last click's result.
+            phases = [sweep[2],dict(kind=10,eventType="solid-ranking-finished",publishSubject=ROOM),sweep[3]]
+            if recheck:
+                home["world"]["objects"][-1]["authoredProperties"].update(
+                    rechecked=scalar,spent=dict(t="double",v=0.))
+                reset["bindTogether"].append(copy(selector+"rechecked",selector+"winnerUnit"))
+                phases.insert(-1,dict(kind=10,eventType="solid-accounting-finished",publishSubject=ROOM))
+            sweep = [dict(kind=5,afterWrite=[reset,dict(kind=5,children=phases)])]
+        declare(home,"room-solid-search",ROOM,identity(ROOM),[*attempt,*sweep],"solid-next-started")
         rank = work+"offerOrder"
         better = rotation_candidate(rank,selector+"origin",selector+"best",
                                     dict(kind=0,path=selector+"best",op=0,operand=scalar))
-        declare(home,"room-solid-candidate-"+W,ROOM,
-                all_of(valid,eq(work+"listedAtHome",True),eq(work+"offerKey",W),
-                       dict(kind=0,path=rank,op=0,operandPath=work+"gallery.serial"),better),
-                [dict(kind=5,bindTogether=[copy(selector+"best",rank),copy(link+"serial",rank),
-                    copy(link+"original",work+"offerKey"),copy(link+"listed",work+"listedAtHome")])],
-                "solid-listings-requested",template=True)
+        listing = [eq(work+"listedAtHome",True),eq(work+"offerKey",W),
+                   dict(kind=0,path=rank,op=0,operandPath=work+"gallery.serial")]
+        eligible = all_of(valid,*listing)
+        # Rank using only listing metadata. A denied field read during
+        # acquisition must not silently turn into a successful fallback.
+        ranked = all_of(eq(work+"shapeGardenGenerated",True),eq(work+"gallery.edition",edition),
+                        *listing) if orientation else eligible
+        metadata = [copy(link+"serial",rank),copy(link+"original",work+"offerKey"),
+                    copy(link+"listed",work+"listedAtHome")]
+        if projections:
+            declare(home,"room-solid-rank-"+W,ROOM,all_of(ranked,better),
+                    [copy(selector+"best",rank)],"solid-listings-requested",template=True)
+            gates = []
+            if checked:
+                from author_home_neighbors import _any
+                # Reserve one slot for the provisional winner. Count exactly
+                # one positive exclusion per other generated work. A tie at
+                # the winning rank, an unreadable listing or a missing template
+                # leaves the total short under the forge's dense birth contract.
+                excluded = _any(eq(work+"listedAtHome",False),
+                                all_of(ranked,strictly_later(rank,selector+"origin",selector+"best")))
+                evidence = all_of(eq(work+"shapeGardenGenerated",True),eq(work+"gallery.edition",edition),excluded)
+                increment = dict(kind=1,path=selector+"accounted",operand=one)
+                contribution = increment
+                if distinct:
+                    # A Home scratch slot per source identifier, shared by all
+                    # instances of its accounting template. Reset during ranking,
+                    # never during accounting. No writes into the offered work.
+                    mark = "counted-"+W
+                    declare(home,"room-solid-reset-"+W,ROOM,identity(ROOM),
+                            [dict(kind=12,path=selector.rstrip("."),propertyName=mark,operand=scalar)],
+                            "solid-listings-requested",template=True)
+                    exclusion = evidence
+                    evidence = all_of(exclusion,dict(kind=0,path=selector+mark,op=0,operand=scalar))
+                    claim = dict(kind=5,bindTogether=[copy(selector+mark,selector+"winnerUnit")])
+                    contribution = dict(kind=5,afterWrite=[claim,dict(kind=5,children=[increment])])
+                declare(home,"room-solid-account-"+W,ROOM,evidence,[contribution],
+                        "solid-ranking-finished",template=True)
+                gates = [dict(kind=0,path=selector+"accounted",op=0,operandPath="@ShapeGarden.forge.count"),
+                         dict(kind=0,path=selector+"winnerUnit",op=0,operand=one),
+                         dict(kind=0,path=selector+"emptyRank",op=0,operand=scalar),
+                         dict(kind=0,path=rank,op=4,operand=dict(t="double",v=0.))]
+                if recheck:
+                    # A work may have become eligible after its first contribution.
+                    # Re-evaluate the exclusion and consume only its own mark.
+                    # This narrows the observation window, not an atomic snapshot.
+                    zero = dict(t="double",v=0.)
+                    spend = dict(kind=5,bindTogether=[copy(selector+mark,selector+"spent")])
+                    credit = dict(kind=1,path=selector+"rechecked",operand=one)
+                    declare(home,"room-solid-recheck-"+W,ROOM,
+                            all_of(exclusion,dict(kind=0,path=selector+mark,op=0,operand=one),
+                                   dict(kind=0,path=selector+"spent",op=0,operand=zero)),
+                            [dict(kind=5,afterWrite=[spend,dict(kind=5,children=[credit])])],
+                            "solid-accounting-finished",template=True)
+                    gates.append(dict(kind=0,path=selector+"rechecked",op=0,
+                                      operandPath="@ShapeGarden.forge.count"))
+            declare(home,"room-solid-candidate-"+W,"room-form",
+                    all_of(eligible,connected,dict(kind=0,path=rank,op=0,operandPath=selector+"best"),*gates),
+                    project(*metadata),"solid-search-completed",template=True)
+        else:
+            declare(home,"room-solid-candidate-"+W,ROOM,all_of(eligible,better),
+                    [dict(kind=5,bindTogether=[copy(selector+"best",rank),*metadata])],
+                    "solid-listings-requested",template=True)
     button(home, "room-remove", "Remove sculpture" if atelier else "Remove exhibit", 868, 604, 224, NAVY)
     home["world"]["objects"].append(dict(objectID="room-form", shapeKind=0, authors=[sw.AUTHOR],
                                            injected_by=signature, authoredProperties={
@@ -160,8 +285,12 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
     route(home, "room-remove", ROOM,
           {"kind": 4, "children": [eq(link + "listed", True), eq(link + "savePending", True)]},
           checkpoint=True, arrival="withdrawal-confirmed", event="withdrawal-requested")
+    if orientation:
+        clear_on_remove = [put(notice+"unconfirmed",False)]
+    else:
+        clear_on_remove = []
     declare(home, "room-unlist", ROOM, eq(link + "listed", True),
-            [put(link + "listed", False), *clear], "withdrawal-confirmed")
+            [put(link + "listed", False), *clear, *clear_on_remove], "withdrawal-confirmed")
     declare(home, "room-reset", ROOM, identity(ROOM), clear, "zone-entered")
     # The release is tied to arrival and the exact pair left by this workshop.
     declare(home, "room-release", ROOM,
@@ -169,19 +298,25 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
                    eq("@screen-channel.output.opacityPath", "@ShapeGarden.forge.opacity")),
             [dict(kind=14, path="@screen-channel", propertyName="output."+k)
              for k in ("colorPath", "opacityPath")], "garden-returned")
-    declare(home, "room-list-"+W, ROOM, selected,
-            [put(link + "original", W), copy(link + "serial", work + "gallery.serial"),
-             put(link + "listed", True)], "exhibition-confirmed", template=True)
-    paths = ("field.expr", "field.extent", "rotation", "color")
+    if projections:
+        declare(home,"room-exhibit-request",ROOM,identity(ROOM),
+                [*attempt,dict(kind=10,eventType="solid-exhibit-requested",publishSubject="room-form")],
+                "exhibition-confirmed")
+        declare(home,"room-list-"+W,"room-form",all_of(selected,connected,eq(choice+"exhibit",True)),
+                project(copy(link+"original",choice+"selected"),copy(link+"serial",choice+"serial"),
+                        copy(link+"listed",choice+"exhibit")),"solid-exhibit-requested",template=True)
+    else:
+        declare(home, "room-list-"+W, ROOM, selected,
+                [put(link + "original", W), copy(link + "serial", work + "gallery.serial"),
+                 put(link + "listed", True)], "exhibition-confirmed", template=True)
     same = all_of(*(dict(kind=0, path=k, op=0, operandPath=work+k) for k in paths))
     if providers:
         same = all_of(same,eq(link+"displayName","Open "+W))
     declare(home, "room-display-"+W, "room-form",
             all_of(shown, dict(kind=2, relationType="displays-from", otherId=SHOP),
                    dict(kind=5, children=[same])),
-            [copy(k, work+k) for k in paths] + [put("position", (1.55 if atelier else 0, 1, 0)),
-                put("@SwatchHouse.room-title.displayName", "GARDEN ROOM    /    "+W),
-                put(link+"displayName", "Open "+W)], template=True, level=True)
+            project() if projections else [copy(k, work+k) for k in paths] + display,
+            template=True, level=True)
     # Composition belongs to the seed author. Only invited providers participate.
     invited = [dawn_study] if discovery else []
     if scoped:
@@ -202,6 +337,8 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
         button(doc, "room-paint", "Repaint selected", 490, 44, 206, GOLD)
         button(doc, "room-show", "Select a solid", 712, 44, 248, TEAL, selected="")
         doc["world"]["objects"][-1]["authoredProperties"]["serial"] = scalar
+        if projections:
+            doc["world"]["objects"][-1]["authoredProperties"]["exhibit"] = value(True)
         button(doc, "room-back", "Save & return Home", 976, 44, 252, NAVY)
         button(doc, "room-guide", "Create a solid, then click it to select it", 362, 654, 574, NAVY)
         # Preserve the original forge and Create actions. Record the birth
@@ -216,6 +353,11 @@ def seed(root, *, atelier=False, exhibition=False, pair=False, gallery=False, so
                 dict(kind=12,propertyName="offerKey",operand=value("")),
                 dict(kind=12,propertyName="offerOrder",operand=scalar),
                 copy("offerOrder","@ShapeGarden.forge.count")])
+        if orientation:
+            # The workshop presets describe a resting pose. The rotation
+            # controller otherwise chases its own differently decomposed angles.
+            # Settle only at birth, leaving later motion under its own Laws.
+            birth["law"]["actionModel"]["children"].append(copy("targetRotation","rotation"))
         birth["law"].update(scope=0, targets=[])
         write(root, "law", "room-stamp", birth)
         doc["lawRefs"].append("room-stamp")
@@ -1027,8 +1169,20 @@ def build(stage, verify):
     exe = stage / ("walk" if verify else "GardenRoom")
     obj = exe.with_suffix(".o")
     with (stage/"build.log").open("w") as log:
+        print(f"Building Garden Room. This can take several minutes. Keep Terminal open.\nBuild log: {log.name}", flush=True)
         def run(command):
-            subprocess.run(command, cwd=build_dir, check=True, stdout=log, stderr=subprocess.STDOUT)
+            last = None
+            with subprocess.Popen(command, cwd=build_dir, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True, errors="replace") as proc:
+                for line in proc.stdout:
+                    log.write(line)
+                    progress = re.match(r"^\[\s*(\d+)%\]", line)
+                    if progress and progress[1] != last:
+                        last = progress[1]
+                        print(line.rstrip(), flush=True)
+                        log.flush()
+                if proc.wait():
+                    raise SystemExit(f"Garden Room build failed. See {log.name}")
         run(["cmake", "--build", ".", "--target", "earthcall_webgpu", "-j6"])
         if not verify and exe.exists() and all(p.stat().st_mtime_ns < exe.stat().st_mtime_ns
                 for p in (src, src.with_name("checkpoint_occurrence.hpp"), build_dir/"earthcall_webgpu", target/"flags.make", target/"link.txt")):
@@ -1037,6 +1191,7 @@ def build(stage, verify):
                      if " = " in line)
         compiler = ["/usr/bin/c++", *shlex.split(flags["CXX_DEFINES"]),
                     *shlex.split(flags["CXX_INCLUDES"]), *shlex.split(flags["CXX_FLAGS"])]
+        print("Compiling the Garden Room launcher…", flush=True)
         run([*compiler, *(["-DGARDEN_ROOM_VERIFY"] if verify else []), "-c", str(src), "-o", str(obj)])
         link = shlex.split((target/"link.txt").read_text())
         link[next(i for i, arg in enumerate(link) if arg.endswith("/src/entry.cpp.o"))] = str(obj)
@@ -1046,19 +1201,40 @@ def build(stage, verify):
             run([*compiler, "-DEARTHCALL_TEST_PUBLICATION_BOUNDARY", "-c", str(REPO/storage), "-o", str(probe)])
             slot, = (i for i, arg in enumerate(link) if arg.endswith("/"+str(storage)+".o"))
             link[slot] = str(probe)
-        link[link.index("-o")+1] = str(exe)
-        run(link)
+        # A failed or interrupted link must not replace a playable edition.
+        print("Linking Garden Room…", flush=True)
+        with tempfile.TemporaryDirectory(dir=stage) as tmp:
+            candidate = Path(tmp)/exe.name
+            link[link.index("-o")+1] = str(candidate)
+            run(link)
+            candidate.replace(exe)
     return exe
+
+
+def play_or_build(stage, prepared, verify):
+    exe = stage/"GardenRoom"
+    if prepared and not verify and exe.is_file() and not exe.is_symlink() and os.access(exe, os.X_OK):
+        print("Opening the prepared Garden Room. Keep Terminal open while playing.", flush=True)
+        return exe
+    return build(stage, verify)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--play-prepared", action="store_true", help="Play this edition without rebuilding if already prepared")
     mode.add_argument("--prepare", action="store_true", help="Build and seed only")
     mode.add_argument("--verify", action="store_true", help="Exercise a separate disposable copy")
     mode.add_argument("--verify-safety", action="store_true", help="Exercise Pass 3 save, entry, link, and scale checks")
     parser.add_argument("--atelier", action="store_true", help="Use the separate Garden Room with Pixel Atelier")
     parser.add_argument("--exhibition", action="store_true", help="Use a separate Atelier with reversible hanging")
+    parser.add_argument("--atomic", action="store_true", help="Continue v22 with guarded publication")
+    parser.add_argument("--recheck", action="store_true", help="Continue v21 and recheck exclusions before exhibit")
+    parser.add_argument("--distinct", action="store_true", help="Continue v20 with one contribution per work")
+    parser.add_argument("--checked", action="store_true", help="Continue v19 with checked sculpture ranking")
+    parser.add_argument("--continuity", action="store_true", help="Continue a saved v17 room in a separate v19 edition")
+    parser.add_argument("--orientation", action="store_true", help="Preserve native orientation and report unsuccessful exhibits")
+    parser.add_argument("--projections", action="store_true", help="Group native copies with the selected work")
     parser.add_argument("--catalogs", action="store_true", help="Invite declared rotating collections")
     parser.add_argument("--scoped", action="store_true", help="Invite scoped live screen providers")
     parser.add_argument("--providers", action="store_true", help="Rotate Shape Garden and Pixel Atelier listings independently")
@@ -1078,6 +1254,22 @@ def main():
         resume.add_argument(f"--resume-exhibition-v{edition}", action="store_const", const=edition,
                             dest="resume", help=f"Open an existing v{edition} trial")
     args = parser.parse_args()
+    if args.atomic:
+        args.recheck = True
+    if args.recheck:
+        args.distinct = True
+    if args.distinct:
+        args.checked = True
+    if args.checked:
+        args.continuity = True
+    if args.continuity:
+        if args.resume:
+            parser.error("Continuity uses a separate v19 destination")
+        args.orientation = True
+    if args.orientation:
+        args.projections = True
+    if args.projections:
+        args.catalogs = True
     if args.catalogs:
         args.scoped = True
     if args.scoped:
@@ -1119,7 +1311,7 @@ def main():
         parser.error("The safety suite targets the original Garden Room layout")
     room_dir = "garden-room-atelier-v1" if args.atelier else "garden-room-v1"
     if args.exhibition:
-        editions = [(16,args.catalogs), (15,args.scoped), (14,args.providers), (13,args.listings), (12,args.live_offers), (11,args.discovery), ("10.2",args.archive), ("10.1",args.deferred), (10,args.compact), (9,args.coherent), (8,args.pins), (7,args.collection),
+        editions = [(23,args.atomic), (22,args.recheck), (21,args.distinct), (20,args.checked), (19,args.continuity), (18,args.orientation), (17,args.projections), (16,args.catalogs), (15,args.scoped), (14,args.providers), (13,args.listings), (12,args.live_offers), (11,args.discovery), ("10.2",args.archive), ("10.1",args.deferred), (10,args.compact), (9,args.coherent), (8,args.pins), (7,args.collection),
                     (6,args.gallery), (5,args.pair)]
         edition = args.resume or next((v for v, enabled in editions if enabled), 4)
         room_dir = f"garden-room-exhibition-v{edition}"
@@ -1142,15 +1334,20 @@ def main():
         for name in ("src", "imgui"):
             if not (stage/name).exists():
                 (stage/name).symlink_to(REPO/name, target_is_directory=True)
-        exe = build(stage, verify_mode)
+        exe = play_or_build(stage, args.play_prepared, verify_mode)
         data = stage/"data"
-        if not data.exists():
+        if not data.exists() and args.continuity:
+            from garden_continuity import fork
+            prior = 22 if args.atomic else 21 if args.recheck else 20 if args.distinct else 19 if args.checked else 17
+            fork(parent/f"garden-room-exhibition-v{prior}"/"data",data,seed,sw.AUTHOR,verify_history,
+                 checked=args.checked,distinct=args.distinct,recheck=args.recheck,atomic=args.atomic)
+        elif not data.exists():
             with tempfile.TemporaryDirectory(dir=stage) as fresh:
                 initial = Path(fresh)/"data"
                 source = parent/"garden-room-exhibition-v5"/"data"
                 import_previous = args.gallery and not verify_mode and (source/"zones/PixelAtelier/zone.ecform").exists()
                 seed(initial, atelier=args.atelier, exhibition=args.exhibition, pair=args.pair,
-                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection, pinning=args.pins, coherent=args.coherent, compact=args.compact, deferred=args.deferred, archived=args.archive, discovery=args.discovery, live=args.live_offers, rotation=args.listings, providers=args.providers, scoped=args.scoped, catalogs=args.catalogs)
+                     gallery=args.gallery, source=source if import_previous else None, collection=args.collection, pinning=args.pins, coherent=args.coherent, compact=args.compact, deferred=args.deferred, archived=args.archive, discovery=args.discovery, live=args.live_offers, rotation=args.listings, providers=args.providers, scoped=args.scoped, catalogs=args.catalogs, projections=args.projections, orientation=args.orientation)
                 initial.rename(data)
         elif (not (data/"garden-room.json").is_file() or data.is_symlink()
               or any(p.is_symlink() for p in data.rglob("*"))):
@@ -1162,6 +1359,8 @@ def main():
         env = {k: v for k, v in os.environ.items() if not k.startswith("EARTHCALL_")}
         def run_phase(exe_path, substage, phase, log_name=None, *, expected_exit=0):
             log_path = stage/((log_name or phase or "session")+".log")
+            if not verify_mode:
+                print("Starting the Earthcall window…", flush=True)
             print("Session log", log_path, flush=True)
             with log_path.open("w") as log:
                 result = subprocess.run([str(exe_path), phase], cwd=substage, env=dict(env, EARTHCALL_DATA=str(substage/"data")),
@@ -1184,6 +1383,51 @@ def main():
             else:
                 seed(sub/"data")
             return sub
+
+        if args.verify and args.checked:
+            if args.atomic:
+                run_phase(exe,make_substage("cell",copy_from=data),"checked-cell")
+            if args.recheck:
+                run_phase(exe,make_substage("late",copy_from=data),"checked-late")
+                if args.atomic:
+                    print("Late relisting and policy callback refused, retry accepted")
+                else:
+                    print("Known limit reproduced: relisting after the last per-work check can still allow a stale wrap.")
+            if args.distinct:
+                run_phase(exe,make_substage("change",copy_from=data),"checked-change")
+                run_phase(exe,make_substage("duplicate",copy_from=data),"checked-duplicate")
+            else:
+                run_phase(exe,make_substage("control",copy_from=data),"checked-control")
+            for phase in ("checked-refuse","checked-retry","checked-return"):
+                run_phase(exe,stage,phase)
+            for name in ("incomplete","wrapped"):
+                if not filecmp.cmp(stage/(name+".png"),stage/(name+"-again.png"),shallow=False):
+                    raise SystemExit("Changed on reopening: "+name)
+            verify_history(data,True,True)
+            print("Checked search, refusal, retry and wrap passed")
+            return
+        if args.verify and args.continuity and not args.checked:
+            # Recorded December 22 v17 fixture only. The playable route has
+            # no hardcoded page, pin or sculpture count.
+            identities = verify_collection(data,{},2)
+            ink_path = data/"materials/basic-pixel-canvas/material.json"
+            def ink_texture():
+                return json.loads(ink_path.read_bytes())["material"]["faceTextures"]
+            original_ink = ink_texture()
+            for phase in ("continuity-first","continuity-return"):
+                run_phase(exe,stage,phase)
+                identities = verify_collection(data,identities,3)
+                if ink_texture()!=original_ink:
+                    raise SystemExit("Ink changed during continuity check")
+            def same(a,b):
+                return filecmp.cmp(stage/(a+".png"),stage/(b+".png"),shallow=False)
+            if (same("inherited","undone") or not same("inherited","redone") or
+                    not same("inherited","inherited-again") or
+                    not same("continuity-first-home","continuity-return-home")):
+                raise SystemExit("Continuity viewport mismatch")
+            verify_history(data,True,True)
+            print("Home, inherited undo/redo, new page and reopening passed")
+            return
 
         if args.verify_safety:
             # 1. Pre-switch, second-write, withdrawal + retry in one root.
@@ -1260,8 +1504,12 @@ def main():
                     raise ValueError("Tide changed on restart")
             if args.providers:
                 trial = make_substage("providers", copy_from=data)
-                for phase in ("providers-create","providers-reopen","providers-return"):
+                start = ("providers-refuse","providers-retry") if args.projections else ("providers-create",)
+                for phase in (*start,"providers-reopen","providers-return"):
                     run_phase(exe,trial,phase)
+                if args.projections and not filecmp.cmp(trial/"projection-refused.png",
+                                                        trial/"projection-reopened.png",shallow=False):
+                    raise ValueError("Refused projection changed on reopen")
             if args.listings:
                 trial = make_substage("listings", copy_from=data)
                 for phase in ("list-create","list-reopen","list-unlisted"):

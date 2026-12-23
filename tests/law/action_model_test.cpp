@@ -1,6 +1,8 @@
+#include "ZonesOfEarth/AuthorsOfLaw/GroupedReadSet.hpp"
 #include "Singularity/Storage/SaveSystem.hpp"
 #include <chrono>
 #include "ZonesOfEarth/AuthorsOfLaw/ActionModel.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/PropheticRete.hpp"
 #include "Singularity/Core/EventBus.hpp"
@@ -149,6 +151,140 @@ static void testBindTogether() {
     assert(apply(decoded).anyWrote() && study.getPropertyCell("preview")==prior);
 }
 
+// A denied final native copy must publish neither metadata nor earlier
+// native fields. Every Property notification sees the entire accepted set.
+static void testNativeProjection() {
+    using Result=PropertyPath::PathResult;
+    Object src, dst;
+    src.setObjectID("origin");
+    dst.setObjectID("projection");
+    Universe::instance().setProvider([&](std::vector<Singular*>& out){out={&src,&dst};});
+    src.setDynamicProperty("ticket",std::string("new"));
+    dst.setDynamicProperty("ticket",std::string("old"));
+    auto read=[](Object& obj,const std::string& key) {
+        PropertyValue v;
+        assert(PropertyPath::parse(key).getValue(obj,v)==Result::Ok);
+        return v;
+    };
+    auto set=[&](const char* key,PropertyValue v) {
+        assert(PropertyPath::parse(key).setValue(src,v)==Result::Ok);
+    };
+    set("field.expr",std::string("x+1"));
+    set("field.extent",glm::vec3(2,3,4));
+    set("rotation",glm::vec3(25,15,10));
+    set("color",glm::vec3(.1f,.2f,.3f));
+    const std::vector<std::string> keys={"ticket","field.expr","field.extent","rotation","color"};
+    auto group=ActionNode::sequence({});
+    group.bindTogether=true;
+    for (const auto& k:keys) group.children.push_back(ActionNode::copyCell(k,"@origin."+k));
+    Law show("project",{&dst});
+    show.setActionModel(ActionNode::fromJson(group.toJson()));
+    auto apply=[&] {
+        assert(show.applyTo(dst)==Law::ApplicationResult::Applied);
+        return show.applicationLog().back().trace;
+    };
+    int notices=0;
+    // Existing rotation writes compose XYZ but read back through quaternion
+    // decomposition (see no_black_box_test). Compare an independent ordinary
+    // write, including its actual transform, not a widened angle tolerance.
+    Object expected;
+    expected.setRotationEulerDegrees(src.getRotationEulerDegrees());
+    const auto observe=[&](Singular* obj,const std::string&) {
+        if (obj!=&dst) return;
+        ++notices;
+        for (const auto& k:keys) {
+            if (k=="rotation") {
+                const auto requested=std::get<glm::vec3>(read(src,k));
+                assert(requested==dst.getTargetRotationEulerDegrees());
+                assert(dst.getTransform()==expected.getTransform());
+                assert(dst.getRotationEulerDegrees()==expected.getRotationEulerDegrees());
+            } else assert(read(src,k)==read(dst,k));
+        }
+    };
+    auto& policy=TransferPolicy::instance();
+    PolicyRule deny;
+    deny.allow=false;
+    deny.governingLaw=&show;
+    for (const auto op:{AccessOp::Read,AccessOp::Write}) {
+        deny.op=op;
+        deny.targetBearer=op==AccessOp::Read ? &src : &dst;
+        for (const auto& key:keys) {
+            deny.pathPattern=key;
+            policy.addPolicyRule(deny);
+            // Policy installation itself invalidates reads of the affected slot.
+            Singular::setPropertyChangeCallback(observe);
+            auto refused=apply();
+            Singular::setPropertyChangeCallback(nullptr);
+            assert(!refused.anyWrote() && refused.nodes.at(0).reason==Result::AccessDenied);
+            policy.clearPolicyRules();
+            assert(!dst.hasField() && notices==0 && read(dst,"ticket")==PropertyValue(std::string("old")));
+        }
+    }
+    Singular::setPropertyChangeCallback(observe);
+    std::swap(group.children[1],group.children[2]);
+    show.setActionModel(group);
+    assert(!apply().anyWrote() && !dst.hasField() && notices==0);
+    std::swap(group.children[1],group.children[2]);
+    show.setActionModel(group);
+    assert(apply().anyWrote() && notices==5);
+    Singular::setPropertyChangeCallback(nullptr);
+
+    // The opt-in copy keeps the receiver's translation and scale. Legacy
+    // rotation above still means an ordinary Euler write.
+    auto orient=ActionNode::fromJson(json{{"kind",25},{"input","@origin.rotation"},
+        {"path","rotation"},{"propertyName","copyOrientation"}});
+    auto selection=ActionNode::sequence({group.children.front(),orient});
+    selection.bindTogether=true;
+    show.setActionModel(ActionNode::fromJson(selection.toJson()));
+    glm::mat4 base(1.f);
+    base[0][0]=2; base[1][1]=3; base[2][2]=4;
+    base[3]=glm::vec4(5,6,7,1);
+    dst.setTransform(base);
+    dst.setDynamicProperty("ticket",std::string("old"));
+    for (int i=0;i<5;++i) {
+        deny.pathPattern=i<2?"rotation":"transform";
+        deny.targetBearer=(i==0 || i==2)?&src:&dst;
+        deny.op=(i==1 || i==4)?AccessOp::Write:AccessOp::Read;
+        policy.addPolicyRule(deny);
+        const auto denied=apply();
+        assert(!denied.anyWrote() && denied.nodes.at(0).reason==Result::AccessDenied);
+        policy.clearPolicyRules();
+        assert(dst.getTransform()==base && read(dst,"ticket")==PropertyValue(std::string("old")));
+    }
+    const auto original=src.getTransform();
+    for (float x:{0.f,-1.f}) {
+        auto invalid=glm::mat4(1.f);
+        invalid[0][0]=x;
+        src.setTransform(invalid);
+        assert(!apply().anyWrote() && dst.getTransform()==base);
+    }
+    auto shear=glm::mat4(1.f);
+    shear[1][0]=.3f;
+    src.setTransform(shear);
+    assert(!apply().anyWrote() && dst.getTransform()==base);
+    auto scaled=original;
+    scaled[0]*=3.f; scaled[1]*=7.f; scaled[2]*=2.f;
+    scaled[3]=glm::vec4(-1,4,5,1);
+    src.setTransform(scaled);
+    notices=0;
+    Singular::setPropertyChangeCallback([&](Singular* obj,const std::string& key) {
+        if (obj!=&dst) return;
+        assert(key=="rotation" || key=="transform" || key=="ticket");
+        ++notices;
+        assert(read(dst,"ticket")==PropertyValue(std::string("new")));
+        const auto matrix=dst.getTransform();
+        assert(matrix[3]==base[3]);
+        for (int i=0;i<3;++i)
+            assert(glm::length(matrix[i]-original[i]*base[i][i])<1e-5f);
+    });
+    assert(apply().anyWrote() && notices==3);
+    Singular::setPropertyChangeCallback(nullptr);
+    selection.children.push_back(group.children[3]);
+    show.setActionModel(selection);
+    assert(!apply().anyWrote()); // a second writer to rotation
+    Universe::instance().setProvider({});
+}
+
 // Independent of the atelier. Encoded scalar fields can be retained, read,
 // restored, and recaptured, including after the action text round trips.
 static void testDeferredField() {
@@ -251,10 +387,133 @@ static void testDeferredField() {
 #endif
 }
 
+static void testValidatedTogether() {
+    Object study("validation-study");
+    for (const auto& key:{"first","second","left","right","evidence"})
+        study.setDynamicProperty(key,std::string(key));
+    auto group=ActionNode::sequence({ActionNode::copyCell("left","first"),
+                                     ActionNode::copyCell("right","second")});
+    group.bindTogether=true;
+    group.propertyName="selection";
+    const auto spec=group.toJson();
+    assert(spec.contains("validatedTogether") && !spec.contains("bindTogether"));
+    const auto decoded=ActionNode::fromJson(spec);
+    assert(decoded.toJson()==spec);
+    for (const auto& key:{"children","afterWrite","bindTogether"}) {
+        auto mixed=spec;
+        mixed[key]=json::array();
+        bool rejected=false;
+        try { (void)ActionNode::fromJson(mixed); }
+        catch (const std::invalid_argument&) { rejected=true; }
+        assert(rejected);
+    }
+    Law choose("guarded-study",{&study});
+    choose.setActionModel(decoded);
+    auto apply=[&] {
+        const auto result=choose.applyTo(study);
+        assert(result==Law::ApplicationResult::Applied);
+        return choose.applicationLog().back().trace.anyWrote();
+    };
+    auto read=[&](const char* key) {
+        PropertyValue v;
+        assert(study.getDynamicProperty(key,v));
+        return std::get<std::string>(v);
+    };
+    assert(!apply());
+    for (int trial=0;trial<6;++trial) {
+        GroupedReadSet scope("selection",[&]{return trial!=1;});
+        scope.watch("",study,"evidence",true);
+        auto observe=[](const char* text) {
+            GroupedReadSet::observe(PropertyPath::parse("evidence"),std::string(text));
+        };
+        if (trial!=0) observe(trial==2?"stale":"evidence");
+        if (trial==3) observe("conflict");
+        if (trial==4) study.setDynamicProperty("evidence",std::string("changed"));
+        if (trial==5) observe("changed");
+        const bool accepted=apply();
+        assert(!accepted && read("left")=="left" && read("right")=="right");
+    }
+    GroupedReadSet scope("selection",[]{return true;});
+    scope.watch("",study,"evidence",true);
+    GroupedReadSet::observe(PropertyPath::parse("evidence"),std::string("changed"));
+    assert(apply() && read("left")=="first" && read("right")=="second");
+    assert(!apply());
+}
+
+static void testSharedGroup() {
+    using Mode=CellOwnershipMode;
+    Object o("shared-study");
+    for (auto key:{"source","alias","target","peer","caption","title","evidence","weak"})
+        o.setDynamicProperty(key,std::string(key));
+    auto& table=PropertyCellTable::instance();
+    auto make=[&](const char* key,const char* value) {
+        auto id=Earthcall::StringInterner::intern(key);
+        auto cell=table.allocateCell(std::string(value),Mode::Shared,&o,id);
+        assert(o.bindPropertyCell(id,cell,Mode::Shared));
+        return cell;
+    };
+    auto evidence=make("evidence","ok");
+    assert(o.bindPropertyCell("weak",evidence,Mode::Weak));
+    const auto source=make("source","new");
+    const auto target=make("target","old");
+    assert(o.bindPropertyCell("peer",target,Mode::Shared));
+    Law law("select-shared",{&o});
+    auto run=[&](ActionNode first,ActionNode last,auto mutate) {
+        auto group=ActionNode::sequence({first,last});
+        group.bindTogether=true;
+        group.propertyName="trial";
+        law.setActionModel(ActionNode::fromJson(group.toJson()));
+        GroupedReadSet scope("trial",[]{return true;});
+        scope.watch("",o,"weak",true);
+        GroupedReadSet::observe(PropertyPath::parse("weak"),std::string("ok"));
+        mutate();
+        assert(law.applyTo(o)==Law::ApplicationResult::Applied);
+        return law.applicationLog().back().trace.anyWrote();
+    };
+    auto copy=ActionNode::copyCell("target","source");
+    auto label=ActionNode::copyCell("caption","title");
+    auto share=ActionNode::shareCell("alias","source");
+    auto noop=[]{};
+    assert(!run(copy,ActionNode::copyCell("peer","title"),noop));
+    assert(!run(share,label,[&]{assert(o.bindPropertyCell("weak",evidence,Mode::Shared));}));
+    assert(o.bindPropertyCell("weak",evidence,Mode::Weak));
+    assert(!run(share,label,[&]{assert(o.unbindPropertyCell("evidence"));}));
+    assert(table.isExpired(evidence) && !o.hasPropertyCell("alias"));
+    evidence=make("evidence","ok");
+    assert(o.bindPropertyCell("weak",evidence,Mode::Weak));
+    PolicyRule hook;
+    hook.targetBearer=&o;
+    hook.op=AccessOp::Write;
+    hook.governingLaw=&law;
+    hook.pathPattern="caption";
+    bool fired=false;
+    hook.filter=[&](const AccessContext&) {
+        if (!fired) {
+            fired=true;
+            assert(o.bindPropertyCell("target",source,Mode::Shared));
+        }
+        return false;
+    };
+    TransferPolicy::instance().addPolicyRule(hook);
+    assert(!run(copy,label,noop) && fired);
+    TransferPolicy::instance().clearPolicyRules();
+    assert(o.bindPropertyCell("target",target,Mode::Shared));
+    assert(table.getCell(target)->value==PropertyValue(std::string("old")));
+    PropertyValue v;
+    assert(o.getDynamicProperty("caption",v) && std::get<std::string>(v)=="caption");
+    assert(run(copy,label,noop));
+    assert(o.getDynamicProperty("peer",v) && std::get<std::string>(v)=="new");
+    assert(o.getDynamicProperty("caption",v) && std::get<std::string>(v)=="title");
+    assert(run(share,label,noop) && o.getPropertyCell("alias")==source);
+}
+
 int main() {
+    testSharedGroup();
+    testValidatedTogether();
     std::cout << "Testing ActionModel...\n";
     testAfterWrite();
     testBindTogether();
+    testNativeProjection();
     testDeferredField();
     {
         ActionNode setNode = ActionNode::set("position.x", 10.5);

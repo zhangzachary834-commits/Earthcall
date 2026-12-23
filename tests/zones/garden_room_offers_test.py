@@ -2,7 +2,10 @@
 from itertools import permutations
 from pathlib import Path
 import sys
+import json
+import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import garden_room as room
@@ -16,22 +19,110 @@ def provider(name="Sky", key="sky"):
     return doc
 
 
+def evaluate(node, values):
+    kind = node["kind"]
+    if kind == 0:
+        if node["path"] not in values or ("operandPath" in node and node["operandPath"] not in values):
+            return False
+        a = values[node["path"]]
+        b = values[node["operandPath"]] if "operandPath" in node else node["operand"]["v"]
+        return {0:a == b, 2:a < b, 3:a <= b, 4:a > b}[node["op"]]
+    children = [evaluate(child, values) for child in node["children"]]
+    if kind == 5:
+        return not children[0]
+    return {3:all, 4:any}[kind](children)
+
 class Offers(unittest.TestCase):
+    def test_play_prepared_only_skips_build_for_a_local_executable(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(room, "build") as build:
+            stage = Path(folder)
+            exe = stage/"GardenRoom"
+            room.play_or_build(stage, True, False)
+            build.assert_called_once_with(stage, False)
+            build.reset_mock()
+            exe.touch(mode=0o700)
+            self.assertEqual(room.play_or_build(stage, True, False), exe)
+            build.assert_not_called()
+            room.play_or_build(stage, False, False)
+            build.assert_called_once_with(stage, False)
+            build.reset_mock()
+            room.play_or_build(stage, True, True)
+            build.assert_called_once_with(stage, True)
+
+    def test_solid_ranking_is_separate_from_projection(self):
+        previous = room.sw.INJECTOR, room.ex.INJECTOR
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder) / "data"
+                room.seed(root, providers=True, projections=True)
+                recipe = json.loads((root / "garden-room.json").read_text())
+        finally:
+            room.sw.INJECTOR, room.ex.INJECTOR = previous
+        actions = {r["identifier"]:r["law"]["actionModel"]["children"]
+                   for r in recipe["templates"][room.ROOM]}
+        rank, = actions["room-solid-rank-"+room.W]
+        self.assertEqual(rank["path"], "@SwatchHouse.room-next-solid.best")
+        fields = ["field.expr", "field.extent", "rotation", "color"]
+        for prefix in ("room-solid-candidate-", "room-list-", "room-display-"):
+            action, = actions[prefix+room.W]
+            write, labels = action["afterWrite"]
+            copies = write["bindTogether"]
+            self.assertEqual([m["path"] for m in copies[-4:]], fields)
+            self.assertEqual([m["bindings"]["_cell_src"]["path"] for m in copies[-4:]],
+                             [room.work+k for k in fields])
+            expected = [] if prefix=="room-display-" else ["serial","original","listed"]
+            self.assertCountEqual([m["path"] for m in copies[:-4]], [room.link+k for k in expected])
+            if prefix=="room-list-":
+                # gallery.serial is a dotted dynamic key, unsupported as a
+                # whole-slot transfer. Selection already checked this mirror.
+                serial, = (m for m in copies if m["path"]==room.link+"serial")
+                self.assertEqual(serial["bindings"]["_cell_src"]["path"], room.choice+"serial")
+            self.assertIn(room.link+"displayName", [m["path"] for m in labels["children"]])
+
+    def test_orientation_ranks_metadata_and_confirms_only_on_acquisition(self):
+        previous = room.sw.INJECTOR, room.ex.INJECTOR
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder) / "data"
+                room.seed(root, providers=True, projections=True, orientation=True)
+                recipe = json.loads((root / "garden-room.json").read_text())
+                birth = json.loads((root / "laws/room-stamp/law.json").read_text())
+        finally:
+            room.sw.INJECTOR, room.ex.INJECTOR = previous
+        templates = {r["identifier"]:r["law"] for r in recipe["templates"][room.ROOM]}
+        ranking = json.dumps(templates["room-solid-rank-"+room.W]["conditionModel"])
+        for key in ("gallery.edition","gallery.serial","listedAtHome","offerOrder","offerKey"):
+            self.assertIn(room.work+key, ranking)
+        self.assertNotIn("field.expr", ranking)
+        rest = birth["law"]["actionModel"]["children"][-1]
+        self.assertEqual(rest, room.cell("targetRotation","rotation","copy"))
+        for prefix in ("room-solid-candidate-", "room-list-", "room-display-"):
+            model = templates[prefix+room.W]["actionModel"]
+            group, success = model["children"][0]["afterWrite"]
+            rotation, = (a for a in group["bindTogether"] if a["path"]=="rotation")
+            self.assertEqual(rotation, dict(kind=25,propertyName="copyOrientation",
+                                            input=room.work+"rotation",path="rotation"))
+            confirmations = [a for a in success["children"]
+                             if a["path"]=="@SwatchHouse.room-exhibit-notice.unconfirmed"]
+            self.assertEqual(len(confirmations), int(prefix!="room-display-"))
+            for a in confirmations:
+                self.assertEqual(a["operand"],room.value(False))
+
+    def test_proof_of_later_rank_needs_readable_operands(self):
+        condition = room.strictly_later("rank", "origin", "best")
+        for origin in range(-1, 6):
+            for rank in range(1, 6):
+                for best in range(1, 6):
+                    values = dict(rank=rank, origin=origin, best=best)
+                    self.assertEqual(evaluate(condition, values),
+                                     (rank <= origin, rank) > (best <= origin, best))
+                    for missing in values:
+                        self.assertFalse(evaluate(condition, {k:v for k,v in values.items() if k != missing}))
+
     def test_rotation_does_not_depend_on_object_order(self):
         # Exercise the authored predicate in every traversal order. The native
         # walkthrough separately checks its execution by both providers.
         condition = room.rotation_candidate("rank", "origin", "best", room.eq("empty", True))
-        def evaluate(node, values):
-            kind = node["kind"]
-            if kind == 0:
-                a = values[node["path"]]
-                b = values[node["operandPath"]] if "operandPath" in node else node["operand"]["v"]
-                return {0:a == b, 2:a < b, 4:a > b}[node["op"]]
-            children = [evaluate(child, values) for child in node["children"]]
-            if kind == 5:
-                return not children[0]
-            return {3:all, 4:any}[kind](children)
-
         for order in permutations([1, 3, 5, 8]):
             for origin in range(-1, 11):
                 best = None

@@ -2,6 +2,7 @@
 // Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-12 22:12 PST
 #pragma once
 #include "home_swatch_offscreen.hpp"
+#include "Singularity/OntoMath/LinearAlgebra.hpp"
 #include "Singularity/TransferPolicy.hpp"
 #include "Singularity/Screen/ScreenRecorder.hpp"
 #include "Singularity/Screen/ScreenChannel.hpp"
@@ -334,24 +335,48 @@ static void run(Session& session,const std::string& phase) {
                     wall.getPropertyCell("canvas")==a->getPropertyCell("canvas") &&
                     read(wall,"pin")==PropertyValue(std::string("live")),"Painting pin changed");
         };
+        auto* notice=home.formation().findMemberByIdentifier("room-exhibit-notice");
+        auto feedback=[&](bool visible) {
+            if (!notice) return;
+            require(read(*notice,"unconfirmed")==PropertyValue(visible) &&
+                    read(*notice,"x2D")==PropertyValue(visible?704.f:-400.f),"Wrong exhibition feedback");
+        };
         auto solid=[&](int which) {
             painting();
             auto* obj=works().at(which);
             require(read(open,"listed")==PropertyValue(true) &&
                     read(open,"original")==PropertyValue(obj->getIdentifier()) &&
                     read(open,"serial")==read(*obj,"gallery.serial"),"Wrong sculpture selected");
-            for (const auto* key:{"field.expr","field.extent","rotation","color"})
-                require(read(view,key)==read(*obj,key),std::string("Wrong sculpture ")+key);
+            for (const auto* key:{"field.expr","field.extent","rotation","color"}) {
+                if (notice && std::string_view(key)=="rotation") {
+                    const auto a=std::get<glm::mat4>(read(view,"transform"));
+                    const auto b=std::get<glm::mat4>(read(*obj,"transform"));
+                    for (int i=0;i<3;++i)
+                        require(glm::length(glm::normalize(glm::vec3(a[i]))-glm::normalize(glm::vec3(b[i])))<1e-5f,
+                                "Home changed a basis direction");
+                    require(std::abs(a[3].x-1.55f)<1e-5f,"Lost Home placement");
+                    if (which==1) {
+                        const auto preset=OntoMath::affineEulerXYZDegrees(glm::vec3(15,25,0));
+                        require(preset && preset->toGlmMat4(),"Missing box preset");
+                        const auto expected=*preset->toGlmMat4();
+                        for (int i=0;i<3;++i)
+                            require(glm::length(glm::normalize(glm::vec3(b[i]))-glm::vec3(expected[i]))<1e-5f,
+                                    "Box drifted away from the workshop preset");
+                    }
+                } else require(read(view,key)==read(*obj,key),std::string("Wrong sculpture ")+key);
+            }
         };
-        if (phase=="providers-create") {
+        if (phase=="providers-create" || phase=="providers-refuse") {
             click(1098,82); click(176,80); click(772,582); click(1140,610);
             click(1180,374); painting();
-            click(280,626); click(128,590); click(124,534); click(128,590);
+            click(280,626); click(128,590); click(124,534);
+            if (notice) click(128,246);
+            click(128,590);
             require(works().size()==2,"Two new solids");
             click(426,308); click(1018,676); click(747,308); click(1018,676);
             for (auto* obj:works()) require(read(*obj,"listedAtHome")==PropertyValue(true),"Both listed");
             capture("solid-listings");
-            click(1100,66); click(1180,626); solid(0);
+            click(1100,66); click(1180,626); solid(0); feedback(false);
             // Deny one member of the next candidate. Its key must not move
             // independently of the serial and leave Home pointing at a hybrid.
             PolicyRule deny;
@@ -362,12 +387,36 @@ static void run(Session& session,const std::string& phase) {
             deny.governingLaw=session.laws.find("room-solid-candidate-"+works()[1]->getIdentifier());
             require(deny.governingLaw,"Missing second solid candidate Law");
             TransferPolicy::instance().addPolicyRule(deny);
-            click(1180,626); solid(0);
+            click(1180,626); solid(0); feedback(true);
             TransferPolicy::instance().clearPolicyRules();
+            if (phase=="providers-refuse") {
+                require(session.laws.find("room-solid-rank-"+works()[1]->getIdentifier()),"Missing rank Law");
+                for (const auto op:{AccessOp::Read,AccessOp::Write}) {
+                    for (const auto* field:{"field.expr","field.extent","rotation","color","transform"}) {
+                        if (!notice && std::string_view(field)=="transform") continue;
+                        deny.op=op;
+                        deny.targetBearer=op==AccessOp::Read ? works()[1] : &view;
+                        deny.pathPattern=field;
+                        TransferPolicy::instance().addPolicyRule(deny);
+                        click(1180,626);
+                        TransferPolicy::instance().clearPolicyRules();
+                        solid(0); feedback(true);
+                        require(read(open,"displayName")==PropertyValue("Open "+works()[0]->getIdentifier()),
+                                "Denied projection published its label");
+                    }
+                }
+                capture("projection-refused");
+                return;
+            }
             click(1180,626); solid(1);
             capture("two-providers");
+        } else if (phase=="providers-retry") {
+            solid(0); feedback(true);
+            capture("projection-reopened");
+            click(1180,626); solid(1); feedback(false);
+            capture("two-providers");
         } else if (phase=="providers-reopen") {
-            solid(1); click(730,626); click(1160,676);
+            solid(1); feedback(false); click(730,626); click(1160,676);
             require(read(*works()[1],"listedAtHome")==PropertyValue(false),"Unlist selected solid");
             click(1100,66); solid(1); click(1180,626); solid(0);
             click(176,80); click(940,582); click(1140,610); solid(0);
@@ -596,7 +645,231 @@ static void run(Session& session,const std::string& phase) {
         }
         return;
     }
-    if (phase.rfind("book-",0)==0) {
+    // December 22 continuity snapshot only. Next after 6 is 7, then 2.
+    if (phase.rfind("checked-",0)==0) {
+        auto& scratch=*Session::target("room-next-solid");
+        auto& notice=*Session::target("room-exhibit-notice");
+        auto member=[&](const std::string& id) {
+            auto* obj=garden.formation().findMemberByIdentifier(id);
+            require(obj,"Missing fixture "+id);
+            return obj;
+        };
+        auto* next=member("object-11");
+        auto* other=member("object-6");
+        auto selected=[&](int serial,bool refused) {
+            const auto id="object-"+std::to_string(serial+4);
+            require(read(open,"original")==PropertyValue(id) &&
+                    read(open,"serial")==PropertyValue(double(serial)) &&
+                    read(open,"listed")==PropertyValue(true) &&
+                    read(open,"displayName")==PropertyValue("Open "+id),"Incorrect checked selection");
+            require(read(notice,"unconfirmed")==PropertyValue(refused),"Incorrect checked feedback");
+        };
+        if (phase=="checked-cell") {
+            using Mode=CellOwnershipMode;
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            const auto key=Earthcall::StringInterner::intern("listedAtHome");
+            auto& table=PropertyCellTable::instance();
+            auto first=table.allocateCell(true,Mode::Shared,next,key);
+            require(next->bindPropertyCell(key,first,Mode::Shared),"Missing shared listing");
+            const auto* witness=session.laws.find("room-solid-recheck-object-5");
+            require(witness,"No recheck witness");
+            for (int trial=0;trial<2;++trial) {
+                bool changed=false;
+                auto token=session.bus.subscribe<Law::AppliedEvent>([&](const Law::AppliedEvent& e) {
+                    if (changed || e.law!=witness || e.result!=Law::ApplicationResult::Applied) return;
+                    changed=true;
+                    if (!trial) {
+                        require(next->unbindPropertyCell(key),"Cannot release original");
+                        auto replacement=table.allocateCell(true,Mode::Shared,next,key);
+                        require(first.slot==replacement.slot && first.generation!=replacement.generation &&
+                                next->bindPropertyCell(key,replacement,Mode::Shared),"Slot reuse fixture failed");
+                    } else {
+                        next->setDynamicProperty(key,false);
+                        next->setDynamicProperty(key,true);
+                    }
+                });
+                click(1180,626);
+                session.bus.unsubscribe(token);
+                require(changed && read(*next,"listedAtHome")==PropertyValue(true),"Expected equal listing");
+                selected(6,true);
+                require(read(view,"field.expr")==before,"Stale cell published geometry");
+            }
+            click(1180,626);
+            selected(7,false);
+            return;
+        }
+        if (phase=="checked-change" || phase=="checked-late") {
+            const bool recheck=session.recipe.contains("recheckedSearch");
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            auto list=[&](bool on) {
+                require(PropertyPath::parse("listedAtHome").setValue(*next,PropertyValue(on))==
+                        PropertyPath::PathResult::Ok,"Could not change disposable listing");
+            };
+            auto during=[&](const std::string& lawId,bool on) {
+                auto* witness=session.laws.find(lawId);
+                require(witness!=nullptr,"Missing change witness");
+                bool changed=false;
+                const auto token=session.bus.subscribe<Law::AppliedEvent>([&](const Law::AppliedEvent& e) {
+                    if (changed || e.law!=witness || e.result!=Law::ApplicationResult::Applied) return;
+                    changed=true;
+                    list(on);
+                });
+                click(1180,626);
+                session.bus.unsubscribe(token);
+                require(changed,"Change did not occur during search");
+            };
+            if (phase=="checked-late") {
+                list(false);
+                during("room-solid-recheck-object-11",true);
+                require(read(scratch,"rechecked")==PropertyValue(10.),"Late change was not staged");
+                if (!session.recipe.contains("atomicSearch")) {
+                    selected(2,false); // v22 counterexample
+                    return;
+                }
+                auto unchanged=[&] {
+                    selected(6,true);
+                    require(read(view,"field.expr")==before,"Stale geometry published");
+                };
+                unchanged();
+                // Change evidence inside a destination policy callback,
+                // AFTER the candidate's own condition has passed.
+                list(false);
+                bool fired=false;
+                PolicyRule hook;
+                hook.op=AccessOp::Write;
+                hook.targetBearer=&view;
+                hook.pathPattern="color";
+                hook.governingLaw=session.laws.find("room-solid-search");
+                hook.filter=[&](const AccessContext&) {
+                    if (!fired && read(scratch,"best")==PropertyValue(2.)) {
+                        fired=true;
+                        list(true);
+                    }
+                    return false;
+                };
+                TransferPolicy::instance().addPolicyRule(hook);
+                click(1180,626);
+                TransferPolicy::instance().clearPolicyRules();
+                require(fired,"Preparation callback did not fire");
+                unchanged();
+                click(1180,626);
+                selected(7,false);
+                return;
+            }
+            // A withdrawn winner already fails the acquisition condition.
+            during("room-solid-account-object-5",false);
+            selected(6,true);
+            // Now 7 starts unlisted. Restore it immediately after it was
+            // counted as excluded. The provisional wrap to 2 is obsolete.
+            during("room-solid-account-object-11",true);
+            require(read(scratch,"best")==PropertyValue(2.) &&
+                    read(scratch,"accounted")==PropertyValue(10.),"Wrong provisional rotation");
+            selected(recheck?6:2,recheck);
+            if (recheck) {
+                require(read(scratch,"rechecked")==PropertyValue(9.) &&
+                        read(view,"field.expr")==before,"Stale evidence changed exhibit");
+                click(1180,626);
+                selected(7,false);
+                require(read(scratch,"rechecked")==PropertyValue(10.),"Incomplete retry");
+            }
+            return;
+        }
+        // Disposable counterexample. A second Law with its own identity
+        // offers the same evidence for object-5 while object-6 goes missing.
+        if (phase=="checked-duplicate" || phase=="checked-control") {
+            selected(6,false);
+            const auto original=session.laws.find("room-solid-account-object-5");
+            require(original!=nullptr,"Missing accounting witness");
+            auto data=original->toJson();
+            const std::string id="duplicate-account-fixture";
+            data["id"]=id;
+            auto extra=Law::fromJson(data);
+            require(extra && extra->getIdentifier()==id,"Could not clone accounting Law");
+            extra->addAuthor(*session.app.getPerson());
+            extra->addTarget(*Session::target("SwatchHouse"));
+            session.laws.add(extra);
+            const std::string event="solid-ranking-finished";
+            session.laws.bindTrigger(id,event);
+            const std::string missing="room-solid-account-object-6";
+            session.laws.unbindTrigger(missing,event);
+            click(1180,626);
+            const bool control=phase=="checked-control";
+            selected(control?7:6,!control);
+            require(read(scratch,"accounted")==PropertyValue(control?10.:9.),"Unexpected participation total");
+            session.laws.bindTrigger(missing,event);
+            if (!control) {
+                click(1180,626);
+                selected(7,false);
+                require(read(scratch,"accounted")==PropertyValue(10.),"Extra contribution survived");
+            }
+            session.laws.remove(id);
+        } else if (phase=="checked-refuse") {
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            auto reject=[&](Singular* target,const char* key,AccessOp op=AccessOp::Read) {
+                PolicyRule deny;
+                deny.op=op;
+                deny.allow=false;
+                deny.targetBearer=target;
+                deny.pathPattern=key;
+                deny.governingLaw=session.laws.find("room-solid-search");
+                require(deny.governingLaw,"Missing search");
+                std::cerr<<"Refuse "<<target->getIdentifier()<<" "<<key<<std::endl;
+                TransferPolicy::instance().addPolicyRule(deny);
+                click(1180,626);
+                TransferPolicy::instance().clearPolicyRules();
+                selected(6,true);
+                require(read(view,"field.expr")==before,"Incomplete search replaced geometry");
+            };
+            for (const auto* key:{"listedAtHome","offerOrder","offerKey","gallery.serial","gallery.edition"})
+                reject(next,key);
+            reject(other,"offerOrder");
+            reject(member("object-5"),"listedAtHome");
+            reject(&garden,"forge.count");
+            for (const auto* key:{"best","origin","accounted"})
+                reject(&scratch,key,AccessOp::Write);
+            if (session.recipe.contains("distinctSearch")) {
+                reject(&scratch,"counted-object-5");
+                reject(&scratch,"counted-object-5",AccessOp::Write);
+            }
+            if (session.recipe.contains("recheckedSearch")) {
+                reject(&scratch,"rechecked");
+                reject(&scratch,"rechecked",AccessOp::Write);
+                reject(&scratch,"spent");
+            }
+            // Tie the first two eligible ranks. Neither may win by iteration order.
+            auto change=[&](double n) {
+                for (const auto* key:{"offerOrder","gallery.serial"})
+                    require(PropertyPath::parse(key).setValue(*other,PropertyValue(n))==
+                            PropertyPath::PathResult::Ok,"Could not stage tied fixture");
+            };
+            change(7.);
+            click(1180,626); selected(6,true);
+            change(2.);
+            capture("incomplete");
+        } else if (phase=="checked-retry") {
+            selected(6,true); capture("incomplete-again");
+            click(1180,626); selected(7,false); capture("accepted");
+            click(1180,626); selected(2,false); capture("wrapped");
+        } else {
+            selected(2,false); capture("wrapped-again");
+        }
+        return;
+    }
+    // Recorded v17 continuity fixture. Exercise only a disposable copy.
+    if (phase.rfind("continuity-",0)==0) {
+        require(works().size()==10 && read(open,"original")==PropertyValue(std::string("object-10")) &&
+                read(open,"listed")==PropertyValue(true),"Lost sculpture collection or selection");
+        auto& wall=*Session::target("atelier-exhibit");
+        auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
+        auto* pinned=studio.formation().findMemberByIdentifier("atelier-original-C");
+        require(pinned && wall.getPropertyCell("canvas").valid() &&
+                wall.getPropertyCell("canvas")==pinned->getPropertyCell("canvas"),"Lost pinned C");
+        capture(phase+"-home");
+    }
+    if (phase.rfind("book-",0)==0 || phase.rfind("continuity-",0)==0) {
         click(176,80);
         auto& easel=*Session::target("atelier-artwork");
         auto page=[&](int n) {
@@ -633,7 +906,23 @@ static void run(Session& session,const std::string& phase) {
             click(210+28*(n-4),142);
             painted(n-4);
         };
-        if (phase=="book-create") {
+        if (phase=="continuity-first") {
+            page(5);
+            require(read(easel,"canUndo")==PropertyValue(true),"Missing inherited undo");
+            capture("inherited");
+            click(1140,144); page(5); capture("undone");
+            click(1140,238); page(5); capture("redone");
+            click(740,220); page(4);
+            click(940,220); page(5);
+            click(945,457); page(6);
+            click(1140,610);
+            return;
+        } else if (phase=="continuity-return") {
+            page(6);
+            click(740,220); page(5); capture("inherited-again");
+            click(1140,610);
+            return;
+        } else if (phase=="book-create") {
             page(1);
             click(740,220); page(1);
             click(945,457,true); page(1);

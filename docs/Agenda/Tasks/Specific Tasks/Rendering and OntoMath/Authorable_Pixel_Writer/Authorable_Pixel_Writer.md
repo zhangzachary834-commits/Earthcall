@@ -99,6 +99,19 @@ Verification List.
 pixel-write [is] authored.” This sharpens the next rung: not merely authoring the color or
 the clicked coordinate, but authoring the set of coordinates at which writing has meaning.
 
+---
+
+## Studio v2 refinement & upgrade (2026-12-23)
+
+*Antigravity / Gemini Helium · session `2d5c1371-3a61-42a8-a353-152d8a2614a0`.*
+Zero C++ was added. Upgraded idempotently via [`scripts/patch_basic_pixel_changer_v2.py`](../../../../../../scripts/patch_basic_pixel_changer_v2.py) (atomic staged writes to checkout `saves/zones/BasicPixelChanger/zone.json`, `zone.ecform`, `saves/laws/law-material-color-picker-apply/law.json`, and new `saves/laws/law-basic-pixel-export/law.json`; live data home `~/Library/Application Support/Earthcall` untouched):
+
+- **Non-destructive `ERASER [WHT]` + `inkModeTrigger`:** `ERASER` sets `paintColor = (1, 1, 1)` via `eraserColor` without overwriting `selectedColor`, `material-color-picker-preview`, `authored-color-target`, or `brushRadius`. Because `basic-pixel-canvas` omits `inkModeTrigger`, erasing stays active across repeated clicks and drags until a color or draw tool (`PEN`/`BRUSH`/`MARKER`/`WIDE`) is clicked.
+- **Live `ACTIVE BRUSH` bar (`material-brush-preview`):** mirrors `paintColor` beneath `SELECTED INK`, so white eraser mode is immediately distinguishable from your retained ink color.
+- **Live OntoMath Harmony Tones (`harmonySyncTrigger`):** `TINT [PASTEL]` (`0.45 + 0.55c`), `MIDTONE [78%]` (`0.78c`), `SHADE [40%]` (`0.40c`), and `COMPLEMENT` (`1 - c`) dynamically update both `swatchColor` and white-textured Material `baseColor` whenever a primary color source (HSV/RGB/primary swatch/`INK [BLK]`) changes — gated by `harmonySyncTrigger` so clicking a Harmony Tone applies it stably without compounding itself.
+- **Expanded studio rack:** added `MARKER [4px]`, `WIDE [6px]`, `CLEAR [BLK]`, and `EXPORT PNG` (backed by canonical Law `law-basic-pixel-export` using typed bool `Set` actions on `@screen-recorder.recordCursor` and `@screen-recorder.snapshot`). Updated `LAYERS & ENGINE` copy to describe actual behavior.
+- **Verified:** `basic_pixel_changer_test` passes **0 failures** (`0.49 s`), covering live Harmony Tones, 4 px marker 7×7 stamp, continuous Bresenham drag interpolation, non-destructive persistent `ERASER`, `WIDE [6px]` exit from eraser, `SHADE` click stability, `CLEAR [BLK]`, `EXPORT PNG` Law closure, `ElevatePixels`, Zone departure/return, and legacy World override. Native WebGPU visual/feel checks remain on the Person Verification List (including syncing into the live data home if desired).
+
 Let a Person author an OntoMath defined set
 
 \[

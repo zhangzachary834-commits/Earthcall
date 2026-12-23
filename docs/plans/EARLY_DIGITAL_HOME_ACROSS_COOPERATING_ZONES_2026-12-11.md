@@ -598,3 +598,85 @@ The Python First Mover in `scripts/garden_room.py` reads an `offers-collection` 
 Run `python3 -B scripts/garden_room.py --catalogs --verify`. Ten Home view pairs matched byte for byte. A subsequent populated three-launch run with a targeted borrow refusal preserved both cursors and the previous wall cell on refusal, allowed a retry and restored the unlisted pin. C++ changes for this pass are confined to the walkthrough. The temporary host still checks binding receipts. Next, test a denied component of a Shape Garden projection before extending this contract beyond one field.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T15:44:39-08:00 PST.*
+
+## Grouped sculpture projection
+
+Zach asked to continue generalizing exhibition across Zones while preserving existing work. [Projections v17](../../Run%20Garden%20Room%20Projections.command) separates ranking from publication. Authored Laws accumulate the best rank, then the winner rechecks its eligibility and the display Relation. One group writes the identifier, serial, listing and four display Properties. The direct exhibit path uses the same operation. A standing refresh groups just the four fields. Position and labels follow success.
+
+**Temporary C++ exception.** The old group accepts plain dynamic slots. The existing field and Object setters have additional effects and preconditions. The adapter in `ActionModel.cpp` allows matching whole Object copies for field expression, extent, rotation and color under TransferPolicy. The choices of route, participant, order and exhibited Properties remain authored. A replacement should let each registration declare a prepared write with guaranteed completion and delayed notifications. Require refusal and first-notification tests before extending it to other setters. See the [living report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#grouped-sculpture-projection).
+
+The Python First Mover seeded `scratch/capture-verification/garden-room-exhibition-v17/data`. The manifest in `garden-room.json` contains the new ranking, selection, direct exhibit and refresh templates. Home and Shape Garden have the corresponding routing Laws and selector Properties. Zach’s existing DID is the recorded author and Codex the injector. The five Home templates were checked at authority zero. As in v16, v5 supplies the imported art. Prepared v16 and v17 canvases and Ink textures matched. Later edits in other editions do not synchronize. No inhabited saves changed.
+
+After the direct exhibition test caught an unsupported dotted dynamic source, the prepared manifest received a single binding correction to the verified selector serial. Its previous bytes remain beside the trial data in `before-direct-serial.json`. The template’s action was compared to a fresh disposable seed.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T20:52:30-08:00 PST.*
+
+## Orientation and exhibition feedback
+
+Zach asked to continue the Home work and reported a double-click launch that appeared to do nothing. [Orientation v18](../../Run%20Garden%20Room%20Orientation.command) keeps the prepared launch path. Its separate data root is `scratch/capture-verification/garden-room-exhibition-v18/data`. The initial import matches v17’s initial A, B, C and Ink state. The later v17 A and C canvas records and Ink texture differ. Keep those originals in their edition until a Person chooses what to bring forward.
+
+**Temporary C++ exception.** The authored operation `copyOrientation` uses the existing CodecTransform grammar, TransferPolicy and OntoMath’s selective affine composition. It stages the source basis with the destination scale and translation. The prior Euler setter and other editions retain their behavior. Replace this driver when Laws can describe a transformation over authorized input slots, declare all affected slots and commit a prepared group under one policy revision. Test rotation and transform access independently and reject degenerate or non-TRS inputs.
+
+**Authored data.** The Python First Mover added `room-exhibit-notice` and its visibility Laws at Home. The selection templates in `garden-room.json` rank listing metadata before acquiring visual Properties. The Shape Garden birth Law in `laws/room-stamp/law.json` aligns the new object’s target with its actual resting pose once. Zach’s DID is the recorded author, Codex the injector and the checked Laws have authority zero. The prepared v18 corrections retained `before-metadata-ranking.json` and `before-resting-pose.json` beside the data directory. Earlier rooms and the inhabited data home were left intact.
+
+Run `python3 -B scripts/garden_room.py --orientation --verify`. See the [living analysis](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#orientation-and-exhibition-feedback) for the two failures that changed this design and the remaining evidence limits.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T21:47:43-08:00 PST.*
+
+## Continuing a saved room
+
+Zach requested the next pass on continuity between editions. [Continuity v19](../../Run%20Garden%20Room%20Continuity.command) starts from the played v17 room. At inspection v18 held its initial seed and v17 held the later artwork. The Python First Mover takes a one-time copy and applies the orientation and notice changes from the v18 declarations. There is no automatic merging or subsequent synchronization.
+
+The only files amended under `scratch/capture-verification/garden-room-exhibition-v19/data` were `garden-room.json`, `homes/SwatchHouse/home.ecform`, and the `law.json` files for `room-solid-search`, `room-exhibit-request`, `room-unlist` and `room-stamp`. Home gains the notice object and its paint. The added Laws are `room-notice-true` and `room-notice-false`. Zach’s existing DID remains the author. The continuity manifest records Codex as injector. The other 622 source files, including the workshop saves and all 179 archive files, were byte-identical at publication. Neither source edition nor the ordinary data home was edited.
+
+See the [technical analysis](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#continuing-a-saved-room). No new production C++ was required. The C++ changes in this pass are for the disposable walkthrough. The prepared launcher uses the existing host and engine.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T22:02:10-08:00 PST.*
+
+## Checked sculpture search
+
+Zach requested the next pass toward generalization. I chose to test whether skipping a sculpture whose listing Home cannot read could silently change the answer to **Next solid**. This trial keeps the old selection until Home can account for every other work. A Person could separately author a rotation over only publicly visible listings.
+
+[Run Garden Room Checked.command](../../Run%20Garden%20Room%20Checked.command) continues a closed v19 room once. The patch adds three selector Properties to SwatchHouse, changes the search Law in `laws/room-solid-search/law.json` and updates the candidate and accounting templates in `garden-room.json`. The Law author remains Zach’s existing Garden Room DID. Codex is the First Mover. No artwork was created or replaced. Keep v19 as a separate edition. The launcher never merges later edits.
+
+The [living report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#checked-sculpture-search) records why the count works here and where it fails. Next, exercise removal and duplicate participation before relying on this method beyond the forge.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T22:28:23-08:00 PST.*
+
+## Distinct sculpture contributions
+
+Zach requested the next pass toward sharing this mechanism across Zones. I chose to reproduce the duplicate contribution risk from v20 with two different Laws speaking for one work. The [native comparison](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#distinct-sculpture-contributions) confirms that the missing contribution was hidden in v20 and detected in v21.
+
+[Run Garden Room Distinct.command](../../Run%20Garden%20Room%20Distinct.command) continues v20 once into its own directory. Only `garden-room.json` changes on preparation. Codex as First Mover revised the accounting Law template and added the reset template under Zach’s existing Garden Room author DID. During use the reset Laws create Home selector Properties named `counted-<source identifier>`. No sculpture needs to accept a write. Preserve both editions. The test duplicates never enter playable data.
+
+Next, change participation between ranking and acquisition and check whether evidence still describes a single collection. Investigate an authored collection revision checked at commit and an existing grouped transfer of all required evidence before extending C++.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T22:50:29-08:00 PST.*
+
+## Rechecking exclusions
+
+Zach requested the next pass toward generalizing Home across Zones. I chose to ask how long Home can trust a work’s exclusion from the rotation. [The comparison](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#rechecking-exclusions) shows both the relisting that v22 catches and the later change it still misses.
+
+[Run Garden Room Recheck.command](../../Run%20Garden%20Room%20Recheck.command) uses an independent copy of v21. In `garden-room.json` Codex as First Mover added the recheck template and amended the candidate condition under Zach’s existing Garden Room author DID. The phase and reset belong to `laws/room-solid-search/law.json`. The SwatchHouse selector in `homes/SwatchHouse/home.ecform` gains `spent` and `rechecked`. No edits to the originals or ongoing synchronization between editions.
+
+Next, test a single validation and publication step. First establish how each relevant writer participates, including creation, withdrawal, reordering and replacement. A revision can establish freshness only if every relevant change invalidates it and no intervening write can occur between comparison and publication. Preserve TransferPolicy checks. Use the late-change witness to reject any proposal that only moves the last read.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T10:23:39-08:00 PST.*
+
+## Atomic listing publication
+
+Zach asked for atomic validation and publication after the v22 late-change counterexample. That required new C++ in the Law engine. A separate Law can finish before the last permission callback runs. A validator inside the existing grouped copy can decide after that callback and immediately before the writes. This is the temporary device-driver boundary. The authored data still chooses the collection, required evidence and ordering.
+
+[Run Garden Room Atomic.command](../../Run%20Garden%20Room%20Atomic.command) uses a one-time independent continuation of v22. Codex as First Mover patched only `garden-room.json` under Zach’s existing Garden Room author DID. Schema 5 adds a read set to the **Next solid** route and wraps the candidate’s seven existing writes in `validatedTogether`. Older trial hosts reject this schema. No originals or source Laws are rewritten.
+
+See [the mechanism and desktop comparison](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#atomic-listing-publication). The next generalization should let an authored Relation supply the participating owners and their lifetime. Before admitting shared cells, test retargeting, weak expiry, ownership changes and revoked read authority. Maintain one authority office and keep comparison inside the publication boundary. Do not infer a network transaction from a synchronous local commit.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T10:37:03-08:00 PST.*
+
+## Shared cell publication
+
+Zach asked to extend atomic validation to shared Property cells. The [implementation and evidence](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#shared-cell-publication) use production C++ for generation, ownership and revision checks. The authored scope still chooses what matters. These checks run inside the existing validated group because an earlier Law cannot establish that a later permission callback preserved a binding.
+
+The [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) continues the same room. No schema change, new save or migration. Next, decide when the entire history of a binding matters, including detaching and reattaching the same live cell. If needed, expose a per-binding revision and test every mutation route, including restore and transfer. Keep weak expiry non-owning.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T11:48:26-08:00 PST.*
