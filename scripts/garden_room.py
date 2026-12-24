@@ -1860,6 +1860,65 @@ def verify_canvas(sub, exe, run_phase, make_substage):
     if paintings(folder) != after or not filecmp.cmp(reference, split/"returned-painting.png", shallow=False):
         raise AssertionError("Returning the pin changed the originals or displayed a different view")
 
+    verify_persistent_pause(make_substage("canvas-policy", copy_from=folder), split, key, exe, run_phase)
+
+
+def verify_persistent_pause(stage, source, key, exe, run_phase):
+    """Exercise an authored restoration condition in a disposable fork only."""
+    import garden_continuity as codec
+
+    root = stage/"data"
+    home = root/"homes"/ROOM/"home.ecform"
+    workshop = root/"zones/PixelAtelier/zone.ecform"
+    initial = workshop.read_bytes()
+    restore = root/codec.law_file("atelier-restore-pin")
+    provenance = "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-24"
+    doc = codec.load(home)
+    wall, = (o for o in doc["world"]["objects"] if o["objectID"] == "atelier-exhibit")
+    if "pausedKey" in wall["authoredProperties"] or "atelier-restore-pin" not in doc["lawRefs"]:
+        raise AssertionError("Unexpected pin fixture")
+    wall["authoredProperties"]["pausedKey"] = value("")
+    record = codec.load(restore)
+    condition = record["law"]["conditionModel"]
+    record["law"]["conditionModel"] = all_of(condition, dict(
+        kind=0, path="paintingKey", op=1, operandPath=PICTURE+"pausedKey"))
+    for event, gate, actions in (
+        ("trial-pin-paused", eq("pausedKey", ""),
+         [cell("pausedKey", "pinnedKey", "copy"), cell("canvas", "emptyFrame", "weak")]),
+        ("trial-pin-resumed", dict(kind=0, path="pausedKey", op=0, operandPath="pinnedKey"),
+         [put("pausedKey", "")]),
+    ):
+        entry = law(event, "atelier-exhibit", all_of(identity("atelier-exhibit"), eq("pin", "current"),
+                    eq("wantsPainting", True), gate), actions, event=event)
+        entry["law"]["scope"] = 0
+        entry["injected_by"] = provenance
+        write(root, "law", event, entry)
+        doc["lawRefs"].append(event)
+    # The untouched source is the retained copy. Publish only verified encodings.
+    for path, payload in ((restore, record), (home, doc)):
+        candidate = path.with_name("staged-"+path.name)
+        codec.store(candidate, payload)
+        candidate.replace(path)
+
+    def checkpoint(expected):
+        saved, = (o for o in codec.load(home)["world"]["objects"] if o["objectID"] == "atelier-exhibit")
+        props = saved["authoredProperties"]
+        if (props["pausedKey"] != value(expected) or props["pinnedKey"] != value(key)
+                or workshop.read_bytes() != initial):
+            raise AssertionError("Pause changed the original or lost the pin")
+
+    run_phase(exe, stage, "canvas-pause")
+    checkpoint(key)
+    run_phase(exe, stage, "canvas-cold")
+    checkpoint("")
+    run_phase(exe, stage, "canvas-resumed")
+    checkpoint("")
+    if not filecmp.cmp(stage/"live.png", stage/"resumed-late.png", shallow=False):
+        raise AssertionError("Live return differs from the matching frame after restart")
+    for name, baseline in (("cold", "suspended-painting"), ("resumed", "returned-painting")):
+        if not filecmp.cmp(stage/(name+".png"), source/(baseline+".png"), shallow=False):
+            raise AssertionError("Unexpected observation during "+name)
+
 
 if __name__ == "__main__":
     main()

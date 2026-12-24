@@ -1868,7 +1868,9 @@ static void run(Session& session,const std::string& phase) {
                  <<" bindMs="<<session.lastBindMs<<std::endl;
         return;
     }
-    const bool separate=phase=="canvas-split-write" || phase=="canvas-split-reopen" ||
+    const bool cold=phase=="canvas-cold";
+    const bool separate=cold || phase=="canvas-pause" || phase=="canvas-resumed" ||
+                        phase=="canvas-split-write" || phase=="canvas-split-reopen" ||
                         phase=="canvas-suspend" || phase=="canvas-return";
     const bool writing=phase=="canvas-write" || phase=="canvas-split-write";
     if (phase=="canvas-create" || writing || phase=="canvas-reopen" || separate) {
@@ -1904,7 +1906,7 @@ static void run(Session& session,const std::string& phase) {
             if (key==pin) {
                 ++pinned;
                 original=o.get();
-                require(cell==o->getPropertyCell("canvas") && read(*o,"columns")==PropertyValue(17.) &&
+                require((cold || cell==o->getPropertyCell("canvas")) && read(*o,"columns")==PropertyValue(17.) &&
                         read(*o,"rows")==PropertyValue(16.),"Wrong original on wall");
             }
             if (key==edit) {
@@ -1924,6 +1926,71 @@ static void run(Session& session,const std::string& phase) {
             interruptAfterRename=true;
             mgr.persistZoneGroup({Session::index("PixelAtelier"),Session::index("SwatchHouse")});
             throw std::runtime_error("Missed interrupted painting save");
+        }
+        if (phase=="canvas-pause" || cold || phase=="canvas-resumed") {
+            // The fixture's authored Laws own the pause. This driver only sends
+            // events and tests whether the ordinary borrow is still governed.
+            auto send=[&](const char* event) {
+                session.bus.publish(ECA::Event{event,&wall,nullptr,std::time(nullptr)});
+                session.settle();
+            };
+            const auto empty=PropertyValue(std::string{});
+            auto check=[&](bool paused,bool visible) {
+                const auto frame=wall.getPropertyCell("emptyFrame");
+                const auto source=original->getPropertyCell("canvas");
+                require(frame.valid() && source.valid() && frame!=source &&
+                        read(wall,"pausedKey")== (paused?pin:empty) &&
+                        read(wall,"pinnedKey")==pin && read(wall,"wantsPainting")==PropertyValue(true) &&
+                        read(wall,"pin")==PropertyValue(std::string("current")) &&
+                        read(*desk,"activeWork")==edit && wall.getPropertyCellMode("canvas")==CellOwnershipMode::Weak &&
+                        wall.getPropertyCell("canvas")== (visible?source:frame),"Wrong durable observation state");
+            };
+            check(cold,!cold);
+            if (phase=="canvas-resumed") {
+                capture("resumed");
+                // Match the second capture in the cold process. The animated
+                // background can differ between the first and second frames.
+                capture("resumed-late");
+                return;
+            }
+            if (!cold) {
+                send("trial-pin-paused");
+                check(true,false);
+                require(mgr.persistZone(Session::index("SwatchHouse")),"Pause checkpoint failed");
+                return;
+            }
+            capture("cold");
+            auto attempts=std::make_shared<unsigned>(0);
+            {
+                Law veto("trial-borrow-veto",{session.app.getPerson()});
+                PolicyRule deny;
+                deny.allow=false;
+                deny.op=AccessOp::BorrowWeak;
+                deny.targetBearer=original;
+                deny.pathPattern="canvas";
+                deny.governingLaw=&veto;
+                deny.filter=[attempts](const AccessContext& ctx) {
+                    if (!ctx.authorizingLaw || ctx.authorizingLaw->getIdentifier()!="atelier-restore-pin") return false;
+                    ++*attempts;
+                    return true;
+                };
+                TransferPolicy::instance().addPolicyRule(deny);
+                send("painting-observation-requested");
+                check(true,false);
+                require(!*attempts,"Paused restoration reached the borrow");
+                send("trial-pin-resumed");
+                check(false,false);
+                require(!*attempts,"Resume implicitly requested access");
+                send("painting-observation-requested");
+                require(*attempts,"Resume never reached the independent veto");
+                check(false,false);
+            }
+            check(false,false);
+            send("painting-observation-requested");
+            check(false,true);
+            capture("live");
+            require(mgr.persistZone(Session::index("SwatchHouse")),"Resume checkpoint failed");
+            return;
         }
         if (phase=="canvas-suspend") {
             // This fixture explicitly releases an existing observation. Unlisting

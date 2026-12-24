@@ -789,6 +789,12 @@ Zach requested the next pass. The [paired recovery trial](../Analysis/GARDEN_ROO
 
 ## Suspension and permitted return
 
-Zach requested the withdrawal pass. The [scoped suspension trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#suspending-one-observation) keeps the selected original while releasing its view, then governs the next borrow independently of the requesting Law’s lifetime. The existing discovery contract remains intact. Next test a cold opening under continued denial, then a new permitted request in that same process. Durable governance and who may suspend which views remain separate author decisions.
+Zach requested the withdrawal pass. The [scoped suspension trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#suspending-one-observation) keeps the selected original while releasing its view, then governs the next borrow independently of the requesting Law’s lifetime. The existing discovery contract remains intact. The next trial adds a persistent condition to this restoration route. Durable governance and who may suspend which views remain separate author decisions.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:43:46-08:00 PST.*
+
+## Persistent pause and live return
+
+Zach requested the cold-start pass. The [authored restoration condition](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#persistent-pause-and-live-return) survives restart, clears live and leaves a new borrow subject to TransferPolicy. This isolated trial uses the existing Home checkpoint and Law interpreter. Next challenge the pause itself with partial refusal and verify that neither a stale picture nor a false promise of suspension can be published.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T10:26:15-08:00 PST.*

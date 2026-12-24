@@ -4,6 +4,8 @@
 
 **Finding.** Pixel Atelier and Shape Garden can both supply newly created works to one Home. They share a rule for *which work comes next*. They still use different means to find works, verify a change and display the result. Pixel Atelier and Tide Studio now use one compiler for two independently ordered collections. Both use A and B. Home can restore the correct A even after the workshop unlists it. Integrating an unfamiliar kind of work still requires someone who knows the workshop’s vocabulary to write the connection.
 
+**Persistent pause.** A [saved restoration condition](#persistent-pause-and-live-return) kept one pin blank across restart. Lifting it left the subsequent borrow subject to TransferPolicy.
+
 **Suspension.** The [disposable observation trial](#suspending-one-observation) releases one view while retaining the selection, denies a new borrow and restores the same original on a later permitted opening.
 
 **Radiance.** A [17 × 16 painting](#independent-wall-and-easel-after-recovery) stayed pinned through recovery while the easel reopened a different 16 × 17 work.
@@ -660,7 +662,23 @@ Zach requested withdrawal and return while a different painting stays editable. 
 | Edit on the easel | The 16 × 17 portrait gained (7, 16) beside (8, 16). The 17 × 16 landscape’s authored Properties were unchanged. |
 | Fresh process without the temporary denial | Home borrowed the landscape’s live cell again. The easel retained the portrait. The returned Home PNG matched the pre-suspension capture byte for byte. |
 
-The [independent file checks](../../scripts/garden_room.py#L1840) examine `canvas-split/data/homes/SwatchHouse/home.ecform` and `canvas-split/data/zones/PixelAtelier/zone.ecform`. The earlier fixture Person remains the recorded author of the paintings. The temporary Law uses the trial Person and lives only in the probe. No playable control, general revocation rule or persistent denial was added. This experiment makes no claim about clearing other copies or histories. A further test should keep the restriction in force across a cold start, then lift it without restarting and check that a fresh request restores only the intended original.
+The [independent file checks](../../scripts/garden_room.py#L1840) examine `canvas-split/data/homes/SwatchHouse/home.ecform` and `canvas-split/data/zones/PixelAtelier/zone.ecform`. The earlier fixture Person remains the recorded author of the paintings. The temporary Law uses the trial Person and lives only in the probe. No playable control, general revocation rule or persistent denial was added. This experiment makes no claim about clearing other copies or histories. The [cold-start experiment](#persistent-pause-and-live-return) adds a saved condition on this specific restoration route.
+
+## Persistent pause and live return
+
+Zach asked to carry the suspension through restart and lift it while Earthcall runs. Starting from `d7dd2ae79`, the [isolated authoring fixture](../../scripts/garden_room.py#L1866) adds an ordinary string Property, `pausedKey`, to `atelier-exhibit`. The existing `atelier-restore-pin` Law now also requires the candidate’s painting key to differ from that value. This condition belongs only to the disposable copy. The [native probe](../../scratch/probes/garden_room_walk.hpp#L1930) supplies events, checks cell identity and challenges the borrow with an independent veto. No production C++ changed.
+
+**Why use a condition?** The [policy codec](../../src/Singularity/TransferPolicy.cpp#L532) omits rules pinned to a live bearer and has no field for the previous callback. A broad persisted denial on every path called `canvas` would change the jurisdiction Zach asked us to preserve. Instead Home remembers which original this restoration Law should leave alone. TransferPolicy remains responsible for admitting transfers. This experiment establishes the persistence of that route’s pause. It leaves the question of durable access revocation across other routes open.
+
+Run `python3 -B scripts/garden_room.py --atomic --verify --verify-canvas`. Three additional processes use the same `canvas-policy/data` directory.
+
+1. **Pause.** `trial-pin-paused` copies the pin key into `pausedKey` and borrows the empty frame. Save Home and independently decode the saved keys.
+2. **Cold opening and live return.** Home starts on the empty frame with the original pin. A fresh request never reaches the borrow. `trial-pin-resumed` clears the pause without requesting a transfer. A new request now reaches an independent TransferPolicy refusal and the wall stays empty. Retiring that temporary veto still leaves the wall empty. Only a subsequent request restores the original live cell. Save the cleared condition.
+3. **Reopen.** The wall again shares the landscape’s cell, while the portrait remains on the easel. The original workshop file stays byte-identical at each checkpoint.
+
+**Capture evidence.** In the first diagnostic the second live capture and first restarted capture differed outside the painting. All 896 × 896 pixels of the painting matched. The regression compares the first cold and resumed images to the earlier blank and visible controls respectively, and the second live image to a second image after restart. All three matched byte for byte.
+
+**Scope and provenance.** This fork patches `homes/SwatchHouse/home.ecform` and `laws/atelier-restore-pin/law.json`, retaining the previous trial. The two event Laws under `laws/` record the existing trial Person `did:earthcall:dmvokvvtp4jwmhhkyzv23xanzyukspdv5aykm7okru3mdidyncga` as author and this session as injector. The probe supplies the events directly. Who may initiate them remains a Person decision. Only one key can be paused in this experiment. The pause writes are sequential. [Grouped transfers](../../src/ZonesOfEarth/AuthorsOfLaw/ActionModel.cpp#L685) admit copy and share in this path and exclude weak observation. If the key copy succeeds and the empty-frame borrow fails, Home could still show the original while recording a pause. Test that refusal before treating the pause as an atomic operation. No inhabited room or playable control changed.
 
 ## Maintaining this report
 
@@ -727,3 +745,5 @@ Record the edition and source revision or working-tree state, human request, cha
 - **[Independent wall and easel](#independent-wall-and-easel-after-recovery).** Paired interrupted saves preserved the same wall image across different easel bindings. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:32:19-08:00 PST.*
 
 - **[Suspending one observation](#suspending-one-observation).** Verified release, scoped refusal across reentry, continued editing and restoration in a fresh process. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:43:46-08:00 PST.*
+
+- **[Persistent pause and live return](#persistent-pause-and-live-return).** Saved a scoped restoration condition and tested a fresh request before and after a separate veto. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T10:26:15-08:00 PST.*
