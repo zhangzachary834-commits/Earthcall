@@ -726,3 +726,13 @@ The new C++ observes Singular binding changes and bearer replacement for the cur
 The disposable desktop probe temporarily uses an extra Object to keep the listing cell alive. Codex created this test fixture in memory only. [Mechanism, costs and verification](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#binding-continuity).
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:12:02-08:00 PST.*
+
+## Source roster continuity
+
+Zach distinguishes a Person’s location from an authored Zone relationship and asks that the author determine the scope of a claim. This pass applies that distinction to one narrower question. Does a checked publication depend on uninterrupted participation in the source Zone’s ordered Object roster?
+
+The new C++ records local roster revisions and closes mutable vector access. Garden Room can opt a route into a revision check. This temporary adapter uses the entire ordered projection as the dependency, including unrelated objects. A future Law could select a particular participant or Formation and declare its own interval. No general permission or location rule follows from this witness.
+
+Codex changed the Next Solid route in a disposable garden-room.json verification copy only. The paired control keeps the existing route. Both reuse the existing Laws and authors. The playable v23 contract stays unchanged pending a human choice. [Mechanism and paired trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#source-roster-continuity).
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:29:19-08:00 PST.*

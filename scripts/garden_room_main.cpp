@@ -422,10 +422,15 @@ struct Session {
                 const auto slot=index(sourceId);
                 const auto source=mgr.zones().at(slot);
                 const auto members=source->getOwnedObjects();
+                // The route may require uninterrupted ordered source membership.
+                // This is independent of Formation, containment and access policy.
+                const auto continuous=spec.value("continuousSourceRoster",false);
+                const auto rosterRevision=source->objectRosterRevision();
                 std::vector<std::string> ids;
                 for (const auto& obj:members) ids.push_back(obj?obj->getIdentifier():"");
                 validation.emplace(spec.at("scope").get<std::string>(),
-                    [source,sourceId,slot,members,ids] {
+                    [source,sourceId,slot,members,ids,continuous,rosterRevision] {
+                        if (continuous && source->objectRosterRevision()!=rosterRevision) return false;
                         if (slot>=mgr.zones().size() || mgr.zones()[slot]!=source ||
                             source->getIdentifier()!=sourceId || source->getOwnedObjects()!=members) return false;
                         for (size_t i=0;i<members.size();++i)

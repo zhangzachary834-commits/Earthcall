@@ -1415,6 +1415,15 @@ def main():
                 run_phase(exe,sub,"checked-mixed")
                 run_phase(exe,make_substage("relation",copy_from=data),"checked-relation")
                 run_phase(exe,make_substage("cell",copy_from=data),"checked-cell")
+                # Same temporary departure under two independently authored contracts.
+                run_phase(exe,make_substage("snapshot",copy_from=data),"checked-snapshot")
+                sub=make_substage("continuous",copy_from=data)
+                manifest=sub/"data/garden-room.json"
+                trial=json.loads(manifest.read_text())
+                route,=(r for r in trial["routes"] if r["button"]=="room-next-solid")
+                route["readSet"]["continuousSourceRoster"]=True
+                manifest.write_text(json.dumps(trial))
+                run_phase(exe,sub,"checked-continuous")
             if args.recheck:
                 run_phase(exe,make_substage("late",copy_from=data),"checked-late")
                 if args.atomic:

@@ -855,6 +855,39 @@ static void run(Session& session,const std::string& phase) {
             selected(7,false);
             return;
         }
+        if (phase=="checked-snapshot" || phase=="checked-continuous") {
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            const auto* witness=session.laws.find("room-solid-recheck-object-5");
+            require(witness,"Missing roster witness");
+            bool changed=false;
+            auto token=session.bus.subscribe<Law::AppliedEvent>([&](const Law::AppliedEvent& e) {
+                if (changed || e.law!=witness || e.result!=Law::ApplicationResult::Applied) return;
+                changed=true;
+                const auto original=garden.getOwnedObjects();
+                auto reduced=original;
+                auto it=std::find_if(reduced.begin(),reduced.end(),[&](const auto& obj){
+                    return obj.get()==next;
+                });
+                require(it!=reduced.end(),"Missing roster participant");
+                reduced.erase(it);
+                const auto revision=garden.objectRosterRevision();
+                garden.replaceObjectProjection(std::move(reduced));
+                garden.replaceObjectProjection(original);
+                require(garden.getOwnedObjects()==original && garden.objectRosterRevision()!=revision,
+                        "Roster round trip was invisible");
+            });
+            click(1180,626);
+            session.bus.unsubscribe(token);
+            require(changed,"Missed temporary roster departure");
+            if (phase=="checked-continuous") {
+                selected(6,true);
+                require(read(view,"field.expr")==before,"Published after interrupted membership");
+                click(1180,626);
+            }
+            selected(7,false);
+            return;
+        }
         if (phase=="checked-change" || phase=="checked-late") {
             const bool recheck=session.recipe.contains("recheckedSearch");
             selected(6,false);

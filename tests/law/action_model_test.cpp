@@ -719,7 +719,45 @@ static void testMixedAlternatives() {
     world.setActiveZones(previous);
 }
 
+static void testSourceRosterContinuity() {
+    Zone source("source","default"),other("other","default");
+    auto a=std::make_shared<Object>("a"),b=std::make_shared<Object>("b");
+    auto rev=source.objectRosterRevision();
+    source.clearOwnedObjects();
+    assert(!source.removeObject(a.get()));
+    assert(source.objectRosterRevision()==rev);
+    source.addObject(a);
+    assert(source.objectRosterRevision()!=rev);
+    const auto original=source.getOwnedObjects();
+    rev=source.objectRosterRevision();
+    other.addObject(b);
+    source.replaceObjectProjection(original);
+    assert(source.objectRosterRevision()==rev);
+    assert(source.removeObject(a.get()));
+    assert(source.objectRosterRevision()!=rev);
+    source.addObject(a);
+    assert(source.getOwnedObjects()==original && source.objectRosterRevision()!=rev);
+    rev=source.objectRosterRevision();
+    source.clearOwnedObjects();
+    assert(source.objectRosterRevision()!=rev);
+    source.replaceObjectProjection({a,b});
+    rev=source.objectRosterRevision();
+    source.replaceObjectProjection({b,a});
+    assert(source.objectRosterRevision()!=rev);
+    rev=source.objectRosterRevision();
+    Zone away(std::move(source));
+    assert(source.objectRosterRevision()!=rev);
+    rev=source.objectRosterRevision();
+    const auto awayRev=away.objectRosterRevision();
+    source=std::move(away);
+    assert(source.objectRosterRevision()!=rev && away.objectRosterRevision()!=awayRev);
+    rev=source.objectRosterRevision();
+    source=other;
+    assert(source.objectRosterRevision()!=rev);
+}
+
 int main() {
+    testSourceRosterContinuity();
     testMixedAlternatives();
     testRelationAlternatives();
     testAbsentRelation();

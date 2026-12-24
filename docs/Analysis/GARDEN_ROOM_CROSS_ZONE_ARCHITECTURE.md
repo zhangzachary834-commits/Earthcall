@@ -1,8 +1,10 @@
 # What generalizes across Earthcall’s workshops?
 
-**Living technical report · Garden Room through Atomic v23 with binding continuity checks · 23 December 2026**
+**Living technical report · Garden Room through Atomic v23 with optional source roster continuity · 23 December 2026**
 
 **Finding.** Pixel Atelier and Shape Garden can both supply newly created works to one Home. They share a rule for *which work comes next*. They still use different means to find works, verify a change and display the result. Pixel Atelier and Tide Studio now use one compiler for two independently ordered collections. Both use A and B. Home can restore the correct A even after the workshop unlists it. Integrating an unfamiliar kind of work still requires someone who knows the workshop’s vocabulary to write the connection.
+
+**Source roster continuity.** [Two checked routes](#source-roster-continuity) disagree deliberately about a temporary departure. Only one requires uninterrupted membership.
 
 **Binding continuity.** A [same-cell reattachment](#binding-continuity) can leave every final comparison unchanged. The checked group now remembers the interruption.
 
@@ -212,11 +214,11 @@ Generating Law data reduces engine specialization. A human still needs to unders
 | Witness | Observation | Limit |
 |---|---|---|
 | [Ordering and seed checks](../../tests/zones/garden_room_offers_test.py) | Ten tests passed through v18, including launch selection, permutation checks, malformed offers and separation of ranking from grouped projection. | The Python predicate evaluator is a separate implementation of a small condition subset. |
-| [Continuity v19](../../scripts/garden_room.py#L1437) | Imported history, painting identity, pinned C, Ink texture and the selected sculpture survived two launches. | The desktop fixture assumes the recorded December 22 source. Playable rooms have no fixed page count. |
+| [Continuity v19](../../scripts/garden_room.py#L1446) | Imported history, painting identity, pinned C, Ink texture and the selected sculpture survived two launches. | The desktop fixture assumes the recorded December 22 source. Playable rooms have no fixed page count. |
 | [Orientation v18 walkthrough](../../scratch/probes/garden_room_walk.hpp#L338) | A tilted box and a sphere. Denied serial plus ten visual access cases preserved the sphere. The failed request image survived reopening byte for byte, retry cleared the notice and the box reopened. Each axis matched the workshop and the 15°/25° preset within 1e-5 in normalized vector distance. | All ten standard Home image pairs matched byte for byte in addition to the failure/reopen pair. The strict preset comparison ran on a disposable seed. A separate populated copy exercised the notice, direction match and retry with the imported art. These checks concern static generated solids. |
-| [Projections v17 walkthrough](../../scripts/garden_room.py#L1535) | Four launches each on a fresh seed and a copy with imported artwork. After refusal the Home image matched byte for byte on restart. Retry selected the second work, which reopened before withdrawal. | The denial matrix targets Next solid. The direct route shares the group and has a successful traversal. It has no separate denial matrix. |
-| [Tide v15 walkthrough](../../scripts/garden_room.py#L1527) | The full run matched ten Home view pairs. A focused follow-up denied the tide borrow and changed the field after unlisting across three processes. | This tests live continuation for one invited field. No new GPU backend or universal permission claim. |
-| [Full v14 walkthrough](../../scripts/garden_room.py#L1535) | Ten pairs of Home views matched byte for byte. The run included history faults, restart, pinning, listing, navigation and checkpoint interruptions. | It does not run every older trial branch. In particular, the listings branch replaces the v12-only live branch. |
+| [Projections v17 walkthrough](../../scripts/garden_room.py#L1544) | Four launches each on a fresh seed and a copy with imported artwork. After refusal the Home image matched byte for byte on restart. Retry selected the second work, which reopened before withdrawal. | The denial matrix targets Next solid. The direct route shares the group and has a successful traversal. It has no separate denial matrix. |
+| [Tide v15 walkthrough](../../scripts/garden_room.py#L1536) | The full run matched ten Home view pairs. A focused follow-up denied the tide borrow and changed the field after unlisting across three processes. | This tests live continuation for one invited field. No new GPU backend or universal permission claim. |
+| [Full v14 walkthrough](../../scripts/garden_room.py#L1544) | Ten pairs of Home views matched byte for byte. The run included history faults, restart, pinning, listing, navigation and checkpoint interruptions. | It does not run every older trial branch. In particular, the listings branch replaces the v12-only live branch. |
 | [Focused provider check](../../scratch/probes/garden_room_walk.hpp#L329) | The later three-process denial check passed on blank and populated copies. Both logs contain the denied serial write. | The two workshops use separate routes. No cross-provider transaction was attempted. |
 | [Withdrawal and subsequent edit](../../scratch/probes/garden_room_walk.hpp#L433) | The original and wall shared the cell after restart. The later painted square appeared at Home. | This is evidence of behavior. The Person still decides which behavior is appropriate. |
 
@@ -365,7 +367,7 @@ Each workshop has its own cursor. The wall stores one local key together with a 
 
 **What remains specific.** Two temporary declaration seeds describe the expected old and new Laws. They never replace the source saves. The adapter reuses the source gallery edition, checks the relevant v17 declarations, and patches the four action models, Home templates and notice records described in the [plan](../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#continuing-a-saved-room). Local changes in the checked declarations refuse the operation. The launcher uses the played v17 branch and does not incorporate separate v18 edits. A future general tool needs a source chooser and a review of divergent identities, permissions and edits.
 
-**Reproduction.** Run `python3 -B tests/zones/garden_room_continuity_test.py` for ten disposable checks including a busy source, local Law changes, symlinks, concurrent changes, late validation failure and destination reuse. With the recorded v17 layout closed, `python3 -B scripts/garden_room.py --continuity --verify` runs the [native test](../../scratch/probes/garden_room_walk.hpp#L1018) on a new disposable copy. It verifies the cell shared with C, all ten generated works by count, the selected identifier and the easel bindings. Undo changed the page 5 image. Redo and later reopening restored it byte for byte. Page 6 was created solely on the test copy and survived reopening. The Home images matched and the Ink texture and generated painting identities survived each save. The playable v19 copy remains at five pages.
+**Reproduction.** Run `python3 -B tests/zones/garden_room_continuity_test.py` for ten disposable checks including a busy source, local Law changes, symlinks, concurrent changes, late validation failure and destination reuse. With the recorded v17 layout closed, `python3 -B scripts/garden_room.py --continuity --verify` runs the [native test](../../scratch/probes/garden_room_walk.hpp#L1051) on a new disposable copy. It verifies the cell shared with C, all ten generated works by count, the selected identifier and the easel bindings. Undo changed the page 5 image. Redo and later reopening restored it byte for byte. Page 6 was created solely on the test copy and survived reopening. The Home images matched and the Ink texture and generated painting identities survived each save. The playable v19 copy remains at five pages.
 
 ## Checked sculpture search
 
@@ -375,13 +377,13 @@ With 6 displayed, suppose 7 is next but Home cannot read its rank. Choosing 2 wo
 
 **Limits.** The added scan costs O(N) Law evaluations per search with N generated works. This assumes an accurate forge count, one accounting Law firing at most once per work and stable membership and metadata throughout dispatch. A duplicate contribution could hide an omission. Test changes during dispatch and prove distinct participation before generalizing. Notice visibility depends on writable feedback. No new production C++ or timing claim.
 
-**Evidence.** The [three-process walkthrough](../../scratch/probes/garden_room_walk.hpp#L964) kept 6 through eight read denials, three scratch write denials and a tied winner. With access restored it selected 7 then 2. The refusal and wrapped captures each matched byte for byte after reopening. The prepared copy retained five paintings and ten sculptures. Of 630 files, 627 matched v19 byte for byte. Only the manifest, SwatchHouse and search Law changed. This leaves the human check open.
+**Evidence.** The [three-process walkthrough](../../scratch/probes/garden_room_walk.hpp#L997) kept 6 through eight read denials, three scratch write denials and a tied winner. With access restored it selected 7 then 2. The refusal and wrapped captures each matched byte for byte after reopening. The prepared copy retained five paintings and ten sculptures. Of 630 files, 627 matched v19 byte for byte. Only the manifest, SwatchHouse and search Law changed. This leaves the human check open.
 
 Run `python3 -B tests/zones/garden_room_offers_test.py` and `python3 -B tests/zones/garden_room_continuity_test.py` for the 21 isolated tests. With the December 22 v19 fixture closed, run `python3 -B scripts/garden_room.py --checked --verify` on a macOS desktop. The walkthrough expects that specific initial rotation. Play resumes the independent v20 copy.
 
 ## Distinct sculpture contributions
 
-**Counterexample.** The [walkthrough](../../scratch/probes/garden_room_walk.hpp#L937) disconnected the accounting Law for object-6 and gave object-5 a second Law with a different identifier. The launcher already rejects identical Law identifiers. Both distinct Laws could still describe the same work. In v20 the total reached 10 and Home advanced to 7. In v21 it reached 9 and Home kept 6. Restoring the missing Law while leaving the duplicate active produced exactly 10 and selected 7. Object identifiers here differ from sculpture serials.
+**Counterexample.** The [walkthrough](../../scratch/probes/garden_room_walk.hpp#L970) disconnected the accounting Law for object-6 and gave object-5 a second Law with a different identifier. The launcher already rejects identical Law identifiers. Both distinct Laws could still describe the same work. In v20 the total reached 10 and Home advanced to 7. In v21 it reached 9 and Home kept 6. Restoring the missing Law while leaving the duplicate active produced exactly 10 and selected 7. Object identifiers here differ from sculpture serials.
 
 **Mechanism.** The [templates](../../scripts/garden_room.py#L234) substitute the source identifier into one Home Property name. During ranking the reset Law initializes it to −1. During accounting a qualifying exclusion must read −1 and successfully copy the unit value into that slot before incrementing the total. A second sequential invocation sees 1. The winner still uses the single reserved count. A failed increment after claiming a slot can cause a conservative refusal. The next click resets the marks.
 
@@ -393,11 +395,11 @@ Run `python3 -B tests/zones/garden_room_offers_test.py` and `python3 -B tests/zo
 
 Home starts with sculpture 6. With 7 unlisted, 2 is the provisional winner after wrapping. If 7 comes back, Home needs fresh evidence about 7 even though the selected candidate 2 has remained eligible throughout.
 
-| Change in the [disposable walkthrough](../../scratch/probes/garden_room_walk.hpp#L858) | v21 | v22 |
+| Change in the [disposable walkthrough](../../scratch/probes/garden_room_walk.hpp#L891) | v21 | v22 |
 |---|---|---|
 | Withdraw 7 during accounting while it is the provisional winner | Kept 6 | Kept 6 |
 | Restore 7 just after Home counts it as excluded | Displayed 2 | Kept 6 with 9 of 10 accounted for on the second pass. Retry selected 7. |
-| Restore 7 immediately after its final recheck | No second check | [Stale wrap to 2 reproduced](../../scratch/probes/garden_room_walk.hpp#L879) |
+| Restore 7 immediately after its final recheck | No second check | [Stale wrap to 2 reproduced](../../scratch/probes/garden_room_walk.hpp#L912) |
 
 **Mechanism.** The [reset](../../scripts/garden_room.py#L195) reserves one unit for the provisional winner in each total. The [new Law template](../../scripts/garden_room.py#L259) evaluates the exclusion again. Only a work whose first mark is 1 and whose exclusion still holds may consume the mark by copying 0 into it. Successful consumption permits one increment. Both totals must equal the forge count before the candidate can acquire the exhibit. This adds one linear pass over the works and two Home scalars. No production C++ changed. Timing remains unmeasured.
 
@@ -407,7 +409,7 @@ Home starts with sculpture 6. With 7 unlisted, 2 is the provisional winner after
 
 ## Atomic listing publication
 
-Zach asked to close the interval between deciding that a selection is valid and publishing it. In the [desktop witness](../../scratch/probes/garden_room_walk.hpp#L879), Home displays 6, excludes 7 and prepares to wrap to 2. All ten contributions have already been checked. Restoring 7 at this point made v22 accept 2. In v23 Home keeps 6, reports failure and accepts 7 on a clean retry. A second injection restores 7 inside the permission callback for the destination color. It produces the same refusal, even though the candidate condition has passed.
+Zach asked to close the interval between deciding that a selection is valid and publishing it. In the [desktop witness](../../scratch/probes/garden_room_walk.hpp#L912), Home displays 6, excludes 7 and prepares to wrap to 2. All ten contributions have already been checked. Restoring 7 at this point made v22 accept 2. In v23 Home keeps 6, reports failure and accepts 7 on a clean retry. A second injection restores 7 inside the permission callback for the destination color. It produces the same refusal, even though the candidate condition has passed.
 
 **What the data chooses.** [The manifest patch](../../scripts/garden_continuity.py#L242) opts one route into a named read set. It requires the source count and each bound work’s generation flag, edition and listing flag. It watches offer key, order and serial when read. An unlisted work need not reveal its rank. The previous ordering, single-contribution checks and eligibility Laws remain in place.
 
@@ -475,7 +477,7 @@ Run `python3 -B scripts/garden_room.py --atomic --verify` with the recorded v22 
 | First false, no edge | Backup read denied | At least one | Keeps 6 |
 | First true, edge present | First becomes false | 0 | Selects 7 |
 
-**Mechanism.** The [route declaration](../../scripts/garden_room_main.cpp#L436) names the subject and optional source keys. [ConditionModel](../../src/ZonesOfEarth/AuthorsOfLaw/ConditionModel.cpp#L148) checks eligibility for positive comparisons, Related, direct Not(Related) and nested nonempty All and Any. Both paths of a path comparison must be declared for that subject. [GroupedReadSet](../../src/ZonesOfEarth/AuthorsOfLaw/GroupedReadSet.hpp#L75) keeps observed scalar values and binding checks with each successful branch. It discards failed branches. After success only graph-only siblings can contribute additional evidence. A true but skipped Property cannot rescue an action. This preserves the author's evaluation order even when it limits fallback.
+**Mechanism.** The [route declaration](../../scripts/garden_room_main.cpp#L441) names the subject and optional source keys. [ConditionModel](../../src/ZonesOfEarth/AuthorsOfLaw/ConditionModel.cpp#L148) checks eligibility for positive comparisons, Related, direct Not(Related) and nested nonempty All and Any. Both paths of a path comparison must be declared for that subject. [GroupedReadSet](../../src/ZonesOfEarth/AuthorsOfLaw/GroupedReadSet.hpp#L75) keeps observed scalar values and binding checks with each successful branch. It discards failed branches. After success only graph-only siblings can contribute additional evidence. A true but skipped Property cannot rescue an action. This preserves the author's evaluation order even when it limits fallback.
 
 **Costs and limits.** Eligibility checks scale with declared operand occurrences in the expression. Each retained branch stores its own distinct watched reads. Graph alternatives may require further scans. A global scalar witness is still required. TransferPolicy still governs the action. The trial exercises a change during publication preparation and does not prove continuous participant identity, general negation or concurrent isolation.
 
@@ -487,9 +489,26 @@ Run `python3 -B scripts/garden_room.py --atomic --verify` with the recorded v22 
 
 **What records the interruption?** Each grouped dispatch opens a [temporary watch](../../src/ConstructedBeing/Singular/Property/BindingWatch.hpp). A [capture](../../src/ZonesOfEarth/AuthorsOfLaw/GroupedReadSet.hpp#L23) for a bearer and Property key shares a flag with copies of that evidence. [Singular](../../src/ConstructedBeing/Singular/Singular.cpp#L506) marks it invalid on a binding transition in every enclosing scope. Moving out or assigning a bearer invalidates all its watched slots. A later capture gets a fresh flag. A second observer on the same cell has its own key. No watch keeps a weak cell alive.
 
-**Cost and scope.** Storage scales with watched slots and retained captures. A binding change takes an expected constant number of hash lookups per enclosing scope. Bearer replacement visits that bearer’s watched keys. This is synchronous validation. It assumes pinned owners and mutations through the instrumented APIs. Direct table edits, inline value changes that return to the original value, and temporary removal from a Zone roster remain separate cases.
+**Cost and scope.** Storage scales with watched slots and retained captures. A binding change takes an expected constant number of hash lookups per enclosing scope. Bearer replacement visits that bearer’s watched keys. This is synchronous validation. It assumes pinned owners and mutations through the instrumented APIs. Direct table edits, inline value changes that return to the original value, and temporary removal from a Zone roster remain separate cases. The [roster check](#source-roster-continuity) covers the last case when requested.
 
 **Verification.** The [focused tests](../../tests/law/action_model_test.cpp#L444) exercise nested weak reattachment, inline round trips, bearer moves, a destination restored during a later permission check, an unrelated observer and unchanged Shared mode. The first executable refused the unchanged-mode control. The rebuilt version marks mode conversion only when the mode changes. Three CTest targets, 21 Python tests and all 11 isolated desktop phases passed on the final pass. The same-cell interruption held Home at 6 and a clean retry reached 7. Rebuilding the playable launcher preserved all 630 data files byte for byte.
+
+## Source roster continuity
+
+**One departure, two legitimate contracts.** In the [paired desktop trials](../../scripts/garden_room.py#L1418) Home starts on sculpture 6. While the same recheck Law runs, the [probe](../../scratch/probes/garden_room_walk.hpp#L858) removes sculpture 7 from Shape Garden’s ordered Object roster and restores the same pointer in the same position. It leaves Formation membership and the work’s Properties alone.
+
+| Next Solid route | First click | Clean retry |
+|---|---|---|
+| Existing endpoint checks | Selects 7 | Unnecessary |
+| `readSet.continuousSourceRoster` set to true | Keeps 6, preserves the field expression and reports refusal | Selects 7 |
+
+**Where the distinction lives.** The [Garden Room adapter](../../scripts/garden_room_main.cpp#L419) samples the source revision with the pinned roster before dispatch. At publication both routes still compare the source slot, Zone identity, ordered member pointers and identifiers. Only the second requires the same revision. The condition adds no permission. The playable v23 route retains its existing behavior.
+
+**New production C++.** [Zone](../../src/ZonesOfEarth/Zone/Zone.hpp#L128) exposes a transient revision for the ordered Object projection. Add, successful removal, nonempty clear, replacement and assignment advance it. Moves invalidate both sides. [Projection replacement](../../src/ZonesOfEarth/Zone/Zone.cpp#L518) compares ordered pointers and skips identical input. The mutable vector accessor is retired. ZoneManager now stages the legacy projection before publishing it. As before, projection replacement leaves Formation and global synchronization queues alone. Use addObject and removeObject for normal membership changes.
+
+**Cost and limits.** One 64-bit counter per Zone and one extra comparison on a strict route. Pinned roster checks remain linear. Projection replacement stages linear temporary storage to prevent callers retaining mutable iterators into the published vector. [Focused cases](../../tests/law/action_model_test.cpp#L722) cover unrelated Zones, no-ops, removal and return, reorder, clear, move and copy assignment. A strict route also refuses unrelated roster churn. It cannot establish continuous identifier spelling, Formation membership, manager registration, spatial containment or a Person’s presence. It assumes synchronous dispatch.
+
+**Verification.** The action model, world switch and both Relation endpoint CTest targets passed, along with 21 Python tests and 13 isolated WebGPU phases. The rebuilt playable launcher preserved all 630 data files byte for byte.
 
 ## Maintaining this report
 
@@ -537,3 +556,5 @@ Record the edition and source revision or working-tree state, human request, cha
 - **2026-12-23 · [Mixed branch evidence](../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#mixed-branch-evidence).** Verified independent Property and Relation conditions without speculative Property reads. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T16:21:37-08:00 PST.*
 
 - **[Binding continuity](../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#binding-continuity).** Added same-cell reattachment evidence for checked publication. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:12:02-08:00 PST.*
+
+- **[Source roster continuity](../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#source-roster-continuity).** Compared endpoint equality and uninterrupted participation on the same Home action. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:29:19-08:00 PST.*

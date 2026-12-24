@@ -402,6 +402,7 @@ Zone& Zone::operator=(const Zone& other)
     std::swap(_deletable, tmp._deletable);
     std::swap(_joys, tmp._joys);
     std::swap(_ownerId, tmp._ownerId);
+    ++_rosterRevision.value;
     std::swap(_objects, tmp._objects);
     std::swap(_pendingGlobalAdds, tmp._pendingGlobalAdds);
     std::swap(_pendingGlobalRemovals, tmp._pendingGlobalRemovals);
@@ -477,6 +478,7 @@ void Zone::addObject(std::shared_ptr<Object> obj) {
     }
     Universe::instance().bumpStructuralRevision();
     _objects.push_back(std::move(obj));
+    ++_rosterRevision.value;
 }
 
 std::vector<std::shared_ptr<Object>> Zone::takePendingGlobalAdds() {
@@ -513,6 +515,17 @@ void Zone::clearStoredSingulars() {
     notifyPropertyChanged(this, "storedSingulars");
 }
 
+void Zone::replaceObjectProjection(std::vector<std::shared_ptr<Object>> objects) {
+    if (_objects==objects) return;
+    // A caller may still hold mutable iterators into a moved-in vector.
+    // Move the handles into private storage so those iterators cannot edit us.
+    std::vector<std::shared_ptr<Object>> next;
+    next.reserve(objects.size());
+    for (auto& obj : objects) next.push_back(std::move(obj));
+    ++_rosterRevision.value;
+    _objects.swap(next);
+}
+
 void Zone::clearOwnedObjects() {
     if (_objects.empty()) return;
     for (const auto& obj : _objects) {
@@ -522,6 +535,7 @@ void Zone::clearOwnedObjects() {
         }
     }
     _pendingGlobalAdds.clear();
+    ++_rosterRevision.value;
     _objects.clear();
     Universe::instance().bumpStructuralRevision();
 }
@@ -566,6 +580,7 @@ bool Zone::removeObject(Object* obj) {
         if (other && other.get() != obj) other->removeElement(obj);
     }
     _objects.erase(it);
+    ++_rosterRevision.value;
     return true;
 }
 

@@ -616,8 +616,7 @@ bool ZoneManager::switchTo(size_t index)
             currentZoneId = parent;
         }
 
-        auto& worldObjs = _zones[_currentIndex]->getOwnedObjectsMutable();
-        worldObjs.clear();
+        std::vector<std::shared_ptr<Object>> worldObjs;
         for (const auto& obj : globalObjects) {
             bool matches = false;
             for (const auto& az : activeZones) {
@@ -630,6 +629,7 @@ bool ZoneManager::switchTo(size_t index)
                 worldObjs.push_back(obj);
             }
         }
+        _zones[_currentIndex]->replaceObjectProjection(std::move(worldObjs));
 
         Core::EventBus::instance().publish(
             ECA::Event{"zone-loaded", _zones[_currentIndex].get(), nullptr, std::time(nullptr)});
