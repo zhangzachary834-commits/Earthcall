@@ -783,6 +783,12 @@ Zach requested continuation after the Radiance redesign. The [three-process tria
 
 ## Independent painting recovery
 
-Zach requested the next pass. The [paired recovery trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#independent-wall-and-easel-after-recovery) now forks after ordinary Save & Home. In one branch a second original occupies the easel when the writer exits. The recovered Home image is identical across branches and the native cell checks distinguish the two originals. Next exercise withdrawal and return of the pinned participant while a different work stays on the easel.
+Zach requested the next pass. The [paired recovery trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#independent-wall-and-easel-after-recovery) now forks after ordinary Save & Home. In one branch a second original occupies the easel when the writer exits. The recovered Home image is identical across branches and the native cell checks distinguish the two originals. The next experiment isolates suspension of the observation from unlisting.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:32:19-08:00 PST.*
+
+## Suspension and permitted return
+
+Zach requested the withdrawal pass. The [scoped suspension trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#suspending-one-observation) keeps the selected original while releasing its view, then governs the next borrow independently of the requesting Law’s lifetime. The existing discovery contract remains intact. Next test a cold opening under continued denial, then a new permitted request in that same process. Durable governance and who may suspend which views remain separate author decisions.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:43:46-08:00 PST.*

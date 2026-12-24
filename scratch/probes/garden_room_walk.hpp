@@ -1868,7 +1868,8 @@ static void run(Session& session,const std::string& phase) {
                  <<" bindMs="<<session.lastBindMs<<std::endl;
         return;
     }
-    const bool separate=phase=="canvas-split-write" || phase=="canvas-split-reopen";
+    const bool separate=phase=="canvas-split-write" || phase=="canvas-split-reopen" ||
+                        phase=="canvas-suspend" || phase=="canvas-return";
     const bool writing=phase=="canvas-write" || phase=="canvas-split-write";
     if (phase=="canvas-create" || writing || phase=="canvas-reopen" || separate) {
         auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
@@ -1895,12 +1896,14 @@ static void run(Session& session,const std::string& phase) {
         require((pin!=edit)==separate && cell.valid() &&
                 wall.getPropertyCellMode("canvas")==CellOwnershipMode::Weak,
                 "Unexpected pin or wall ownership");
+        Singular* original=nullptr;
         int pinned=0, edited=0;
         for (auto& o:studio.getOwnedObjects()) {
             if (!o || !o->hasDynamicProperty("isPainting") || read(*o,"isPainting")!=PropertyValue(true)) continue;
             const auto key=read(*o,"paintingKey");
             if (key==pin) {
                 ++pinned;
+                original=o.get();
                 require(cell==o->getPropertyCell("canvas") && read(*o,"columns")==PropertyValue(17.) &&
                         read(*o,"rows")==PropertyValue(16.),"Wrong original on wall");
             }
@@ -1922,7 +1925,54 @@ static void run(Session& session,const std::string& phase) {
             mgr.persistZoneGroup({Session::index("PixelAtelier"),Session::index("SwatchHouse")});
             throw std::runtime_error("Missed interrupted painting save");
         }
-        capture("recovered-painting");
+        if (phase=="canvas-suspend") {
+            // This fixture explicitly releases an existing observation. Unlisting
+            // governs discovery, and refusing a new borrow cannot revoke an old one.
+            Law suspend("trial-suspend-observation",{session.app.getPerson()});
+            suspend.setActionModel(ActionNode::weakCell("canvas","emptyFrame"));
+            suspend.applyTo(wall);
+            auto parked=[&] {
+                const auto frame=wall.getPropertyCell("emptyFrame");
+                require(frame.valid() && frame!=cell && frame!=desk->getPropertyCell("canvas") &&
+                        wall.getPropertyCellMode("canvas")==CellOwnershipMode::Weak &&
+                        wall.getPropertyCell("canvas")==frame && read(wall,"pinnedKey")==pin &&
+                        read(wall,"pin")==PropertyValue(std::string("current")) &&
+                        read(wall,"wantsPainting")==PropertyValue(true) && read(*desk,"activeWork")==edit,
+                        "Suspension lost intent or exposed another painting");
+            };
+            parked();
+            PolicyRule deny;
+            deny.allow=false;
+            deny.op=AccessOp::BorrowWeak;
+            deny.targetBearer=original;
+            deny.pathPattern="canvas";
+            // The suspension governs the refusal. The remountable restoration
+            // Law is the requester. Making it the governor also retires the
+            // refusal when Home releases that Law on exit.
+            deny.governingLaw=&suspend;
+            auto attempts=std::make_shared<unsigned>(0);
+            deny.filter=[attempts](const AccessContext& ctx) {
+                if (!ctx.authorizingLaw || ctx.authorizingLaw->getIdentifier()!="atelier-restore-pin") return false;
+                ++*attempts;
+                return true;
+            };
+            TransferPolicy::instance().addPolicyRule(deny);
+            // A trip between rooms is not proof of a new observation attempt.
+            session.bus.publish(ECA::Event{"painting-observation-requested",&wall,nullptr,std::time(nullptr)});
+            session.settle();
+            require(*attempts>0,"Explicit observation missed the denied borrow");
+            const auto beforeVisit=*attempts;
+            parked();
+            click(176,80); click(407,563); click(1140,610);
+            require(*attempts>beforeVisit,"Reentry did not retry the suspended observation");
+            parked();
+            require(mgr.persistZone(Session::index("SwatchHouse")),"Cannot checkpoint suspended Home");
+            capture("suspended-painting");
+            parked();
+            // Destruction of suspend retires only its own rule.
+            return;
+        }
+        capture(phase=="canvas-return" ? "returned-painting" : "recovered-painting");
         return;
     }
     if (phase=="choose") {

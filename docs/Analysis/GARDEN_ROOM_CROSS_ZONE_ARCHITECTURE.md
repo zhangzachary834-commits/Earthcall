@@ -4,6 +4,8 @@
 
 **Finding.** Pixel Atelier and Shape Garden can both supply newly created works to one Home. They share a rule for *which work comes next*. They still use different means to find works, verify a change and display the result. Pixel Atelier and Tide Studio now use one compiler for two independently ordered collections. Both use A and B. Home can restore the correct A even after the workshop unlists it. Integrating an unfamiliar kind of work still requires someone who knows the workshop’s vocabulary to write the connection.
 
+**Suspension.** The [disposable observation trial](#suspending-one-observation) releases one view while retaining the selection, denies a new borrow and restores the same original on a later permitted opening.
+
 **Radiance.** A [17 × 16 painting](#independent-wall-and-easel-after-recovery) stayed pinned through recovery while the easel reopened a different 16 × 17 work.
 
 **Interrupted saving.** A [committed group](#coordinated-zone-saving) can finish on restart even when the writer exited between two Zone replacements.
@@ -642,7 +644,23 @@ Zach asked to take the pin-independence test through an interrupted save. On top
 
 Both writers exited after publishing the workshop while Home still held its previous bytes. Both restarts retired the journal. The native checks ran before interruption and after restart. They resolved the wall’s weak cell by the pin key and checked the easel’s canvas, columns and rows against the active original. Python checked all five geometry values embedded in each new canvas, each visible cell and equality of the serialized painting Properties before and after recovery. The two recovered Home PNGs matched byte for byte. A screenshot alone could have missed an easel incorrectly rebound to the landscape.
 
-The disposable `canvas-split/data/zones/PixelAtelier/zone.ecform` recorded `atelier-sheet.branch-3` and `atelier-sheet.branch-4` under the same fixture Person identified above. No inhabited data was upgraded. This extends the evidence to two independently selected originals in one provider. The next test should withdraw the pinned work’s availability while the other work remains editable, checking for accidental substitution and reattachment on return under the authored rules.
+The disposable `canvas-split/data/zones/PixelAtelier/zone.ecform` recorded `atelier-sheet.branch-3` and `atelier-sheet.branch-4` under the same fixture Person identified above. No inhabited data was upgraded. This extends the evidence to two independently selected originals in one provider. The [suspension trial](#suspending-one-observation) extends this pair through loss and return of one observation.
+
+## Suspending one observation
+
+Zach requested withdrawal and return while a different painting stays editable. His jurisdiction correction matters here. The existing listing controls determine eligibility for discovery. An accepted pin can continue after unlisting. This experiment instead suspends the Home restoration route for one original. Run `python3 -B scripts/garden_room.py --atomic --verify --verify-canvas` after `e5920528f` with this pass applied.
+
+**One selection, two acts.** In the [test-only C++ probe](../../scratch/probes/garden_room_walk.hpp#L1928), a temporary Law named `trial-suspend-observation` borrows Home’s own empty frame into the wall slot. It leaves `wantsPainting`, `pin` and `pinnedKey` intact. The same Law governs a process-local TransferPolicy refusal of `BorrowWeak` for the landscape’s canvas through `atelier-restore-pin`. The explicit release ends the prior observation. Denying a later borrow alone would leave the existing view unaddressed.
+
+**A failed experiment exposed the lifetime requirement.** Initially the probe named the restoration Law itself as governor. An explicit request met the refusal, but a visit to the Atelier and back restored the landscape while the test expected suspension. The pin and easel keys were unchanged. [Singular destruction](../../src/ConstructedBeing/Singular/Singular.cpp#L594) triggers [policy cleanup](../../src/Singularity/TransferPolicy.cpp#L630) for rules referencing that governor or bearer. A governor that survives the trip keeps the restriction in force while the requesting Law can be remounted. The final probe requires a matching attempt both on explicit request and again on reentry. It leaves unrelated rules alone.
+
+| Evidence in the disposable room | Result |
+|---|---|
+| Wall while denied | Weak link to Home’s empty frame. The serialized slot and frame have the same cell key and payload. The pin still names the landscape. |
+| Edit on the easel | The 16 × 17 portrait gained (7, 16) beside (8, 16). The 17 × 16 landscape’s authored Properties were unchanged. |
+| Fresh process without the temporary denial | Home borrowed the landscape’s live cell again. The easel retained the portrait. The returned Home PNG matched the pre-suspension capture byte for byte. |
+
+The [independent file checks](../../scripts/garden_room.py#L1840) examine `canvas-split/data/homes/SwatchHouse/home.ecform` and `canvas-split/data/zones/PixelAtelier/zone.ecform`. The earlier fixture Person remains the recorded author of the paintings. The temporary Law uses the trial Person and lives only in the probe. No playable control, general revocation rule or persistent denial was added. This experiment makes no claim about clearing other copies or histories. A further test should keep the restriction in force across a cold start, then lift it without restarting and check that a fresh request restores only the intended original.
 
 ## Maintaining this report
 
@@ -707,3 +725,5 @@ Record the edition and source revision or working-tree state, human request, cha
 - **[Radiance after an interrupted save](#radiance-after-an-interrupted-save).** Verified ordinary Save & Home followed by an interrupted grouped save and a fresh-process reopen. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:19:31-08:00 PST.*
 
 - **[Independent wall and easel](#independent-wall-and-easel-after-recovery).** Paired interrupted saves preserved the same wall image across different easel bindings. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:32:19-08:00 PST.*
+
+- **[Suspending one observation](#suspending-one-observation).** Verified release, scoped refusal across reentry, continued editing and restoration in a fresh process. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:43:46-08:00 PST.*

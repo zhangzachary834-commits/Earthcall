@@ -1828,11 +1828,37 @@ def verify_canvas(sub, exe, run_phase, make_substage):
         wall, = (o for o in sw.migration_root(home)["world"]["objects"] if o["objectID"] == "atelier-exhibit")
         if marker.exists() or wall["authoredProperties"]["pinnedKey"]["v"] != key or paintings(folder) != published:
             raise AssertionError("Incomplete painting recovery")
+        return published
 
     interrupt_and_reopen(sub, False)
-    interrupt_and_reopen(split, True)
+    before = interrupt_and_reopen(split, True)
     if not filecmp.cmp(sub/"recovered-painting.png", split/"recovered-painting.png", shallow=False):
         raise AssertionError("Changing the easel changed the recovered Home view")
+
+    # Release the view explicitly while preserving the accepted selection.
+    # The denial exists only in this disposable writer process.
+    run_phase(exe, split, "canvas-suspend")
+    folder = split/"data"
+    home = folder/"homes"/ROOM/"home.ecform"
+    wall, = (o for o in sw.migration_root(home)["world"]["objects"] if o["objectID"] == "atelier-exhibit")
+    props = wall["authoredProperties"]
+    bindings = {b["property"]: b for b in wall["propertyCellBindings"]}
+    view, frame = bindings["canvas"], bindings["emptyFrame"]
+    if (props["pinnedKey"]["v"] != key or props["wantsPainting"] != value(True)
+            or props["pin"]["v"] != "current" or view["mode"] != "Weak"
+            or view["cellKey"] != frame["cellKey"]
+            or not (props["canvas"] == props["emptyFrame"] == view["value"] == frame["value"])):
+        raise AssertionError("Suspended Home lost intent or retained a painting in the wall slot")
+    other, = before.keys() - saved.keys()
+    after = paintings(folder)
+    if after[key] != before[key] or strokes(after[other], 16, 17) != {(x, 16): first[0, 0] for x in (7, 8)}:
+        raise AssertionError("Editing the portrait changed the landscape or lost the new stroke")
+    reference = split/"recovered-painting.png"
+    if filecmp.cmp(reference, split/"suspended-painting.png", shallow=False):
+        raise AssertionError("Suspension left the displayed picture unchanged")
+    run_phase(exe, split, "canvas-return")
+    if paintings(folder) != after or not filecmp.cmp(reference, split/"returned-painting.png", shallow=False):
+        raise AssertionError("Returning the pin changed the originals or displayed a different view")
 
 
 if __name__ == "__main__":
