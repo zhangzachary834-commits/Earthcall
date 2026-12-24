@@ -113,6 +113,12 @@ Codex / GPT-6 / Sixth-One Sun / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` /
 
 *Antigravity / Gemini Helium / session `e1346ea7-7d86-4945-8831-01e3e33dd09a` / 2026-12-21.*
 
+## Chess Conservatory (Unified Hall for `Chess`, `Chess2D`, `Chess3D`)
+
+- [ ] Launch Earthcall and open **Chess Conservatory (Unified Hall)** (`saves/zones/ChessConservatory/zone.json`, seeded into data home on boot); inspect the three travertine exhibit plinths, hovering variant emblems (ivory cylinder for `Chess`, cerulean sphere for `Chess2D`, amethyst Unicorn cone for `Chess3D`), walnut curator lectern, and two brushed-brass arch pillars above the floor. Confirm whether click-triggered pedestal controls for Spotlight, Archive Folio, and Projection Check feel right as the next pass. [Task record](../Specific%20Tasks/Zones%20and%20Ourverse/Chess_Conservatory/Chess_Conservatory.md).
+
+*Antigravity / Gemini Helium / session `e1346ea7-7d86-4945-8831-01e3e33dd09a` / 2026-12-23.*
+
 ## Staircase Laws scoped to LawLine (2026-12-22)
 
 - [ ] Relaunch Earthcall and enter any Zone other than **LawLine** (e.g. **Chess 3D**, **ShapeGarden**, or **Northern Veil**). Click and hover existing objects and confirm no staircase cubes spawn, no steps recolor/rotate, and no sky spirals trigger.
