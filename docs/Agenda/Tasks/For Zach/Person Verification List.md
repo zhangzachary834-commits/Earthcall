@@ -2,6 +2,14 @@
 
 
 
+## Atelier v2 (Law Line 2D Canvas Editor)
+
+- [ ] Launch `earthcall_webgpu`, unlock identity, `enter LawLine`, paste [`examples/law_line_canvas_editor_v2.txt`](../../../../examples/law_line_canvas_editor_v2.txt) once, and press Enter (~7.5 s compile in Release probe). Click swatches, paint/drag, try `PICK` (eyedropper) then switch back to a swatch, test `SYM`, `ROT`, `FLIPH`, `FLIPV`, `FILL`, `ERASE`, `GRID` cycling, 3-step `UNDO`/`REDO` pips, dragging from the canvas across `CLEAR` (should not clear), `PNG` export, and `CLOSE`/reopen. Judge click latency and bracketed-paste ergonomics for the 681 KB line. [Guide](../../../Agenda/Tasks/Specific%20Tasks/Rendering%20and%20OntoMath/Law_Line_Canvas_Editor_v2/Law_Line_Canvas_Editor_v2.md). *Antigravity / Gemini Helium / session `2d5c1371-3a61-42a8-a353-152d8a2614a0` / 2026-12-23.*
+
+## BasicPixelChanger Studio v2
+
+- [ ] Note: Studio v2 is patched into checkout `saves/` (`zone.json`, `zone.ecform`, `law-material-color-picker-apply`, and new `law-basic-pixel-export`); live `~/Library/Application Support/Earthcall` was not overwritten. Once synced (or run in a checkout store), enter `BasicPixelChanger` and check: `ERASER [WHT]` keeps `SELECTED INK`/`TARGET MATERIAL` intact while turning `ACTIVE BRUSH` white and staying white across repeated clicks/drags; `PEN [1px]`/`BRUSH [2px]`/`MARKER [4px]`/`WIDE [6px]` restore your ink and paint at 1/2/4/6 px; the 4 Harmony Tones (`TINT`/`MIDTONE`/`SHADE`/`COMPLEMENT`) live-update when dragging HSV/RGB or clicking primary swatches and apply stably when clicked; `CLEAR [BLK]` gives a dark canvas; `EXPORT PNG` writes a viewport snapshot via `@screen-recorder`. *Antigravity / Gemini Helium / session `2d5c1371-3a61-42a8-a353-152d8a2614a0` / 2026-12-23.*
+
 ## Authored active-Zone ordering and containment
 
 **Pending implementation, not ready for acceptance today.** Follow the [implementation plan](../../../plans/AUTHORED_ACTIVE_ZONE_ORDERING_AND_CONTAINMENT_IMPLEMENTATION_PLAN_2026-11-25.md) after its native gates pass; use an isolated Court fixture until an inhabited-save migration is authorized.
@@ -17,6 +25,22 @@ December 1 [groundwork checkpoint](../../../audits/AUTHORED_ZONE_ORDERING_PHASE0
 
 
 ## Early digital home across cooperating Zones
+
+- [ ] On the rebuilt [Atomic launcher](../../../../Run%20Garden%20Room%20Atomic.command), confirm Home resumes your existing room and **Next solid** advances normally. The cell replacements are disposable tests only. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T11:48:26-08:00 PST.*
+
+- [ ] Open [Atomic v23](../../../../Run%20Garden%20Room%20Atomic.command) and check that Home still shows your paintings and ring. On the initial copy, try **Next solid** twice and reopen. Check 6 → 7 → 2, no mixed label or geometry and no distracting pause. Mid-click relisting is injected only in the disposable walkthrough. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T10:37:03-08:00 PST.*
+
+- [ ] Open [Recheck v22](../../../../Run%20Garden%20Room%20Recheck.command). Check that your paintings and sculpture are intact, **Next solid** advances 6 → 7 → 2 on the initial copy and 2 remains after reopening. Does the extra check affect how the button feels? Mid-click changes are staged only in disposable tests. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T10:23:39-08:00 PST.*
+
+- [ ] Open [Distinct v21](../../../../Run%20Garden%20Room%20Distinct.command). Check that your artwork and the ring are intact, **Next solid** advances once per click through 6 → 7 → 2 and the selection survives reopening. The duplicate Law is confined to tests. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T22:50:29-08:00 PST.*
+
+- [ ] Open [Checked v20](../../../../Run%20Garden%20Room%20Checked.command). On the initial copy check that the purple ring, Ink drawing and wall C are still yours. Press **Next solid** twice. Does 6 → 7 → 2 feel predictable, and does 2 stay through reopening? The artificial denials run only in the disposable walkthrough. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T22:28:23-08:00 PST.*
+
+- [ ] Open [Continuity v19](../../../../Run%20Garden%20Room%20Continuity.command) and check the purple ring, Ink drawing and white page C on the wall. Does **Edit painting** return to your page 5 with its history? Continue in this edition if it feels right. V17 and v18 remain separate. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T22:02:10-08:00 PST.*
+
+- [ ] In [Orientation v18](../../../../Run%20Garden%20Room%20Orientation.command), try **Next solid** before listing anything, then create and list a tilted box in Shape Garden. Return Home and try again. Check that the notice clears, the angle matches and the box stays still after reopening. This trial uses the earlier v5 import. Keep newer work in v17. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T21:47:43-08:00 PST.*
+
+- [ ] In [Projections v17](../../../../Run%20Garden%20Room%20Projections.command), confirm double-click opens the prepared room without a rebuild and keep Terminal open while playing. Then use **Add sculpture** to create two differently colored forms, select each and press **List solid**. **Save & return Home**, use **Next solid** twice and reopen. Check that the label, color and shape travel together and your painting stays put. Compare a tilted box with its workshop original, especially its orientation. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T20:52:30-08:00 PST.*
 
 - [ ] In [Collections v16](../../../../Run%20Garden%20Room%20Collections.command), clear the wall and try **Next tide**. Expect Frost first. Take it down, use **Hang next** for a painting, take that down and try **Next tide** again. Expect Dusk. In **Tide Studio**, choose **Unlist Dusk**, then **Save & Home**. Reopen and check that Dusk remains. Take it down and check that **Next tide** skips Dusk. Does the distinction between unlisting and taking down make sense? *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T15:44:39-08:00 PST.*
 
@@ -88,6 +112,12 @@ Codex / GPT-6 / Sixth-One Sun / session `01a229d7-05f8-7d63-8780-1c33ccbbf5da` /
 - [ ] Click a White piece to verify it lifts `+0.35 m`, click it again to verify it lowers/deselects, switch to a friendly piece, then move a White pawn straight up (`+Z`) onto Level 3, leap a 3D Knight (`dx² + dy² + dz² = 5`), and try a Unicorn 3D space diagonal — report whether clicking through upper glass levels hits the intended lower-level cell cleanly. [Task record](../Specific%20Tasks/Zones%20and%20Ourverse/Zone_Native_3D_Chess/Zone_Native_3D_Chess.md).
 
 *Antigravity / Gemini Helium / session `e1346ea7-7d86-4945-8831-01e3e33dd09a` / 2026-12-21.*
+
+## Chess Conservatory (Unified Hall for `Chess`, `Chess2D`, `Chess3D`)
+
+- [ ] Launch Earthcall and open **Chess Conservatory (Unified Hall)** (`saves/zones/ChessConservatory/zone.json`, seeded into data home on boot); inspect the three travertine exhibit plinths, hovering variant emblems (ivory cylinder for `Chess`, cerulean sphere for `Chess2D`, amethyst Unicorn cone for `Chess3D`), walnut curator lectern, and two brushed-brass arch pillars above the floor. Confirm whether click-triggered pedestal controls for Spotlight, Archive Folio, and Projection Check feel right as the next pass. [Task record](../Specific%20Tasks/Zones%20and%20Ourverse/Chess_Conservatory/Chess_Conservatory.md).
+
+*Antigravity / Gemini Helium / session `e1346ea7-7d86-4945-8831-01e3e33dd09a` / 2026-12-23.*
 
 ## Staircase Laws scoped to LawLine (2026-12-22)
 

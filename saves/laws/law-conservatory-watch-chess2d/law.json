@@ -1,0 +1,92 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-conservatory-watch-chess2d",
+  "injected_by": "Antigravity / Gemini Helium / session e1346ea7-7d86-4945-8831-01e3e33dd09a / 2026-12-23 Chess Conservatory authoring",
+  "law": {
+    "id": "law-conservatory-watch-chess2d",
+    "name": "watch-live-chess2d-weakly",
+    "enabled": true,
+    "activation": 0,
+    "scope": 1,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 8,
+      "otherId": "marquee.chess2d"
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "@marquee.chess2d.liveTurn",
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "_cell_src"
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "_cell_src": {
+              "path": "@state.chess2d.turn",
+              "mode": "weak"
+            }
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@marquee.chess2d.liveSelection",
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "_cell_src"
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "_cell_src": {
+              "path": "@state.chess2d.selectionActive",
+              "mode": "weak"
+            }
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@marquee.chess2d.epistemicNote",
+          "operand": {
+            "t": "string",
+            "v": "coordinates+turn only; no en passant, castling, or check history recorded by Chess2D (I wasn't told)"
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@marquee.chess2d.isBound",
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "watch-live-chess2d"
+  ]
+}

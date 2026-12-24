@@ -513,6 +513,9 @@ PropertyPath::PathResult PropertyPath::getValue(Singular& root, PropertyValue& o
                 out = PropertyValue{};
                 return PathResult::AccessDenied;
             }
+            // A policy callback may grow the table or release this generation.
+            cell=PropertyCellTable::instance().getCell(slot.cellId);
+            if (!cell) { out=PropertyValue{}; return PathResult::ExpiredCell; }
         }
         if (slot.trailingComponent.empty()) {
             if (slot.dynamicSlot && !slot.containerPins.empty()) {

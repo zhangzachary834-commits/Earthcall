@@ -10,6 +10,7 @@
 #include "Singularity/Storage/SaveSystem.hpp"
 #include "Singularity/TransferPolicy.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/MathBinding.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/GroupedReadSet.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
 #include "Person/Person.hpp"
@@ -411,6 +412,44 @@ struct Session {
             }
         }
         try {
+            // Temporary First Mover adapter. Pin the exact source owners
+            // for this dispatch. The route declares dependencies, while the
+            // ordinary condition reads and grouped write retain authority.
+            std::optional<GroupedReadSet> validation;
+            if (route->contains("readSet")) {
+                const auto& spec=route->at("readSet");
+                const auto sourceId=recipe.at("source").get<std::string>();
+                const auto slot=index(sourceId);
+                const auto source=mgr.zones().at(slot);
+                const auto members=source->getOwnedObjects();
+                std::vector<std::string> ids;
+                for (const auto& obj:members) ids.push_back(obj?obj->getIdentifier():"");
+                validation.emplace(spec.at("scope").get<std::string>(),
+                    [source,sourceId,slot,members,ids] {
+                        if (slot>=mgr.zones().size() || mgr.zones()[slot]!=source ||
+                            source->getIdentifier()!=sourceId || source->getOwnedObjects()!=members) return false;
+                        for (size_t i=0;i<members.size();++i)
+                            if (members[i] && members[i]->getIdentifier()!=ids[i]) return false;
+                        return true;
+                    });
+                const auto root="@"+sourceId+".";
+                if (spec.contains("alternativeSource")) {
+                    const auto& branch=spec.at("alternativeSource");
+                    const auto* subject=target(branch.at("subject").get<std::string>());
+                    for (const auto& key:branch.at("keys"))
+                        validation->watch(root,*source,key.get<std::string>(),false,subject);
+                }
+                for (const auto& key:spec.at("requiredSource"))
+                    validation->watch(root,*source,key.get<std::string>(),true);
+                for (size_t i=0;i<members.size();++i) {
+                    if (!members[i] || !boundLawsByWork.count(ids[i])) continue;
+                    const auto prefix=root+ids[i]+".";
+                    for (const auto& key:spec.at("requiredMember"))
+                        validation->watch(prefix,*members[i],key.get<std::string>(),true);
+                    for (const auto& key:spec.at("whenRead"))
+                        validation->watch(prefix,*members[i],key.get<std::string>(),false);
+                }
+            }
             for (const auto* key : {"release","arrival"}) {
                 const auto type=route->at(key).get<std::string>();
                 if (type.empty()) continue;
@@ -446,7 +485,7 @@ struct Session {
             }
             // The marker describes the last confirmed binding, never an
             // entry, a compensating restore, or a permission grant.
-            if (confirmed && correlated && recipe.at("schema")==4) {
+            if (confirmed && correlated && recipe.at("schema")>=4) {
                 const auto candidate=PropertyPath::parse(receipt->at("candidate").get<std::string>());
                 const auto marker=PropertyPath::parse(receipt->at("occurrence").get<std::string>());
                 confirmed=CheckpointOccurrence::matches(*observer,candidate,requestId) &&
@@ -578,7 +617,7 @@ int main(int argc, char** argv) try {
     const auto manifest=Json::parse(std::ifstream(root/"garden-room.json"));
     const std::string author="did:earthcall:dmvokvvtp4jwmhhkyzv23xanzyukspdv5aykm7okru3mdidyncga";
     require(manifest.at("author")==author &&
-            (manifest.at("schema")==1 || manifest.at("schema")==2 || manifest.at("schema")==3 || manifest.at("schema")==4),"Unknown trial");
+            (manifest.at("schema")==1 || manifest.at("schema")==2 || manifest.at("schema")==3 || manifest.at("schema")==4 || manifest.at("schema")==5),"Unknown trial");
     SaveSystem::setSaveRoot(root.string());
     auto& app=Core::Engine::instance();
     require(app.init(1,argv), "Engine init");

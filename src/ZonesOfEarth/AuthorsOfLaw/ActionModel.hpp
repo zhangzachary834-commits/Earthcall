@@ -362,8 +362,9 @@ struct ActionNode {
     // "afterWrite" instead of "children" so older readers run neither part.
     bool afterWrite = false;
 
-    // Opt-in Sequence of whole dynamic slot transfers. Older readers see
-    // no children, so they cannot silently run a partial selection.
+    // Opt-in Sequence of whole dynamic transfers or checked native copies
+    // (compileTogether). Older readers see no children, so they cannot
+    // silently run a partial selection.
     bool bindTogether = false;
 
     nlohmann::json toJson() const;
