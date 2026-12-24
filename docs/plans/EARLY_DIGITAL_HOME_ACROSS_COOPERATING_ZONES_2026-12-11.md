@@ -756,3 +756,13 @@ Production C++ shares the outgoing role resolution used by weak observation Maps
 Codex supplied the test data under Zach’s request. Two disposable garden-room.json manifests add a featured-work Relation from ShapeGarden to one of its existing works and an exhibited Formation held by SwatchHouse. Both reuse the existing Next Solid Laws and their recorded authors. The verification harness decodes those fixture beings at runtime. The fixture records do not add Person authorship metadata. No playable save was edited. [Technical report and trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#relation-selected-membership).
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T22:01:14-08:00 PST.*
+
+## Cross-Zone membership after restart
+
+Zach asked for the live Relation and Formation trial to survive restart. Its first disposable Home identity already contained a retained Formation, but the members had only local names. The workshop role had never been saved. The fixture decoder also ran at startup, so it could not establish continuity.
+
+The new C++ adds a source Zone reference for direct borrowed Objects when the manager writes an identity. On cold identity-store hydration, a holder using those references delays its stored graph until the source rosters exist. The existing dependency and concrete-kind decoder reconstructs the group. Legacy local records retain their existing behavior. A reference that cannot be resolved uniquely must not fall back to the current Zone, a same-named local Object or an active-world lookup.
+
+Codex added a verification-only writer for the previous two disposable trials under Zach’s request. It uses the existing authors of the Garden Room Laws, records no new Person author, and saves the featured-work Relation in ShapeGarden’s zone.ecform and the exhibited Formation in SwatchHouse’s home.ecform. Fresh processes receive the route without membershipFixture. [Restart evidence and open limits](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#cross-zone-membership-after-restart).
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T22:09:10-08:00 PST.*

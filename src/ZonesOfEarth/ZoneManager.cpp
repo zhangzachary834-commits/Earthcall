@@ -1,3 +1,4 @@
+#include "Singularity/Storage/Serialization/ZonesOfEarth/ZoneStoreGraph.hpp"
 #include "ZoneManager.hpp"
 #include "Identity/FirstMoverRegister.hpp"
 #include "Identity/PersonPresence.hpp"
@@ -1253,7 +1254,7 @@ void ZoneManager::persistZones() const {
                 continue;
             }
         }
-        nlohmann::json doc = zoneToJson(*z);
+        nlohmann::json doc = ZoneStoreGraph::document(*z,_zones);
         nlohmann::json priorIdentity;
         if (identityExists) {
             priorIdentity = dwelling ? SaveSystem::readHomeIdentity(id)
@@ -1426,6 +1427,9 @@ void ZoneManager::hydrateFromZoneStore() {
                      "them rather than guessing which is authoritative.\n";
     }
 
+    // Keep all mutually dependent stored records of an affected identity
+    // together. Homes may be admitted before the supplying workshop.
+    std::vector<std::pair<std::shared_ptr<Zone>,const nlohmann::json*>> deferred;
     auto admit = [&](const std::string& id, const nlohmann::json& zj) {
         std::shared_ptr<Zone> live;
         for (auto& z : _zones) {
@@ -1434,18 +1438,30 @@ void ZoneManager::hydrateFromZoneStore() {
                 break;
             }
         }
+        const bool hydrate=!live || live->getOwnedObjects().empty();
+        const bool delay=hydrate && zj.contains("storedSingulars") &&
+            std::any_of(zj.at("storedSingulars").begin(),zj.at("storedSingulars").end(),
+                        [](const auto& r){return r.contains("memberZones");});
+        nlohmann::json shell;
+        if (delay) {
+            shell=zj;
+            shell.erase("storedSingulars");
+            shell.erase("formationRelations");
+        }
+        const auto& initial=delay ? shell : zj;
         if (live) {
             // Objects already here stay (keep-live). Still merge this
             // identity's materials so FaceTextures are not a leftover
             // from whatever session was last loaded.
             if (zj.contains("materials")) materials.mergeFromJson(zj["materials"]);
-            if (live->getOwnedObjects().empty()) applyZoneJson(*live, zj, true);
+            if (live->getOwnedObjects().empty()) applyZoneJson(*live, initial, true);
             else reinstatedMissingOwnMaterials(*live);
         } else {
-            live = makeZoneFromJson(zj);
+            live = makeZoneFromJson(initial);
             addZone(live);
         }
         if (live) {
+            if (delay) deferred.emplace_back(live,&zj);
             std::size_t paintedObjects = 0;
             std::size_t totalFaceTextures = 0;
             for (const auto& obj : live->getOwnedObjects()) {
@@ -1472,6 +1488,10 @@ void ZoneManager::hydrateFromZoneStore() {
     }
     for (const auto& rec : zoneRecords) {
         if (admittable.count(rec.directoryKey)) admit(rec.directoryKey, rec.document);
+    }
+    for (const auto& [holder,doc]:deferred) {
+        ZoneStoreGraph::restore(*holder,doc->at("storedSingulars"),_zones);
+        applyFormationRelations(*holder,*doc);
     }
     globalObjects.clear();
     for (const auto& z : _zones) {

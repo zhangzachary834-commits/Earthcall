@@ -928,7 +928,7 @@ static void run(Session& session,const std::string& phase) {
             }
             return;
         }
-        if (phase.rfind("checked-role-",0)==0) {
+        if (phase.rfind("checked-role-save-",0)==0) {
             selected(6,false);
             const auto before=read(view,"field.expr");
             const auto& data=session.recipe.at("membershipFixture");
@@ -942,6 +942,29 @@ static void run(Session& session,const std::string& phase) {
                     group->hasMember(next) && group->hasMember(other) &&
                     home.retainSingular(group) && garden.formation().addRelation(edge),
                     "Cannot retain independent membership fixture");
+            require(mgr.persistZone(Session::index("ShapeGarden")) &&
+                    mgr.persistZone(Session::index("SwatchHouse")),"Cannot save both role identities");
+            return;
+        }
+        if (phase.rfind("checked-role-",0)==0) {
+            require(!session.recipe.contains("membershipFixture"),"Fixture replay after restart");
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            const auto edges=garden.formation().relations().getRelationsOfType("featured-work");
+            require(edges.size()==1 && edges.front()->a()==&garden && edges.front()->directed,
+                    "Missing or duplicated restored role");
+            auto edge=edges.front();
+            const auto displays=home.formation().relations().getRelationsOfType("displays-from");
+            require(displays.size()==1 && displays.front()->a()==&view &&
+                    displays.front()->b()==&garden,"Broken cross-Zone display endpoints");
+            std::shared_ptr<Formation> group;
+            for (const auto& item:home.storedSingulars()) if (item->getIdentifier()=="exhibited")
+                group=std::dynamic_pointer_cast<Formation>(item);
+            require(group && group->getMembers().size()==2 && group->hasMember(next) &&
+                    group->hasMember(other),"Restored group lost original works");
+            for (auto* work:{next,other})
+                require(std::count_if(garden.objects().begin(),garden.objects().end(),
+                        [&](const auto& o){return o.get()==work;})==1,"Not the workshop original");
             auto* chosen=phase=="checked-role-object-11" ? next : other;
             auto* alternate=chosen==next ? other : next;
             require(edge->b()==chosen,"Wrong decoded work");

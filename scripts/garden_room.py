@@ -1439,8 +1439,25 @@ def main():
                     trial["membershipFixture"]=dict(
                         edge=dict(type="featured-work",entityA=SHOP,entityB=endpoint,directed=True),
                         group=dict(identifier="exhibited",members=[dict(id="object-11"),dict(id="object-6")]))
+                    # Native Save Zone requires all named workshop Laws in the
+                    # register. Hold the workshop for the writer process only.
+                    writer=dict(trial,heldZones=[*trial["heldZones"],SHOP])
+                    (sub/"data/garden-room.json").write_text(json.dumps(writer))
+                    run_phase(exe,sub,"checked-role-save-"+endpoint)
+                    # A fresh process receives the route but no seed graph.
+                    del trial["membershipFixture"]
                     (sub/"data/garden-room.json").write_text(json.dumps(trial))
+                    def check_saved_graph():
+                        home_doc=sw.migration_root(sub/"data"/"homes"/ROOM/"home.ecform")
+                        workshop=sw.migration_root(sub/"data"/"zones"/SHOP/"zone.ecform")
+                        group,=(r for r in home_doc["storedSingulars"] if r["id"]=="exhibited")
+                        edge,=(r for r in workshop["formationRelations"] if r["type"]=="featured-work")
+                        if (group.get("memberZones")!={"object-11":SHOP,"object-6":SHOP} or
+                                edge["entityA"]!=SHOP or edge["entityB"]!=endpoint or not edge["directed"]):
+                            raise SystemExit("Incorrect persisted role or membership")
+                    check_saved_graph()
                     run_phase(exe,sub,"checked-role-"+endpoint)
+                    check_saved_graph()
             if args.recheck:
                 run_phase(exe,make_substage("late",copy_from=data),"checked-late")
                 if args.atomic:

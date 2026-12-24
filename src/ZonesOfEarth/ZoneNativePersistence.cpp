@@ -1,3 +1,4 @@
+#include "Singularity/Storage/Serialization/ZonesOfEarth/ZoneStoreGraph.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
 
 #include "Singularity/Storage/SaveSystem.hpp"
@@ -80,7 +81,12 @@ bool ZoneManager::persistZone(size_t index) const {
                                  : SaveSystem::readZoneIdentity(id);
     }
 
-    nlohmann::json doc = zoneToJson(*zone);
+    nlohmann::json doc;
+    try { doc=ZoneStoreGraph::document(*zone,_zones); }
+    catch (const std::exception& e) {
+        std::cerr<<"[zones] Refused identity write for "<<id<<": "<<e.what()<<'\n';
+        return false;
+    }
     // First Mover provenance is part of the authored identity. The runtime
     // Zone codec has no equivalent for this injection envelope.
     for (const char* key : {"authors", "injected_by"}) {
