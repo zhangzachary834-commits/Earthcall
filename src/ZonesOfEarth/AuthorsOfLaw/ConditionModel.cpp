@@ -145,12 +145,17 @@ bool GroupedReadSet::stillAbsent(const Singular& subject,const Absences& evidenc
     return true;
 }
 
-static bool relationFormula(const ConditionNode& n) {
+static bool branchFormula(const ConditionNode& n,std::vector<std::string>& paths) {
     using K=ConditionNode::Kind;
     if (n.kind==K::Related) return true;
+    if (n.kind==K::Compare) {
+        paths.push_back(n.path.toString());
+        if (!n.operandPath.empty()) paths.push_back(n.operandPath.toString());
+        return true;
+    }
     if (n.kind==K::Not) return n.children.size()==1 && n.children.front().kind==K::Related;
     return (n.kind==K::All || n.kind==K::Any) && !n.children.empty() &&
-           std::all_of(n.children.begin(),n.children.end(),relationFormula);
+           std::all_of(n.children.begin(),n.children.end(),[&](const auto& child){return branchFormula(child,paths);});
 }
 
 namespace {
@@ -384,7 +389,7 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                     }
                     return false;
                 }
-                GroupedReadSet::observe(lhsPath.path,lhs);
+                GroupedReadSet::observe(lhsPath.path,lhs,&target);
                 PropertyValue rhs = rhsLiteral;
                 if (!rhsPath.path.empty() && !lawGetValue(t, rhsPath, rhs)) {
                     if (ECA::LawAuditLogger::instance().wouldLog("CONDITION")) {
@@ -394,7 +399,7 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                     }
                     return false;
                 }
-                if (!rhsPath.path.empty()) GroupedReadSet::observe(rhsPath.path,rhs);
+                if (!rhsPath.path.empty()) GroupedReadSet::observe(rhsPath.path,rhs,&target);
 
                 double a = 0.0, b = 0.0;
                 const bool numeric =
@@ -550,8 +555,14 @@ ECA::ConditionPredicate ConditionNode::compile() const {
             const bool negativeEdge=k==Kind::Not && children.size()==1 && children[0].kind==Kind::Related;
             const auto absence=negativeEdge ? std::make_optional(std::make_pair(children[0].relationType,children[0].otherId))
                                             : std::nullopt;
-            const bool graphAny=k==Kind::Any && relationFormula(*this);
-            return [compiled, k, desc, absence, graphAny](const ECA::Event& e, const Singular& target) {
+            std::vector<bool> graphOnly;
+            std::vector<std::string> paths;
+            if (k==Kind::Any) for (const auto& child:children) {
+                const auto before=paths.size();
+                if (!branchFormula(child,paths)) { graphOnly.clear(); break; }
+                graphOnly.push_back(paths.size()==before);
+            }
+            return [compiled, k, desc, absence, graphOnly=std::move(graphOnly), paths=std::move(paths)](const ECA::Event& e, const Singular& target) {
                 bool res = false;
                 if (k == Kind::Not) {
                     res = !compiled.empty() && !compiled[0](e, target);
@@ -562,8 +573,8 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                     for (const auto& p : compiled) {
                         if (!p || !p(e, target)) { res = false; break; }
                     }
-                } else if (graphAny && GroupedReadSet::recording()) {
-                    res=GroupedReadSet::alternatives(target,compiled,e);
+                } else if (!graphOnly.empty() && GroupedReadSet::admits(target,paths)) {
+                    res=GroupedReadSet::alternatives(target,compiled,e,graphOnly);
                 } else {
                     for (const auto& p : compiled) {           // Any
                         if (p && p(e, target)) { res = true; break; }

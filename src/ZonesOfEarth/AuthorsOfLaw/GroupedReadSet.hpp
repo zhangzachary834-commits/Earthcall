@@ -44,6 +44,12 @@ class GroupedReadSet {
         bool required;
         GroupedBinding binding;
         std::optional<PropertyValue> seen;
+        const Singular* branchSubject=nullptr;
+        bool unchanged() const {
+            if (!seen || !owner->isPlainDynamicSlot(key) || !binding.matches(*owner,key)) return false;
+            const auto* current=owner->getDynamicPropertyPtr(key);
+            return current && *current==*seen;
+        }
     };
     inline static thread_local GroupedReadSet* active = nullptr;
     GroupedReadSet* previous = active;
@@ -63,6 +69,8 @@ class GroupedReadSet {
     };
     struct Proof {
         Witnesses edges;
+        std::unordered_map<const Entry*,Entry> values;
+        bool valuesValid=true;
         Absences missing;
         // Each observed Any requires one complete surviving branch.
         std::vector<std::vector<Proof>> alternatives;
@@ -74,7 +82,8 @@ class GroupedReadSet {
                 for (auto& branch:group) branch.checkAbsences(subject);
         }
         bool holds() const {
-            if (!absenceValid) return false;
+            if (!absenceValid || !valuesValid) return false;
+            for (const auto& pair:values) if (!pair.second.unchanged()) return false;
             for (const auto& edge:edges) if (!edge.second()) return false;
             for (const auto& group:alternatives) {
                 bool found=false;
@@ -88,6 +97,7 @@ class GroupedReadSet {
     std::unordered_map<const Singular*,Proof> proofs;
     static bool stillAbsent(const Singular&,const Absences&);
     bool invalid=false;
+    const Singular* branching=nullptr;
 public:
     GroupedReadSet(std::string scope, std::function<bool()> stable)
         : name(std::move(scope)),sameMembership(std::move(stable)) { active=this; }
@@ -95,40 +105,62 @@ public:
     GroupedReadSet& operator=(const GroupedReadSet&)=delete;
     ~GroupedReadSet() { active=previous; }
 
-    void watch(const std::string& prefix,const Singular& owner,const std::string& key,bool required) {
+    void watch(const std::string& prefix,const Singular& owner,const std::string& key,bool required,
+               const Singular* branchSubject=nullptr) {
         const auto id=Earthcall::StringInterner::intern(key);
-        if (key.empty() || !reads.emplace(prefix+key,Entry{&owner,
-                id,required,GroupedBinding::capture(owner,id),{}}).second) invalid=true;
+        if ((required && branchSubject) || key.empty() || !reads.emplace(prefix+key,Entry{&owner,
+                id,required,GroupedBinding::capture(owner,id),{},branchSubject}).second) invalid=true;
     }
-    static void observe(const PropertyPath& path,const PropertyValue& value) {
+    static bool admits(const Singular& subject,const std::vector<std::string>& paths) {
+        if (!recording()) return false;
+        for (const auto& path:paths) {
+            auto it=active->reads.find(path);
+            if (it==active->reads.end() || it->second.branchSubject!=&subject) return false;
+        }
+        return true;
+    }
+    static void observe(const PropertyPath& path,const PropertyValue& value,const Singular* subject=nullptr) {
         if (!active || active->invalid) return;
         auto it=active->reads.find(path.toString());
         if (it==active->reads.end()) return;
-        auto& e=it->second;
+        auto& slot=it->second;
+        Proof* branch=subject && subject==active->branching && slot.branchSubject==subject
+                     ? &active->proofs.at(subject) : nullptr;
+        auto& e=branch ? branch->values.try_emplace(&slot,slot).first->second : slot;
         if (!(std::holds_alternative<bool>(value) || std::holds_alternative<double>(value) ||
               std::holds_alternative<int>(value) || std::holds_alternative<std::string>(value)) ||
-            (e.seen && !(*e.seen==value))) active->invalid=true;
+            (e.seen && !(*e.seen==value))) {
+            if (branch) branch->valuesValid=false;
+            else active->invalid=true;
+        }
         else if (!e.seen) e.seen=value;
     }
     static bool recording() { return active && !active->invalid; }
     static void observeRelated(const Singular& subject,const Relation& edge);
     static void observeAbsence(const Singular&,const std::string& type,std::string other);
-    // Only pure graph predicates may enter this path. Never read an extra
+    // Only graph-only siblings may run after a success. Never read an extra
     // Property or attempt a different transfer to rescue a denied operation.
     template<class Predicates,class Event>
-    static bool alternatives(const Singular& subject,const Predicates& predicates,const Event& event) {
+    static bool alternatives(const Singular& subject,const Predicates& predicates,const Event& event,
+                             const std::vector<bool>& graphOnly) {
         auto& frame=active->proofs[&subject];
         Proof parent=std::move(frame);
+        const auto* outer=active->branching;
+        active->branching=&subject;
         std::vector<Proof> satisfied;
         try {
-            for (const auto& predicate:predicates) {
+            for (size_t i=0;i<predicates.size();++i) {
+                if (!satisfied.empty() && !graphOnly[i]) continue;
+                const auto& predicate=predicates[i];
                 frame=Proof{};
                 if (predicate && predicate(event,subject)) satisfied.push_back(std::move(frame));
             }
         } catch (...) {
+            active->branching=outer;
             frame=std::move(parent);
             throw;
         }
+        active->branching=outer;
         frame=std::move(parent);
         if (satisfied.empty()) return false;
         frame.alternatives.push_back(std::move(satisfied));
@@ -152,9 +184,7 @@ public:
                 if (e.required) return false;
                 continue;
             }
-            if (!e.owner->isPlainDynamicSlot(e.key) || !e.binding.matches(*e.owner,e.key)) return false;
-            const auto* current=e.owner->getDynamicPropertyPtr(e.key);
-            if (!current || !(*current==*e.seen)) return false;
+            if (!e.unchanged()) return false;
             witnessed=true;
         }
         return witnessed;

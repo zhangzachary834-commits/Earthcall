@@ -1404,6 +1404,15 @@ def main():
                     absence,dict(kind=2,relationType="fixture-allowed",otherId=SHOP)]))
                 (sub/"data/garden-room.json").write_text(json.dumps(trial))
                 run_phase(exe,sub,"checked-alternatives")
+                sub=make_substage("mixed",copy_from=data)
+                route,=(r for r in trial["routes"] if r["button"]=="room-next-solid")
+                route["readSet"]["alternativeSource"]=dict(subject="room-form",
+                    keys=["fixtureFirst","fixtureBackup"])
+                body["conditionModel"]=all_of(original,dict(kind=4,children=[
+                    eq("@ShapeGarden.fixtureFirst",True),eq("@ShapeGarden.fixtureBackup",True),
+                    dict(kind=2,relationType="fixture-allowed",otherId=SHOP)]))
+                (sub/"data/garden-room.json").write_text(json.dumps(trial))
+                run_phase(exe,sub,"checked-mixed")
                 run_phase(exe,make_substage("relation",copy_from=data),"checked-relation")
                 run_phase(exe,make_substage("cell",copy_from=data),"checked-cell")
             if args.recheck:

@@ -706,3 +706,13 @@ The [living report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#alternati
 Before supporting mixed Property predicates, decide whether evaluating additional branches is permissible for each act. Require specific evidence for a denied, unobserved or expired input. Do not infer permission from the existence of a second route.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T15:41:11-08:00 PST.*
+
+## Mixed branch evidence
+
+Zach asked for shared Property transactions across workshops and distinguished independently authored jurisdictions. This pass lets one Law explicitly offer different sufficient conditions for the same action. The implementation choice here is to preserve a successful alternative only when its own observations survive through publication.
+
+New production C++ in ConditionModel and GroupedReadSet keeps optional observations inside individual branches. Garden Room maps an optional route readSet.alternativeSource declaration to a subject and keys on its source. The old global list could let a failed branch veto publication. The general mechanism needs no knowledge of sculpture selection. A future Law compiler could derive those declarations from resolved operands and their subject once participant lifetimes are explicit.
+
+Codex added two temporary boolean Properties on ShapeGarden and a temporary fixture-allowed Relation from the view to ShapeGarden in the isolated trial. The trial modifies the existing Garden Room Law under its existing author in a disposable garden-room.json. No author or authority was added to the playable data. [Evidence and limitations](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#mixed-branch-evidence).
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T16:21:37-08:00 PST.*

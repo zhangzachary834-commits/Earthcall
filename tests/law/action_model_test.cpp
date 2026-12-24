@@ -629,7 +629,45 @@ static void testRelationAlternatives() {
     world.setActiveZones(previous);
 }
 
+static void testMixedAlternatives() {
+    using C=ConditionNode;
+    auto& world=Universe::instance();
+    const auto previous=world.zones();
+    for (int trial=0;trial<7;++trial) {
+        Object from("from"),to("to");
+        from.setObjectID("origin");
+        to.setObjectID("destination");
+        from.setDynamicProperty("proof",true);
+        from.setDynamicProperty("left",trial!=4);
+        from.setDynamicProperty("right",true);
+        Zone zone("mixed-trial","default");
+        world.setActiveZones({&zone});
+        auto edge=std::make_shared<Relation>("backup",from,to,true,1.f);
+        assert(zone.formation().addRelation(edge));
+        auto graph=C::related("backup","destination");
+        auto cmp=C::comparePaths("left",C::Op::Eq,"right");
+        auto formula=trial==2 ? C::any({graph,cmp}) : C::any({cmp,graph});
+        if (trial==6) formula=C::any({C::all({formula,graph}),cmp});
+        GroupedReadSet scope("trial",[]{return true;});
+        scope.watch("",from,"proof",true);
+        GroupedReadSet::observe(PropertyPath::parse("proof"),true);
+        scope.watch("",from,"left",false,&from);
+        scope.watch("",from,"right",false,trial==3 ? nullptr : &from);
+        assert(formula.compile()(ECA::Event{},from));
+        if (trial==1 || trial==2) edge->type="lost"; // skipped comparison cannot rescue trial 2
+        if (trial==1 || trial==3) from.setDynamicProperty("right",false);
+        else if (trial==5) from.setDynamicProperty("proof",false);
+        else if (trial!=2) from.setDynamicProperty("left",trial==4);
+        // Trial 3 lacks a branch declaration for the RHS. Trial 4's initial
+        // comparison failed, so its reads cannot veto the surviving edge.
+        assert(GroupedReadSet::consume("trial",from)==(trial==0 || trial==4 || trial==6));
+        world.clearActiveZones();
+    }
+    world.setActiveZones(previous);
+}
+
 int main() {
+    testMixedAlternatives();
     testRelationAlternatives();
     testAbsentRelation();
     testRelatedContinuity();

@@ -433,6 +433,12 @@ struct Session {
                         return true;
                     });
                 const auto root="@"+sourceId+".";
+                if (spec.contains("alternativeSource")) {
+                    const auto& branch=spec.at("alternativeSource");
+                    const auto* subject=target(branch.at("subject").get<std::string>());
+                    for (const auto& key:branch.at("keys"))
+                        validation->watch(root,*source,key.get<std::string>(),false,subject);
+                }
                 for (const auto& key:spec.at("requiredSource"))
                     validation->watch(root,*source,key.get<std::string>(),true);
                 for (size_t i=0;i<members.size();++i) {

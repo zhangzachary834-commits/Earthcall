@@ -664,6 +664,51 @@ static void run(Session& session,const std::string& phase) {
                     read(open,"displayName")==PropertyValue("Open "+id),"Incorrect checked selection");
             require(read(notice,"unconfirmed")==PropertyValue(refused),"Incorrect checked feedback");
         };
+        if (phase=="checked-mixed") {
+            selected(6,false);
+            require(garden.setDynamicProperty("fixtureBackup",true),"No backup");
+            int attempts=0;
+            bool fired=false;
+            PolicyRule deny;
+            deny.targetBearer=&garden;
+            deny.op=AccessOp::Read;
+            deny.pathPattern="fixtureBackup";
+            deny.governingLaw=session.laws.find("room-solid-search");
+            deny.allow=false;
+            deny.filter=[&](const AccessContext&) { ++attempts; return true; };
+            PolicyRule change;
+            change.targetBearer=&view;
+            change.op=AccessOp::Write;
+            change.pathPattern="color";
+            change.governingLaw=deny.governingLaw;
+            change.filter=[&](const AccessContext&) {
+                if (!fired && read(scratch,"best")==PropertyValue(7.)) {
+                    fired=true;
+                    require(garden.setDynamicProperty("fixtureFirst",false),"No late change");
+                }
+                return false;
+            };
+            auto& policy=TransferPolicy::instance();
+            policy.addPolicyRule(deny);
+            policy.addPolicyRule(change);
+            require(garden.setDynamicProperty("fixtureFirst",true),"No first option");
+            click(1180,626);
+            require(fired && attempts==0,"Speculative backup read or missed callback");
+            selected(6,true);
+            click(1180,626);
+            require(attempts>0,"Backup denial was not exercised");
+            selected(6,true);
+            auto permit=std::make_shared<Relation>("fixture-allowed",view,garden,true,1.0f);
+            require(home.formation().addRelation(permit),"No independent route");
+            require(garden.setDynamicProperty("fixtureFirst",true),"No restored option");
+            fired=false;
+            attempts=0;
+            click(1180,626);
+            policy.clearPolicyRules();
+            require(fired && attempts==0,"Backup read despite successful first option");
+            selected(7,false);
+            return;
+        }
         if (phase=="checked-alternatives") {
             selected(6,false);
             const auto before=read(view,"field.expr");
