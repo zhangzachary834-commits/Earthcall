@@ -1,0 +1,99 @@
+{
+  "identifier": "law-temple-echo-call",
+  "injected_by": {
+    "agent": "Claude Code",
+    "session": "session_01XS3MrXotdYBaqrKqtcZUhm",
+    "timestamp": "2026-12-23T15:30:00-08:00"
+  },
+  "authors": [
+    "Zach"
+  ],
+  "law": {
+    "id": "law-temple-echo-call",
+    "name": "Temple of Echoes: a touch on the voice sends a call through every ring",
+    "enabled": true,
+    "authority": 0,
+    "activation": 0,
+    "scope": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "Zach"
+    ],
+    "conditionSubjects": [],
+    "targets": [],
+    "applicationLog": [],
+    "conditionModel": {
+      "kind": 4,
+      "children": [
+        {
+          "kind": 0,
+          "path": "templeVoice",
+          "op": 0,
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        },
+        {
+          "kind": 8,
+          "otherId": "object-997"
+        }
+      ]
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "@temple.echo.voice-stone.calledAt",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "t"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 18,
+          "path": "@temple.echo.voice-stone.acoustic.frequency",
+          "input": "@temple.echo.voice-stone.acoustic.amplitude",
+          "propertyName": "sine"
+        },
+        {
+          "kind": 18,
+          "path": "@temple.echo.voice-stone.acoustic.fifth",
+          "input": "@temple.echo.voice-stone.acoustic.soft",
+          "propertyName": "sine"
+        },
+        {
+          "kind": 18,
+          "path": "@temple.echo.voice-stone.acoustic.octave",
+          "input": "@temple.echo.voice-stone.acoustic.soft",
+          "propertyName": "sine"
+        }
+      ]
+    },
+    "provenance": [
+      {
+        "entityA": "law-temple-echo-call",
+        "entityB": "Zach",
+        "type": "authored-by",
+        "directed": true,
+        "weight": 1.0,
+        "events": []
+      }
+    ]
+  },
+  "triggers": [
+    "object-clicked"
+  ]
+}

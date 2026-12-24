@@ -73,7 +73,7 @@ Beings: 3 FieldNode media, 28 Field Objects (sky, shore, 26 spruces), 3 Material
 
 ## Known limits
 
-- **The radiance-field sky is still.** Surface colour binds no time coordinate, so only the marched sheets move. A moving sky needs either a time binding on material colour (an engine change for Zach to weigh) or a Law-driven parameter.
+- **The radiance-field sky is still.** Surface colour binds no time coordinate, so only the marched sheets move. A moving sky needs either a time binding on material colour (an engine change for Zach to weigh) or a Law-driven parameter. *Later finding (Claude Code / session `session_01XS3MrXotdYBaqrKqtcZUhm` / 2026-12-23): neither is required. A light's `lightChroma` binds `t`, and lighting a plain white dome with it moves the surface sky with authored data alone; see [Three Zones, deepened](../Three_Zones_Deepened/Three_Zones_Deepened.md#techniques-worth-reusing). Not applied here.*
 - **Far ridges are a matte.** They have no parallax. Marched terrain cost about 1.2 s per frame, so they live in the sky field. Flying high exposes this.
 - **Only the far band is mirrored by a medium.** The arc's reflection cost about 40 ms for water the sky's reflected rays already fill. The sky's own reflection does not ripple the rays in time.
 - **FOV is still the app's hard-coded 45°.** The Zone was composed at 70°, so less of the sky fits in view.
