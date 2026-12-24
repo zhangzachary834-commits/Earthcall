@@ -4,12 +4,12 @@
 
 ## Three Zones deepened
 
-Temple of Echoes, Cavern of Light and Celestial Zenith, from one session. **They are not in your live app yet:** quit Earthcall, run `python3 scripts/deepen_three_zones.py --apply`, then open it again. What was added and why: [task](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md).
+Temple of Echoes, Cavern of Light and Celestial Zenith, from one session. **They are not in your live app yet:** quit Earthcall, run `python3 scripts/deepen_three_zones.py --apply`, then open it again. If you ran it before the stones were stood up, run it again. What was added and why: [task](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md).
 
 1. Each Zone looks right where you arrive, and as you walk and look up.
 2. Each Zone answers a click with light and sound.
 3. The first entry's hitch and the frame rate are bearable, or not.
-4. Two calls that are yours to make in Celestial Zenith.
+4. Celestial Zenith's stones, floor and altar look the way you meant them.
 
 ### Temple of Echoes
 
@@ -27,8 +27,9 @@ Temple of Echoes, Cavern of Light and Celestial Zenith, from one session. **They
 
 - [ ] From beside the altar, look up: twelve beams rise from your blue and pink lights to one bright star. Three gold bands turn around the gold ring.
 - [ ] Click one of the twelve small stars near the altar: it sings its note, and all twelve leap one after another round the circle.
-- [ ] Your twelve black pillars have always lain on their sides, because a cylinder's long axis is Z. I left them and bound them in gold like scrolls. Keep them so, or say you want them standing.
-- [ ] The 100 m floor has always drawn as a 1 m cube and the altar as a 1 m sphere. I left both. Say if you want them made the size they were meant to be.
+- [ ] If you enter right after launching and see only plain marble, you are standing inside the altar. Press S to step back. Say whether that is bearable; fixing it properly needs a way to author where a Person arrives.
+- [ ] The twelve stones stand 10 m tall, each with its light hovering just above it. The altar is a rounded marble block, 8 m wide and 2 m high, with the gold ring set in its top.
+- [ ] The floor is dark polished glass, 200 m across. It holds the reflections of the stones, lights, ring and altar.
 
 ### Cost, in all three
 

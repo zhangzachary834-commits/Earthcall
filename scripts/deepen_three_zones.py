@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deepen three existing Zones by adding authored beings to them. No engine code.
+"""Deepen three existing Zones with authored data. No engine code.
 
     python3 scripts/deepen_three_zones.py                    # dry run: say what would be added
     python3 scripts/deepen_three_zones.py --apply            # patch the live data home
@@ -12,10 +12,14 @@ Zone would write over the patch.
 This follows docs/architecture/law/FIRST_MOVER_AUTHORING.md section 7. It patches the file on
 disk and never regenerates it:
 
-  * it only ADDS, by stable id. A being, material, field or law that already exists is left
-    exactly as it is, including one of these that a Person has since changed;
-  * before replacing a file it takes the additions back out of the new document and requires
-    what remains to equal the old one, then re-reads the staged bytes and compares again;
+  * it adds by stable id. A being, material, field or law that already exists is left exactly
+    as it is, including one of these that a Person has since changed;
+  * the one exception is a "mend": Celestial Zenith's twelve stones, floor and altar, which
+    Zach asked for on 2026-12-23 ("YES STAND THE PILLARS UP AND FIX THE FLOOR AND ALTAR"),
+    and what this script had put around them. A mend names the old value and the new. If a
+    being holds anything else it has been changed since, and it is left alone and named;
+  * before replacing a file it undoes every step on the new document and requires the result
+    to equal the old one, then re-reads the staged bytes and compares again;
   * it refuses if the file on disk changed between being read and being replaced;
   * the previous file is copied to a backup outside the Zone's folder first;
   * Law files are written before the Zone that names them, so no Zone ever names a missing Law.
@@ -37,6 +41,7 @@ import earthcall_data_home  # noqa: E402
 import zone_temple_of_echoes  # noqa: E402
 import zone_cavern_of_light  # noqa: E402
 import zone_celestial_zenith  # noqa: E402
+from zone_deepening_math import ABSENT, fingerprint, pv  # noqa: E402
 
 BUILDERS = {m.ZONE: m.build for m in (zone_temple_of_echoes, zone_cavern_of_light, zone_celestial_zenith)}
 STAMP = "2026-12-23T15:30:00-08:00"
@@ -84,8 +89,99 @@ def encode(path: Path, doc, raw: bytes, added) -> bytes:
     return (text + ("\n" if raw.endswith(b"\n") else "")).encode()
 
 
+def lists(doc):
+    """Each kind of entry: its name, the list that holds it, and the key that identifies it."""
+    return {"objects": (doc["world"].setdefault("objects", []), "objectID"), "materials": (doc.setdefault("materials", []), "name"),
+            "spatialFields": (doc.setdefault("spatialFields", []), "id")}
+
+
+def holds(value, was):
+    if isinstance(was, dict) and "@@print" in was:
+        return value is not ABSENT and fingerprint(value) == was["@@print"]
+    if was is ABSENT or value is ABSENT:
+        return was is value
+    return fingerprint(value) == fingerprint(was)
+
+
+def mend(new, extra):
+    """Apply the named changes to entries that were already there. Returns the undo record and
+    the ids left alone because they hold neither the old value nor the new one."""
+    undo, left = [], []
+    if "mends" not in extra:
+        return undo, left
+    home = lists(new)
+    for one in extra.get("mends", []):
+        entries, key = home[one["kind"]]
+        entry = next((e for e in entries if e.get(key) == one["id"]), None)
+        if entry is None:
+            continue
+        have = {k: slot(entry, k)[0].get(slot(entry, k)[1], ABSENT) for k in one["keys"]}
+        if all(holds(have[k], now) for k, (_, now) in one["keys"].items()):
+            continue
+        if not all(holds(have[k], was) for k, (was, _) in one["keys"].items()):
+            left.append(one["id"])
+            continue
+        for k, (_, now) in one["keys"].items():
+            where, name = slot(entry, k)
+            undo.append(("key", one["kind"], one["id"], k, where.get(name, ABSENT)))
+            where[name] = copy.deepcopy(now)
+        if "note" in one:                                     # who did this to a Person's being, and what it was
+            if "authoredProperties" not in entry:
+                undo.append(("key", one["kind"], one["id"], "authoredProperties", ABSENT))
+                entry["authoredProperties"] = {}
+            props = entry["authoredProperties"]
+            undo.append(("key", one["kind"], one["id"], "authoredProperties.mended_by", props.get("mended_by", ABSENT)))
+            props["mended_by"] = pv("string", one["note"])
+    for kind, oid, k, mark in extra.get("retired", []):
+        entries, key = home[kind]
+        i = next((i for i, e in enumerate(entries) if e.get(key) == oid), None)
+        if i is None:
+            continue
+        if fingerprint(entries[i].get(k)) != mark:
+            left.append(oid)
+            continue
+        undo.append(("retired", kind, oid, i, entries.pop(i)))
+    if "last" in extra:
+        oid, prefix = extra["last"]
+        entries = home["objects"][0]
+        at = next((i for i, e in enumerate(entries) if e["objectID"] == oid), None)
+        before = max((i for i, e in enumerate(entries) if e["objectID"].startswith(prefix)), default=-1)
+        if at is not None and at < before:
+            undo.append(("moved", "objects", oid, at, before))
+            entries.insert(before, entries.pop(at))
+    return undo, left
+
+
+def slot(entry, path):
+    """The dictionary and key a mend's path names, such as shape.kind."""
+    if "." in path:
+        first, rest = path.split(".", 1)
+        return entry[first], rest
+    return entry, path
+
+
+def unmend(new, undo):
+    d = copy.deepcopy(new)
+    if not undo:
+        return d
+    home = lists(d)
+    for step in reversed(undo):
+        entries, key = home[step[1]]
+        if step[0] == "key":
+            where, name = slot(next(e for e in entries if e[key] == step[2]), step[3])
+            if step[4] is ABSENT:
+                del where[name]
+            else:
+                where[name] = step[4]
+        elif step[0] == "retired":
+            entries.insert(step[3], step[4])
+        else:
+            entries.insert(step[3], entries.pop(step[4]))
+    return d
+
+
 def merge(doc, extra):
-    """Return (new document, what was added). Existing entries are never touched."""
+    """Return (new document, what was added). Existing entries are never touched here."""
     new, added = copy.deepcopy(doc), {"objects": [], "materials": [], "spatialFields": [], "rootProperties": [], "lawRefs": []}
     world = new.setdefault("world", {})
     for kind, home, key in (("objects", world, "objectID"), ("materials", new, "name"), ("spatialFields", new, "id")):
@@ -162,28 +258,53 @@ def deepen(root: Path, name: str, apply: bool, backups: Path) -> None:
                 print(f"  {path.name}: left alone ({why}); the engine loads {files[0].name}")
                 continue
             raise
-        if without(new, added, doc) != doc:
-            raise Refused(f"{path}: the additions do not come back out cleanly; nothing written")
+        undo, left = mend(new, extra)
+        if without(unmend(new, undo), added, doc) != doc:
+            raise Refused(f"{path}: the changes do not come back out cleanly; nothing written")
         counts = ", ".join(f"{len(v)} {k}" for k, v in added.items() if v) or "nothing (already here)"
         print(f"  {path.name}: adds {counts}")
-        plan.append((path, raw, doc, new, added))
+        why = {one["id"]: one["why"] for one in extra.get("mends", [])}
+        for oid in dict.fromkeys(step[2] for step in undo):
+            verb = why.get(oid) or next({"retired": "goes: hidden by the floor", "moved": "is drawn last"}[s[0]] for s in undo if s[2] == oid)
+            print(f"    mends {oid}: {verb}")
+        for oid in left:
+            print(f"    {oid}: changed since, so left as it is")
+        plan.append((path, raw, doc, new, added, undo))
 
+    mended_laws = []
+    for one, mark in extra.get("lawMends", []):
+        target = root / "laws" / one["identifier"] / "law.json"
+        if not target.exists():
+            continue
+        old_raw = target.read_bytes()
+        old = json.loads(old_raw)
+        if fingerprint(old["law"].get("actionModel")) == mark:
+            mended_laws.append((target, one, old_raw))
+            print(f"  {one['identifier']}: mends it")
+        elif fingerprint(old["law"].get("actionModel")) != fingerprint(one["law"]["actionModel"]):
+            print(f"  {one['identifier']}: changed since, so left as it is")
     new_laws = []
     for one in extra["laws"]:
         target = root / "laws" / one["identifier"] / "law.json"
         if target.exists():
-            print(f"  {one['identifier']}: already here, left as it is")
+            if target not in [m[0] for m in mended_laws]:
+                print(f"  {one['identifier']}: already here, left as it is")
         else:
             new_laws.append((target, one))
             print(f"  {one['identifier']}: {'writing' if apply else 'would write'}")
     if not apply:
         return
 
+    for target, one, old_raw in mended_laws:
+        keep = backups / "laws" / one["identifier"] / "law.json"
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        keep.write_bytes(old_raw)
+        replace_atomically(target, (json.dumps(one, ensure_ascii=False, indent=2) + "\n").encode())
     for target, one in new_laws:                              # dependencies first
         target.parent.mkdir(parents=True, exist_ok=True)
         replace_atomically(target, (json.dumps(one, ensure_ascii=False, indent=2) + "\n").encode())
-    for path, raw, doc, new, added in plan:
-        if not any(added.values()):
+    for path, raw, doc, new, added, undo in plan:
+        if not any(added.values()) and not undo:
             continue
         data = encode(path, new, raw, added)
         probe = path.with_name(f".{path.stem}.check-{os.getpid()}{path.suffix}")
@@ -192,7 +313,7 @@ def deepen(root: Path, name: str, apply: bool, backups: Path) -> None:
             _, back = read_doc(probe)
         finally:
             probe.unlink()
-        if back != new or without(back, added, doc) != doc:
+        if back != new or without(unmend(back, undo), added, doc) != doc:
             raise Refused(f"{path}: the staged bytes do not read back to the same Zone; nothing written")
         if path.read_bytes() != raw:
             raise Refused(f"{path}: changed on disk while this ran. Is Earthcall open? Nothing written")

@@ -41,6 +41,7 @@
           "path": "rotation",
           "bindings": {
             "tilt": "bandTilt",
+            "sway": "bandSway",
             "rate": "bandRate",
             "side": "bandSide",
             "t": "time"
@@ -52,26 +53,70 @@
                   "op": 2,
                   "children": [
                     {
-                      "op": 0,
-                      "scalarForm": {
-                        "terms": [
-                          {
-                            "c": 1.0,
-                            "factors": {
-                              "tilt": 1.0,
-                              "side": 1.0
+                      "op": 6,
+                      "children": [
+                        {
+                          "op": 1,
+                          "var": "side"
+                        },
+                        {
+                          "op": 4,
+                          "children": [
+                            {
+                              "op": 1,
+                              "var": "tilt"
+                            },
+                            {
+                              "op": 6,
+                              "children": [
+                                {
+                                  "op": 1,
+                                  "var": "sway"
+                                },
+                                {
+                                  "op": 41,
+                                  "var": "w",
+                                  "children": [
+                                    {
+                                      "op": 0,
+                                      "scalarForm": {
+                                        "terms": [
+                                          {
+                                            "c": 0.021,
+                                            "factors": {
+                                              "rate": 1.0,
+                                              "t": 1.0
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "op": 0,
+                                      "scalarForm": {
+                                        "terms": [
+                                          {
+                                            "c": 1.0,
+                                            "factors": {},
+                                            "trans": [
+                                              {
+                                                "kind": 0,
+                                                "var": "w",
+                                                "scale": 1.0,
+                                                "shift": 0.0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
                             }
-                          },
-                          {
-                            "c": 0.4,
-                            "factors": {
-                              "rate": 1.0,
-                              "side": 1.0,
-                              "t": 1.0
-                            }
-                          }
-                        ]
-                      }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "op": 0,

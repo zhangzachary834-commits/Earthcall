@@ -20,7 +20,10 @@ Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-23.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import math
+import struct
 
 import author_merry_dancers as merry
 from author_merry_dancers import (  # noqa: F401  (re-exported vocabulary)
@@ -94,6 +97,35 @@ def bays(count, offset_deg, body, a="a", b="b", xv="x", zv="z"):
         flats = [max_(flats[i], flats[i + 1]) if i + 1 < len(flats) else flats[i] for i in range(0, len(flats), 2)]
     return let("ax", abs_(v(xv)), let("az", abs_(v(zv)), let(a, flats[0],
            let(b, sqrt_(max_(poly((1, {"ax": 2}), (1, {"az": 2}), (-1, {a: 2})), 0.0)), body))))
+
+
+# ---------------------------------------------------------------- what was there before
+ABSENT = {"@@absent": True}
+
+
+def was_print(mark):
+    return {"@@print": mark}
+
+
+def single(x):
+    """x as the 32-bit float the engine holds and writes."""
+    return struct.unpack("<f", struct.pack("<f", x))[0]
+
+
+def fingerprint(x):
+    """The same for a value as it was authored and as Save Zone writes it back: numbers are
+    compared as the 32-bit floats the engine holds, and defaults it leaves unsaid or says aloud (a TransFactor's scale
+    and shift, a function's input) make no difference."""
+    def plain(x):
+        if isinstance(x, bool) or x is None or isinstance(x, str):
+            return x
+        if isinstance(x, (int, float)):
+            return struct.pack("<f", float(x) + 0.0).hex()
+        if isinstance(x, list):
+            return [plain(y) for y in x]
+        tacit = {"scale": 1, "shift": 0} if "kind" in x and "var" in x else {"input": "x"} if "pieces" in x else {}
+        return {k: plain(y) for k, y in x.items() if not (k in tacit and y == tacit[k])}
+    return hashlib.sha256(json.dumps(plain(x), sort_keys=True).encode()).hexdigest()[:16]
 
 
 # ---------------------------------------------------------------- beings
