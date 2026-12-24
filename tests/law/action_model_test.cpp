@@ -142,7 +142,7 @@ static void testBindTogether() {
     for (const auto& invalid:{ActionNode::copyCell("caption","missing"),
                              ActionNode::shareCell("preview","noteA"),
                              ActionNode::shareCell("positionB","noteA"),
-                             ActionNode::weakCell("caption","noteA"),
+                             ActionNode::weakCell("caption","caption"),
                              ActionNode::set("caption",std::string("bad")),
                              ActionNode::copyCell("caption","position.x")}) {
         another.children[1]=invalid;
@@ -152,6 +152,94 @@ static void testBindTogether() {
     }
     // Rebinding an existing pair must preserve the original owner's cell.
     assert(apply(decoded).anyWrote() && study.getPropertyCell("preview")==prior);
+    // The old unsupported weak case is now a valid mixed share/observe group.
+    another.children[1]=ActionNode::weakCell("caption","noteA");
+    assert(apply(another).anyWrote());
+    assert(study.getPropertyCell("preview")==study.getPropertyCell("positionB"));
+    assert(study.getPropertyCell("caption")==study.getPropertyCell("noteA"));
+    assert(study.getPropertyCellMode("caption")==CellOwnershipMode::Weak);
+}
+
+// A plain sequence can announce a paused feed while the previous signal
+// remains visible. Grouping must admit both transfers before changing either.
+static void testGroupedObservation() {
+    Object receiver("receiver");
+    for (auto key:{"signal","idle","display","selection","paused"})
+        receiver.setDynamicProperty(key,std::string(key));
+    Law change("change-feed",{&receiver});
+    auto apply=[&](const ActionNode& action) {
+        change.setActionModel(ActionNode::fromJson(action.toJson()));
+        assert(change.applyTo(receiver)==Law::ApplicationResult::Applied);
+        return change.applicationLog().back().trace;
+    };
+    auto text=[&](const char* key) {
+        PropertyValue v;
+        assert(receiver.getDynamicProperty(key,v));
+        return std::get<std::string>(v);
+    };
+    assert(apply(ActionNode::weakCell("display","signal")).anyWrote());
+    const auto previous=receiver.getPropertyCell("display");
+    auto pause=ActionNode::sequence({ActionNode::copyCell("paused","selection"),
+                                      ActionNode::weakCell("display","idle")});
+    auto& policy=TransferPolicy::instance();
+    PolicyRule veto;
+    veto.allow=false;
+    veto.targetBearer=&receiver;
+    veto.governingLaw=&change;
+    veto.op=AccessOp::BorrowWeak;
+    veto.pathPattern="idle";
+    policy.addPolicyRule(veto);
+    assert(apply(pause).anyWrote());
+    assert(text("paused")=="selection" && receiver.getPropertyCell("display")==previous);
+    std::cerr<<"Reproduced sequential half-pause"<<std::endl;
+    policy.clearPolicyRules();
+    receiver.setDynamicProperty("paused",std::string("paused"));
+    pause.bindTogether=true;
+    for (auto op:{AccessOp::BorrowWeak,AccessOp::Write}) {
+        veto.op=op;
+        veto.pathPattern=op==AccessOp::Write?"display":"idle";
+        policy.addPolicyRule(veto);
+        auto trace=apply(pause);
+        assert(!trace.anyWrote() && trace.nodes.at(0).reason==PropertyPath::PathResult::AccessDenied);
+        assert(receiver.getPropertyCell("display")==previous && text("paused")=="paused");
+        assert(!receiver.hasPropertyCell("idle"));
+        policy.clearPolicyRules();
+    }
+    // The last policy check can mutate the earlier scalar or detach
+    // and restore the same weak cell. Neither may publish a stale group.
+    for (bool reattach:{false,true}) {
+        bool hit=false;
+        veto.filter=[&](const AccessContext&) {
+            hit=true;
+            if (reattach) {
+                assert(receiver.unbindPropertyCell("display"));
+                assert(receiver.bindPropertyCell("display",previous,CellOwnershipMode::Weak));
+            } else receiver.setDynamicProperty("selection",std::string("different"));
+            return false;
+        };
+        policy.addPolicyRule(veto);
+        assert(!apply(pause).anyWrote() && hit);
+        policy.clearPolicyRules();
+        assert(receiver.getPropertyCell("display")==previous && text("paused")=="paused");
+        assert(!receiver.hasPropertyCell("idle"));
+        receiver.setDynamicProperty("selection",std::string("selection"));
+    }
+    int notices=0;
+    Singular::setPropertyChangeCallback([&](Singular* owner,const std::string& key) {
+        if (owner!=&receiver || (key!="paused" && key!="display")) return;
+        ++notices;
+        assert(text("paused")=="selection" && receiver.getPropertyCell("display")==receiver.getPropertyCell("idle"));
+    });
+    assert(apply(pause).anyWrote());
+    Singular::setPropertyChangeCallback(nullptr);
+    assert(notices>=2 && receiver.getPropertyCellMode("display")==CellOwnershipMode::Weak);
+    auto id=receiver.getPropertyCell("idle");
+    auto& table=PropertyCellTable::instance();
+    assert(id.valid() && table.getCell(id)->strongCount==1);
+    assert(apply(pause).anyWrote() && receiver.getPropertyCell("display")==id);
+    assert(receiver.unbindPropertyCell("idle"));
+    assert(!table.getCell(id) || !table.getCell(id)->strongCount);
+    assert(!apply(pause).anyWrote());
 }
 
 // A denied final native copy must publish neither metadata nor earlier
@@ -873,6 +961,7 @@ int main() {
     std::cout << "Testing ActionModel...\n";
     testAfterWrite();
     testBindTogether();
+    testGroupedObservation();
     testNativeProjection();
     testDeferredField();
     {

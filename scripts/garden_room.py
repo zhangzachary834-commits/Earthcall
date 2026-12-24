@@ -1891,6 +1891,8 @@ def verify_persistent_pause(stage, source, key, exe, run_phase):
         entry = law(event, "atelier-exhibit", all_of(identity("atelier-exhibit"), eq("pin", "current"),
                     eq("wantsPainting", True), gate), actions, event=event)
         entry["law"]["scope"] = 0
+        if event == "trial-pin-paused":
+            entry["law"]["actionModel"] = dict(kind=5, bindTogether=actions)
         entry["injected_by"] = provenance
         write(root, "law", event, entry)
         doc["lawRefs"].append(event)

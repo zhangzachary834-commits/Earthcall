@@ -1954,6 +1954,28 @@ static void run(Session& session,const std::string& phase) {
                 return;
             }
             if (!cold) {
+                // Veto either end of the final transfer. The key must still
+                // be empty and the original view live after each request.
+                for (auto op:{AccessOp::BorrowWeak,AccessOp::Write}) {
+                    Law veto("trial-pause-veto",{session.app.getPerson()});
+                    PolicyRule deny;
+                    deny.allow=false;
+                    deny.op=op;
+                    deny.targetBearer=&wall;
+                    deny.pathPattern=op==AccessOp::BorrowWeak?"emptyFrame":"canvas";
+                    deny.governingLaw=&veto;
+                    auto hit=std::make_shared<bool>(false);
+                    deny.filter=[hit](const AccessContext& ctx) {
+                        if (!ctx.authorizingLaw || ctx.authorizingLaw->getIdentifier()!="trial-pin-paused")
+                            return false;
+                        *hit=true;
+                        return true;
+                    };
+                    TransferPolicy::instance().addPolicyRule(deny);
+                    send("trial-pin-paused");
+                    require(*hit,"Missing pause veto");
+                    check(false,true);
+                }
                 send("trial-pin-paused");
                 check(true,false);
                 require(mgr.persistZone(Session::index("SwatchHouse")),"Pause checkpoint failed");

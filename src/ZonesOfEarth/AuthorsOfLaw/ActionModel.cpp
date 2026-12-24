@@ -686,18 +686,18 @@ static bool convertField(const std::string& op,const PropertyValue& source,Prope
 static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& children,const std::string& scope) {
     using Result = PropertyPath::PathResult;
     using Mode = CellOwnershipMode;
-    struct Transfer { PropertyPath from, to; bool share; std::string codec; };
-    bool converts=false, shares=false;
+    struct Transfer { PropertyPath from, to; BindingMode mode; std::string codec; };
+    bool converts=false, rebinds=false, observes=false;
     std::vector<Transfer> transfers;
     for (const auto& child : children) {
         if (child.kind==ActionNode::Kind::CodecTransform && child.propertyName=="copyOrientation" &&
             !child.input.empty() && !child.path.empty() && child.children.empty()) {
-            transfers.push_back({child.input,child.path,false,child.propertyName});
+            transfers.push_back({child.input,child.path,BindingMode::CopyValue,child.propertyName});
             continue;
         }
         if (child.kind==ActionNode::Kind::CodecTransform && fieldCodec(child.propertyName) &&
             !child.input.empty() && !child.path.empty() && child.children.empty()) {
-            transfers.push_back({child.input,child.path,false,child.propertyName});
+            transfers.push_back({child.input,child.path,BindingMode::CopyValue,child.propertyName});
             converts=true;
             continue;
         }
@@ -706,25 +706,31 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
             break;
         const auto& source=child.bindings.at("_cell_src");
         if (source.path.empty() || source.path.segments.front().rfind("@viaZone(",0)==0 ||
-            (source.mode!=BindingMode::ShareCell && source.mode!=BindingMode::CopyValue)) break;
-        shares |= source.mode==BindingMode::ShareCell;
-        transfers.push_back({source.path,child.path,source.mode==BindingMode::ShareCell,{}});
+            (source.mode!=BindingMode::ShareCell && source.mode!=BindingMode::CopyValue &&
+             source.mode!=BindingMode::ObserveWeak)) break;
+        rebinds |= source.mode!=BindingMode::CopyValue;
+        observes |= source.mode==BindingMode::ObserveWeak;
+        transfers.push_back({source.path,child.path,source.mode,{}});
     }
-    if (transfers.empty() || transfers.size()!=children.size() || (converts && shares) ||
+    if (transfers.empty() || transfers.size()!=children.size() || (converts && rebinds) ||
         (!scope.empty() && converts))
         return [](const ECA::Event&, Singular&) {
             emitEffect("Sequence",false,"bindTogether requires whole-slot Maps or field codecs with scalar copies");
         };
-    return [transfers=std::move(transfers),converts,shares,scope](const ECA::Event& event, Singular& subject) {
+    return [transfers=std::move(transfers),converts,rebinds,observes,scope](const ECA::Event& event, Singular& subject) {
         using Id = Earthcall::StringId;
         struct Endpoint { Singular* owner; Id id; CellId cell; Property* bridge; GroupedBinding binding; };
-        struct Move { Endpoint src, dst; bool share; PropertyValue copy; Property* transform=nullptr; };
+        struct Move { Endpoint src, dst; BindingMode mode; PropertyValue copy; Property* transform=nullptr; };
+        // Filters can rebind earlier slots even outside a validated read set.
+        // Watch detach/reattach without keeping a weak referent alive.
+        std::optional<BindingWatch> watch;
+        if (observes) watch.emplace();
         std::vector<Move> plan;
         plan.reserve(transfers.size());
         auto& table=PropertyCellTable::instance();
         auto& policy=TransferPolicy::instance();
         const auto revision=policy.accessPolicyRevision();
-        auto inspect=[&](const PropertyPath& path, AccessOp op, Endpoint& out, bool matrix=false) {
+        auto inspect=[&](const PropertyPath& path, AccessOp op, Endpoint& out, bool matrix=false, bool weakDestination=false) {
             std::size_t start=0;
             if (path.segments.empty() || path.segments.front()=="@event" ||
                 isTimePath(path) || isWorldReadingPath(path)) return Result::Unsupported;
@@ -742,13 +748,16 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
                 // Temporary native copy driver. Only exact Object registrations
                 // with checked, synchronous setters qualify. Never admit an
                 // arbitrary callback, subclass, cell alias or nested component.
-                if (shares || converts || slot.cellId.valid() || !slot.prop || slot.dynamicSlot ||
+                if (rebinds || converts || slot.cellId.valid() || !slot.prop || slot.dynamicSlot ||
                     typeid(*owner)!=typeid(Object) || owner->findProperty(id)!=slot.prop ||
                     (matrix ? name!="transform" : (name!="field.expr" && name!="field.extent" && name!="rotation" && name!="color")))
                     return Result::Unsupported;
                 bridge=slot.prop;
             } else if (name!=path.segments.back()) return Result::Unsupported;
-            if (slot.cellId.valid() && slot.cellMode!=Mode::Shared) return Result::Unsupported;
+            // An observer can be redirected, never written through or used
+            // as an owning source. Do not silently demote an existing owner.
+            if (slot.cellId.valid() && slot.cellMode!=(weakDestination?Mode::Weak:Mode::Shared))
+                return Result::Unsupported;
             const auto* cell=slot.cellId.valid()?table.getCell(slot.cellId):nullptr;
             if (slot.cellId.valid() && (!cell || !cell->strongCount || cell->isUniqueLocked))
                 return Result::ExpiredCell;
@@ -759,7 +768,7 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
             if (auto* law=dynamic_cast<const Law*>(event.object)) ctx.authorizingLaw=law;
             const auto binding=GroupedBinding::capture(*owner,id);
             if (!policy.checkAccess(*root,slot,cell,ctx)) return Result::AccessDenied;
-            if (!scope.empty() && !binding.matches(*owner,id)) return Result::ExpiredCell;
+            if ((observes || !scope.empty()) && !binding.matches(*owner,id)) return Result::ExpiredCell;
             out={owner,id,slot.cellId,bridge,binding};
             return Result::Ok;
         };
@@ -768,9 +777,12 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
         };
         for (const auto& t:transfers) {
             Move m{};
-            m.share=t.share;
-            auto result=inspect(t.from,t.share?AccessOp::Share:AccessOp::Read,m.src);
-            if (result==Result::Ok) result=inspect(t.to,AccessOp::Write,m.dst);
+            m.mode=t.mode;
+            const bool weak=t.mode==BindingMode::ObserveWeak;
+            const auto access=weak?AccessOp::BorrowWeak:
+                (t.mode==BindingMode::ShareCell?AccessOp::Share:AccessOp::Read);
+            auto result=inspect(t.from,access,m.src);
+            if (result==Result::Ok) result=inspect(t.to,AccessOp::Write,m.dst,false,weak);
             if (result!=Result::Ok) {
                 emitResult(subject,"bindTogether",result,t.to);
                 return;
@@ -790,7 +802,7 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
                 auto aliases=[](const Endpoint& a,const Endpoint& b) {
                     return a.cell.valid() && a.cell==b.cell;
                 };
-                overlap |= aliases(m.src,m.dst) && !m.share;
+                overlap |= aliases(m.src,m.dst) && m.mode==BindingMode::CopyValue;
                 for (const auto& old:plan) {
                     overlap |= aliases(old.dst,m.dst) || aliases(old.src,m.dst) || aliases(old.dst,m.src);
                 }
@@ -889,7 +901,7 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
                 continue;
             }
             const auto* src=m.src.owner->getDynamicPropertyPtr(m.src.id);
-            const auto* dst=m.dst.owner->getDynamicPropertyPtr(m.dst.id);
+            const auto* dst=static_cast<const Singular&>(*m.dst.owner).getDynamicPropertyPtr(m.dst.id);
             if (overlap || !src || !dst) {
                 emitResult(subject,"bindTogether",Result::Unsupported,t.to);
                 return;
@@ -901,13 +913,13 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
                 }
             } else {
                 if (src->index()!=dst->index() ||
-                    (!t.share && ((!converts && scope.empty() && m.dst.cell.valid()) ||
+                    (t.mode==BindingMode::CopyValue && ((!converts && scope.empty() && m.dst.cell.valid()) ||
                         !(std::holds_alternative<std::string>(*src) || std::holds_alternative<double>(*src) ||
                           std::holds_alternative<int>(*src) || std::holds_alternative<bool>(*src))))) {
                     emitResult(subject,"bindTogether",Result::Unsupported,t.to);
                     return;
                 }
-                if (!t.share) m.copy=*src;
+                if (t.mode==BindingMode::CopyValue) m.copy=*src;
             }
             plan.push_back(std::move(m));
         }
@@ -931,7 +943,7 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
             emitEffect("bindTogether",false,"missing or stale grouped read set");
             return;
         }
-        if (!scope.empty()) {
+        if (observes || !scope.empty()) {
             // Later policy filters can rebind either end of an earlier move.
             // No slot may be changed until every admitted endpoint survives.
             auto stable=[](const Endpoint& e) {
@@ -943,6 +955,15 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
                     emitEffect("bindTogether",false,"stale grouped binding");
                     return;
                 }
+                if (observes) {
+                    const auto* src=static_cast<const Singular&>(*m.src.owner).getDynamicPropertyPtr(m.src.id);
+                    const auto* dst=static_cast<const Singular&>(*m.dst.owner).getDynamicPropertyPtr(m.dst.id);
+                    if (!src || !dst || src->index()!=dst->index() ||
+                        (m.mode==BindingMode::CopyValue && !(*src==m.copy))) {
+                        emitEffect("bindTogether",false,"changed observation group input");
+                        return;
+                    }
+                }
             }
         }
         // Single-threaded Law tick. No further path evaluation or Property notifications
@@ -953,7 +974,7 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
                     throw std::logic_error("bindTogether native setter violated preparation");
                 continue;
             }
-            if (!m.share) {
+            if (m.mode==BindingMode::CopyValue) {
                 *m.dst.owner->getDynamicPropertyPtr(m.dst.id)=std::move(m.copy);
                 continue;
             }
@@ -964,12 +985,15 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
                 if (!s.owner->bindPropertyCell(s.id,s.cell,Mode::Shared))
                     throw std::logic_error("bindTogether lost a newly allocated source");
             }
-            if (!m.dst.owner->bindPropertyCell(m.dst.id,s.cell,Mode::Shared))
-                throw std::logic_error("bindTogether lost a checked shared cell");
+            const auto mode=m.mode==BindingMode::ObserveWeak?Mode::Weak:Mode::Shared;
+            if (!m.dst.owner->bindPropertyCell(m.dst.id,s.cell,mode))
+                throw std::logic_error("bindTogether lost a checked cell");
         }
         for (const auto& m:plan) {
             if (m.transform) Singular::notifyPropertyChanged(m.dst.owner,"transform");
-            if (m.share) table.notifyMutation(m.src.cell);
+            if (m.mode==BindingMode::ObserveWeak)
+                Singular::notifyPropertyChanged(m.dst.owner,Earthcall::StringInterner::resolve(m.dst.id));
+            else if (m.mode==BindingMode::ShareCell) table.notifyMutation(m.src.cell);
             else if (m.dst.cell.valid()) table.notifyMutation(m.dst.cell);
             else Singular::notifyPropertyChanged(m.dst.owner,Earthcall::StringInterner::resolve(m.dst.id));
         }

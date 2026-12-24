@@ -795,6 +795,12 @@ Zach requested the withdrawal pass. The [scoped suspension trial](../Analysis/GA
 
 ## Persistent pause and live return
 
-Zach requested the cold-start pass. The [authored restoration condition](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#persistent-pause-and-live-return) survives restart, clears live and leaves a new borrow subject to TransferPolicy. This isolated trial uses the existing Home checkpoint and Law interpreter. Next challenge the pause itself with partial refusal and verify that neither a stale picture nor a false promise of suspension can be published.
+Zach requested the cold-start pass. The [authored restoration condition](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#persistent-pause-and-live-return) survives restart, clears live and leaves a new borrow subject to TransferPolicy. This isolated trial uses the existing Home checkpoint and Law interpreter. The next pass challenges partial refusal of the pause itself.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T10:26:15-08:00 PST.*
+
+## Atomic pause under partial refusal
+
+Zach requested the next pass and flagged Living Ink. The [grouped observation trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#atomic-release-of-a-view) adds weak Map admission to the shared group compiler. It retains the sequential failure as a control. The durable pause now uses one authored group. Separate Screen output operations in Living Ink require their own admission and notification analysis before making a similar claim.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T14:13:51-08:00 PST.*
