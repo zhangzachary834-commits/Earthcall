@@ -191,13 +191,30 @@ def main():
     parser.add_argument("--prepare", action="store_true", help="Make the radiant room and stop")
     parser.add_argument("--rebuild", action="store_true", help="Bring the window up to date with the source before opening it")
     parser.add_argument("--dress", type=Path, metavar="DATA", help="Dress this room data folder, keeping a copy of it beside it")
+    parser.add_argument("--palette", action="store_true", help="Open an independent copy with editable palettes")
+    parser.add_argument("--palette-layout", type=Path, help="Author palette placement in a separate copy per JSON layout")
     args = parser.parse_args()
+    if args.palette_layout:
+        args.palette = True
+    if args.palette and args.dress:
+        parser.error("Palette editions always work on a copy")
     if args.dress:
         dress_in_place(args.dress)
         return
     import garden_room
     parent = REPO/"scratch/capture-verification"
     source, stage = parent/SOURCE, parent/EDITION
+    if args.palette:
+        import garden_palette
+        import hashlib
+        layouts = room.load(args.palette_layout) if args.palette_layout else {}
+        edition = "garden-room-palette-v1"
+        if layouts:
+            edition += "-" + hashlib.sha256(json.dumps(layouts, sort_keys=True).encode()).hexdigest()[:16]
+        source, stage = stage, parent/edition
+        if not (source/"data"/room.MANIFEST).is_file():
+            subprocess.run([sys.executable, "-B", __file__, "--prepare"], check=True)
+        print(f"Palette room: {stage}", flush=True)
     if not (source/"data"/room.MANIFEST).is_file():
         print("Preparing Garden Room v23 first…", flush=True)
         subprocess.run([sys.executable, "-B", str(REPO/"scripts/garden_room.py"), "--atomic", "--prepare"], check=True)
@@ -222,7 +239,10 @@ def main():
         first = args.rebuild or not data.exists()
         exe = garden_room.build(stage, False) if first else garden_room.play_or_build(stage, True, False)
         if not data.exists():
-            continue_room(source/"data", data)
+            if args.palette:
+                garden_palette.prepare(source/"data", data, layouts)
+            else:
+                continue_room(source/"data", data)
         elif data.is_symlink() or not (data/room.MANIFEST).is_file() or any(p.is_symlink() for p in data.rglob("*")):
             raise SystemExit("Unexpected room contents. Preserving them untouched.")
         elif not args.prepare:

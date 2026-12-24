@@ -47,6 +47,16 @@ int main() {
     }
     WebGpuRenderer renderer;
     if (!renderer.init(gpu)) return 1;
+    // A restored handle may already occupy the next allocation. Exercise
+    // different widths, then a height-only resize and a region after resize.
+    std::array<uint8_t, 24> data{};
+    const auto restored = renderer.uploadTexture(1, data.data(), 1, 1);
+    const auto fresh = renderer.uploadTexture(0, data.data(), 2, 1);
+    if (!fresh || !restored || fresh == restored) return 1;
+    if (renderer.uploadTexture(fresh, data.data(), 2, 2) != fresh ||
+        renderer.uploadTextureRegion(fresh, data.data(), 2, 3, 0, 2, 2, 1) != fresh) return 1;
+    renderer.releaseTexture(restored);
+    renderer.releaseTexture(fresh);
     renderer.setCamera(glm::mat4(1), glm::vec3(0, 0, 2));
     renderer.setLight(glm::vec3(0, 0, 2), glm::vec3(1), glm::vec3(0), glm::vec3(0));
     renderer.setLightingEnabled(true);

@@ -5020,7 +5020,7 @@ TextureHandle WebGpuRenderer::uploadTexture(TextureHandle handle, const uint8_t*
 
     auto it = _textures.find(handle);
     // A resize cannot be done in place — drop the old texture and build again.
-    if (it != _textures.end() && it->second.size != width) {
+    if (it != _textures.end() && (it->second.size != width || wgpuTextureGetHeight(it->second.tex) != height)) {
         wgpuTextureViewRelease(it->second.view);
         wgpuTextureRelease(it->second.tex);
         _textures.erase(it);
@@ -5039,7 +5039,15 @@ TextureHandle WebGpuRenderer::uploadTexture(TextureHandle handle, const uint8_t*
         if (!ot.tex) return 0;
         ot.view = wgpuTextureCreateView(ot.tex, nullptr);
         ot.size = width;
-        if (handle == 0) handle = _nextTexture++;
+        // A nonzero handle can arrive before this renderer issues that
+        // number. Never let a fresh upload reuse an occupied map entry.
+        if (!ot.view) {
+            wgpuTextureRelease(ot.tex);
+            return 0;
+        }
+        if (handle == 0) {
+            do { handle = _nextTexture++; } while (!handle || _textures.count(handle));
+        }
         it = _textures.emplace(handle, ot).first;
     }
 
@@ -5058,8 +5066,13 @@ TextureHandle WebGpuRenderer::uploadTextureRegion(TextureHandle handle, const ui
                                                   uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
     if (!_device || !rgba || handle == 0 || width == 0 || height == 0) return handle;
 
+    if (x >= texWidth || y >= texHeight || width > texWidth-x || height > texHeight-y)
+        return handle;
     auto it = _textures.find(handle);
-    if (it == _textures.end()) return handle;
+    // Region callers supply the full CPU image. Rebuild a missing or
+    // resized allocation before using the smaller dirty rectangle.
+    if (it == _textures.end() || it->second.size != texWidth || wgpuTextureGetHeight(it->second.tex) != texHeight)
+        return uploadTexture(handle, rgba, texWidth, texHeight);
 
     WGPUTexelCopyTextureInfo dst = {};
     dst.texture = it->second.tex; dst.aspect = WGPUTextureAspect_All; 

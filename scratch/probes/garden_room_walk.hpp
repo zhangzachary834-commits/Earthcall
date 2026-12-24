@@ -2132,6 +2132,64 @@ static void run(Session& session,const std::string& phase) {
         capture(phase=="canvas-return" ? "returned-painting" : "recovered-painting");
         return;
     }
+    if (phase=="palette-write" || phase=="palette-read") {
+        const bool write=phase=="palette-write";
+        auto exercise=[&](std::string id, std::string first, std::string last, int x, int y, int setX, int setY,
+                          int hueX, int hueY, std::string source, std::string field) {
+            auto prop=[](const std::string& key,const std::string& path) {
+                return read(*Session::target(key),path);
+            };
+            const auto panel="palette-"+id+"-set";
+            if(write) {
+                const auto original=prop(first,"swatchColor");
+                click(hueX,hueY);
+                const auto bright=prop(source,field);
+                click(hueX,id=="pixelatelier" ? 214 : id=="shapegarden" ? 288 : 420);
+                require(prop(source,field)!=bright,id+" brightness changes ink");
+                const auto chosen=prop(source,field);
+                require(chosen!=original,id+" spectrum selects a different ink");
+                click(setX,setY);
+                require(std::get<bool>(prop(panel,"armed")),id+" armed");
+                click(x,y);
+                require(prop(first,"swatchColor")==chosen,id+" writes chosen ink");
+                require(prop(first,"color")==chosen,id+" renders chosen ink");
+                click(setX+68,setY);
+            }
+            const auto name=phase+"-"+id;
+            capture(name);
+            int w=0,h=0,c=0;
+            std::unique_ptr<stbi_uc,decltype(&stbi_image_free)> pixels(
+                stbi_load((name+".png").c_str(),&w,&h,&c,4),stbi_image_free);
+            require(pixels && w>0 && h>0,id+" viewport");
+            const auto* rgb=pixels.get()+4*((y*h/720)*w+(x*w/1280));
+            auto expected=std::get<glm::vec3>(prop(first,"swatchColor"));
+            for(int lane=0;lane<3;++lane)
+                require(std::abs(float(rgb[lane])-255.f*expected[lane])<3,id+" visible slot matches ink");
+            require(prop(first,"swatchColor")==prop(panel,"sample"),id+" retained sample");
+            require(std::get<float>(prop(last,"x2D"))<0,id+" count hides last button");
+            click(setX+98,setY);
+            require(std::get<float>(prop(last,"x2D"))>0,id+" count restores button");
+            click(setX+68,setY);
+            click(hueX+28,hueY);
+            require(prop(source,field)!=prop(first,"swatchColor"),id+" second hue");
+            click(x,y);
+            require(prop(source,field)==prop(first,"swatchColor"),id+" recalls ink");
+        };
+        click(176,80);
+        exercise("pixelatelier","atelier-ink-0","atelier-ink-11",50,300,55,253,65,98,"atelier-chip","color");
+        click(1140,610);
+        click(510,626);
+        exercise("basicpixelchanger","swatch-black","swatch-magenta",50,268,748,684,810,150,"material-color-picker","selectedColor");
+        click(75,672);
+        click(280,626);
+        click(1120,118);
+        exercise("shapegarden","palette-shapegarden-0","palette-shapegarden-7",1080,380,1095,327,1110,185,"home-forge-chip","color");
+        click(1120,118);
+        require(std::get<float>(read(*Session::target("palette-shapegarden-0"),"x2D"))<0,"Fold palette");
+        click(1100,66);
+        require(&mgr.active()==&home,"Palette walk returns home");
+        return;
+    }
     if (phase=="choose") {
         capture("start");
         click(640,200);

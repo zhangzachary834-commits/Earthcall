@@ -1764,6 +1764,11 @@ def verify_canvas(sub, exe, run_phase, make_substage):
     root = sub/"data"
     garden_radiance.dress_in_place(root)
     garden_canvas.give(root)
+    import garden_palette
+    palette = make_substage("palette", copy_from=root)
+    garden_palette.give(palette/"data", {})
+    for phase in ("palette-write", "palette-read"):
+        run_phase(exe, palette, phase)
     manifest = root/"garden-room.json"
     original = manifest.read_bytes()
     def paintings(folder):

@@ -1,6 +1,6 @@
 # What generalizes across Earthcall’s workshops?
 
-**Living technical report · Garden Room through Atomic v23 and Garden Radiance · 24 December 2026**
+**Living technical report · Garden Room through Atomic v23, Garden Radiance and editable palettes · 24 December 2026**
 
 **Finding.** Pixel Atelier and Shape Garden can both supply newly created works to one Home. They share a rule for *which work comes next*. They still use different means to find works, verify a change and display the result. Pixel Atelier and Tide Studio now use one compiler for two independently ordered collections. Both use A and B. Home can restore the correct A even after the workshop unlists it. Integrating an unfamiliar kind of work still requires someone who knows the workshop’s vocabulary to write the connection.
 
@@ -726,6 +726,20 @@ The Garden Room selection, pause and Screen experiments and Chess Conservatory F
 
 The [guide](../architecture/law/GROUPED_PROPERTY_TRANSFERS.md) gives a short failure checklist. The [authoring tests](../../tests/law/law_transfers_test.py) run its examples and check both domains. Literal duplicate destinations and obvious input/output overlap fail at authoring time. The engine remains responsible for aliases, actual participant identity, authority and liveness. Native codec groups, checked read sets and save publication retain their own mechanisms.
 
+## Editable palettes and placement
+
+Zach asked for the palette, its visible count, its source spectrum and the response of neighbors to insertion to be authorable. The [working recipe](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md) covers three editors in a separate copy of Radiance.
+
+**State and authorship.** A slot is an existing or authored rectangle with a vec3 swatchColor. A Set slot button carries the sample, armed flag, shown count and local picker values. Clicking Set slot snapshots the current ink. This matters in Ink Studio because press can already have selected the destination’s old color before click. On commit the original picker’s paint and preview bindings receive the sampled ink again. The other two editors borrow the HSV expression. Pixel Atelier writes the brush’s three coefficients and Shape Garden writes forge.color. These adapters, rectangles and default slot counts remain workshop choices. The renderer receives no palette semantics.
+
+**Scope.** Group layout is a linear First Mover calculation with one rectangle per key. Flow maps authored order to cells. Fixed placement uses explicit cells. In both cases bounds belong to the group, identity routes clicks, and the visible prefix changes at runtime through guarded position Laws. This costs a linear number of authored Laws and still needs scale measurement. A live membership change does not recompute placement. No new transaction across the slot, paint and preview writes is claimed.
+
+**Two visual failures.** Serialized shape.params and shapeParams can disagree. Both now carry the chosen dimensions. A material tint can multiply the RGB written into a face. The write neutralizes the slot’s own base tint. The probe samples the actual PNG against the stored color so a correct Property with a wrong picture fails.
+
+**Device boundary.** A rejected texture experiment and then a restart of a copy of the saved room exposed WebGPU uploads wider than the destination. A preoccupied handle could win an unchecked map insertion, and the previous size test checked only width. The renderer now skips occupied handles and checks both dimensions, with whole-image recovery on a missing or resized regional destination. This C++ governs hardware allocation and carries no author preference. The focused mesh test deliberately occupies the next handle and exercises height changes. The exact historical source of the colliding handle remains untraced.
+
+**Evidence.** Three layout tests pass. Inserting a thirteenth slot into a disposable Radiance copy produced three columns and a six-slot prefix with the source inventory unchanged. The focused WebGPU test reported 10,371 checks and zero failures. Two fresh desktop probe processes exercised a copy of the saved Radiance room, with six viewport captures, slot and brightness checks, count restoration, folding and recall. The launcher prepared the independent edition. The full suite, custom-layout gameplay, and Zach’s visual acceptance remain open.
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -799,3 +813,5 @@ Record the edition and source revision or working-tree state, human request, cha
 - **[A refused Screen handoff](#a-refused-screen-handoff).** Compared both prior states and checked the admitted replacement against a direct pin. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T15:29:47-08:00 PST.*
 
 - **[Reuse across workshops](#reuse-across-workshops).** Extracted shared transfer authoring and added executable recipes to the agent routing documents. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T15:37:08-08:00 PST.*
+
+- **[Editable palettes and placement](#editable-palettes-and-placement).** Added authorable groups, three editor adapters and texture regression coverage. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-24 15:57 PST*
