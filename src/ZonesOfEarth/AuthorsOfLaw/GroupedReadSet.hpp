@@ -1,4 +1,5 @@
 #pragma once
+#include "ConstructedBeing/Singular/Property/BindingWatch.hpp"
 #include "ConstructedBeing/Singular/Property/PropertyPath.hpp"
 #include "ConstructedBeing/Singular/Singular.hpp"
 #include "Singularity/TransferPolicy.hpp"
@@ -17,9 +18,11 @@ struct GroupedBinding {
     CellOwnershipMode mode=CellOwnershipMode::InlineValue;
     uint64_t revision=0;
     bool live=true;
+    std::shared_ptr<const bool> continuous{};
 
     static GroupedBinding capture(const Singular& owner,Earthcall::StringId key) {
         GroupedBinding b{owner.getPropertyCell(key),owner.getPropertyCellMode(key)};
+        b.continuous=BindingWatch::capture(owner,key);
         if (!b.cell.valid()) {
             b.live=b.mode==CellOwnershipMode::InlineValue;
             return b;
@@ -31,6 +34,7 @@ struct GroupedBinding {
         return b;
     }
     bool matches(const Singular& owner,Earthcall::StringId key) const {
+        if (continuous && !*continuous) return false;
         const auto now=capture(owner,key);
         return live && now.live && cell==now.cell && mode==now.mode && revision==now.revision;
     }
@@ -38,6 +42,7 @@ struct GroupedBinding {
 
 class Relation;
 class GroupedReadSet {
+    BindingWatch bindingWatch;
     struct Entry {
         const Singular* owner;
         Earthcall::StringId key;

@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <cstdint>
 #include <vector>
 #include <unordered_map>
 #include <memory>
@@ -124,7 +125,10 @@ public:
     bool containsBeing(const Singular& being) const;
     const std::vector<std::shared_ptr<Object>>& objects() const { return _objects; }
     const std::vector<std::shared_ptr<Object>>& getOwnedObjects() const { return _objects; }
-    std::vector<std::shared_ptr<Object>>& getOwnedObjectsMutable() { return _objects; }
+    // Compatibility projection only. Like the former raw vector assignment,
+    // this does not edit Formation membership or queue global adds/removals.
+    void replaceObjectProjection(std::vector<std::shared_ptr<Object>> objects);
+    std::uint64_t objectRosterRevision() const noexcept { return _rosterRevision.value; }
     std::vector<std::shared_ptr<Object>> takePendingGlobalAdds();
     std::vector<std::weak_ptr<Object>> takePendingGlobalRemovals();
     void clearPendingGlobalSync();
@@ -240,6 +244,19 @@ private:
     Deletability _deletable;
     Formation _joys;
     std::string _ownerId;
+    // Kernel-only validation evidence for the ordered pointer sequence.
+    // Never serialized or used as a Person's location or permission. A move
+    // invalidates both addresses instead of importing the source counter.
+    struct RosterRevision {
+        std::uint64_t value=0;
+        RosterRevision()=default;
+        RosterRevision(RosterRevision&& src) noexcept { ++src.value; }
+        RosterRevision& operator=(RosterRevision&& src) noexcept {
+            ++value;
+            ++src.value;
+            return *this;
+        }
+    } _rosterRevision;
     std::vector<std::shared_ptr<Object>> _objects;
     std::vector<std::shared_ptr<Object>> _pendingGlobalAdds;
     std::vector<std::weak_ptr<Object>> _pendingGlobalRemovals;

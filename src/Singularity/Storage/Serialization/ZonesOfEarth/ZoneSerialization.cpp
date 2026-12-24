@@ -1,3 +1,4 @@
+#include "Singularity/Storage/Serialization/ZonesOfEarth/ZoneStoreGraph.hpp"
 #include "ConstructedBeing/Singular/Property/PropertyValueJson.hpp"
 #include "ConstructedBeing/Singular/Creation/SingularSetToSetCreation.hpp"
 #include "ConstructedBeing/Singular/SingularPersistence.hpp"
@@ -93,7 +94,7 @@ void zoneObjectsFromJson(const nlohmann::json& j, Zone& zone) {
     // identifier, so this pass is order-independent; an element that is not in
     // the Zone is simply not re-linked (composition is a covenant between
     // beings that are present, never a pointer to something absent).
-    auto& owned = zone.getOwnedObjectsMutable();
+    auto& owned = zone.getOwnedObjects();
     for (auto& holder : owned) {
         if (!holder || holder->getPendingElementIds().empty()) continue;
         for (const auto& id : holder->getPendingElementIds()) {
@@ -186,7 +187,7 @@ void mergeZoneObjectsFromJson(const nlohmann::json& j, Zone& zone) {
     else if (j.is_array()) arr = &j;
     if (!arr) return;
     const nlohmann::json& worldObjects = *arr;
-    auto& owned = zone.getOwnedObjectsMutable();
+    auto& owned = zone.getOwnedObjects();
     for (const auto& oj : worldObjects) {
         std::string id;
         if (oj.contains("objectID") && oj["objectID"].is_string()) {
@@ -554,4 +555,38 @@ std::shared_ptr<Zone> makeZoneFromJson(const nlohmann::json& zj, bool restoreExi
     }
     applyZoneJson(*zone, zj, true, restoreExistingLexemes);
     return zone;
+}
+
+// Only qualify borrowed Objects whose actual owner can be witnessed.
+// The original id remains the member name. This is no copy of the work.
+nlohmann::json ZoneStoreGraph::document(const Zone& holder,const Roster& zones) {
+    auto doc=zoneToJson(holder);
+    if (!doc.contains("storedSingulars")) return doc;
+    size_t i=0;
+    for (const auto& being:holder.storedSingulars()) {
+        auto& record=doc.at("storedSingulars").at(i++);
+        if (record.at("codec")!="formation") continue;
+        const auto& group=static_cast<const Formation&>(*being);
+        for (auto* member:group.getMembers()) {
+            auto* obj=dynamic_cast<Object*>(member);
+            if (!obj) continue;
+            const Zone* owner=nullptr;
+            for (const auto& z:zones) if (z) {
+                for (const auto& item:z->getOwnedObjects()) if (item.get()==obj) {
+                    if (owner && owner!=z.get())
+                        throw std::runtime_error("Ambiguous Formation member source: "+obj->getIdentifier());
+                    owner=z.get();
+                }
+            }
+            if (!owner || owner==&holder) continue;
+            const auto id=obj->getIdentifier(), from=owner->getIdentifier();
+            if (id.empty() || from.empty() ||
+                std::count_if(zones.begin(),zones.end(),[&](const auto& z){return z && z->getIdentifier()==from;})!=1 ||
+                std::count_if(owner->objects().begin(),owner->objects().end(),[&](const auto& o){return o && o->getIdentifier()==id;})!=1 ||
+                std::count_if(group.getMembers().begin(),group.getMembers().end(),[&](auto* m){return m && m->getIdentifier()==id;})!=1)
+                throw std::runtime_error("Cannot uniquely persist borrowed Formation member: "+id);
+            record["memberZones"][id]=from;
+        }
+    }
+    return doc;
 }

@@ -1,4 +1,6 @@
 #include "GroupedReadSet.hpp"
+#include "RoleMembership.hpp"
+#include "Relation/Formation/MembershipWatch.hpp"
 #include "Singularity/Storage/FieldArchive.hpp"
 #include "ActionModel.hpp"
 #include "ConstructedBeing/Singular/Object/Geometry/Sdf.hpp"
@@ -525,24 +527,25 @@ namespace {
 // Keep the candidate scope and currency check together. In particular a loaded
 // Zone's own Formation may be absent from the active Relation set.
 template<class Edges, class Current>
-Singular* soleOutgoingEndpoint(Singular& subject, const std::string& role,
+typename Edges::value_type soleOutgoingEdge(Singular& subject, const std::string& role,
                                const Edges& edges, Current current) {
-    Singular* selected = nullptr;
+    typename Edges::value_type selected = nullptr;
     for (const auto& edge : edges) {
         if (!edge || !edge->directed || edge->type != role) continue;
         if (edge->a() ? edge->a() != &subject : edge->aId() != subject.getIdentifier()) continue;
         if (!current(*edge)) continue;
         if (selected || !edge->a() || !edge->b()) return nullptr;
-        selected = edge->b();
+        selected = edge;
     }
     return selected;
 }
 
 Zone* observationZone(Singular& subject, const std::string& role) {
     auto& world = Universe::instance();
-    const auto* selected = soleOutgoingEndpoint(subject, role, world.relations(),
+    const auto* edge = soleOutgoingEdge(subject, role, world.relations(),
         [&](const Relation& r) { return world.isRelationCurrent(r); });
-    if (!selected) return nullptr;
+    if (!edge) return nullptr;
+    const auto* selected=edge->b();
 
     // A loaded original may be outside the current presentation. Check
     // identity against both sets without choosing by focus or load order.
@@ -565,7 +568,7 @@ Zone* observationZone(Singular& subject, const std::string& role) {
 // @viaZone(workshop-role).via.original-role.property. Only the selected
 // Formation supplies the second role. Pending edges can prevent a proof of
 // uniqueness but cannot supply a live endpoint. Never enter or activate it.
-Singular* observationMember(Zone& zone, const std::string& role) {
+std::shared_ptr<Relation> observationMemberEdge(Zone& zone, const std::string& role) {
     const auto& formation = zone.formation();
     const auto& graph = formation.relations();
     for (const auto& pending : formation.getPendingRelations()) {
@@ -574,16 +577,31 @@ Singular* observationMember(Zone& zone, const std::string& role) {
             return nullptr;
     }
     // Direct bind() can move an endpoint without changing the manager's index.
-    auto* member = soleOutgoingEndpoint(zone, role, graph.getAll(),
+    auto edge = soleOutgoingEdge(zone, role, graph.getAll(),
         [&](const Relation& r) { return graph.isCurrent(r); });
-    if (!member || member == &zone || Universe::instance().isUnmade(member) ||
-        !formation.hasMember(member)) return nullptr;
+    auto* member = edge ? edge->b() : nullptr;
+    if (!member || member == &zone || !formation.hasMember(member) ||
+        Universe::instance().isUnmade(member)) return nullptr;
     // A saved endpoint name must still identify this one Formation member.
     const auto name = member->getIdentifier();
     if (name.empty()) return nullptr;
     for (auto* other : formation.getMembers())
         if (other && other != member && other->getIdentifier() == name) return nullptr;
-    return member;
+    return edge;
+}
+
+Singular* observationMember(Zone& zone,const std::string& role) {
+    auto edge=observationMemberEdge(zone,role);
+    return edge ? edge->b() : nullptr;
+}
+
+std::shared_ptr<Formation> retainedFormation(const Zone& zone,const std::string& name) {
+    std::shared_ptr<Formation> found;
+    for (const auto& item:zone.storedSingulars()) {
+        if (!item || item->getIdentifier()!=name) continue;
+        if (found || !(found=std::dynamic_pointer_cast<Formation>(item))) return {};
+    }
+    return found;
 }
 
 bool parseObservationRole(const std::string& token, std::string_view prefix, std::string& role) {
@@ -594,6 +612,31 @@ bool parseObservationRole(const std::string& token, std::string_view prefix, std
     return true;
 }
 } // namespace
+
+std::function<bool()> watchRoleMembership(MembershipWatch& watch,
+        std::shared_ptr<Zone> origin,const std::string& role,
+        std::shared_ptr<Zone> holder,const std::string& formationName) {
+    auto refuse=[] { return false; };
+    if (!origin || !holder || role.empty() || formationName.empty()) return refuse;
+    auto edge=observationMemberEdge(*origin,role);
+    auto group=retainedFormation(*holder,formationName);
+    if (!edge || !group || !group->hasMember(edge->b())) return refuse;
+
+    // Formation entries are borrowed. Pin the resolved participant through
+    // its actual owner, never through an identifier lookup in the other Zone.
+    std::shared_ptr<Singular> member;
+    for (const auto& obj:origin->getOwnedObjects()) if (obj.get()==edge->b()) member=obj;
+    for (const auto& obj:origin->storedSingulars()) if (obj.get()==edge->b()) member=obj;
+    if (!member) return refuse;
+    watch.requirePresent(*group,member.get(),true);
+    return [origin,holder,role,formationName,group,member,name=member->getIdentifier(),
+            original=std::weak_ptr<Relation>(edge)] {
+        auto live=original.lock();
+        return live && live->b()==member.get() && member->getIdentifier()==name &&
+               observationMemberEdge(*origin,role)==live &&
+               retainedFormation(*holder,formationName)==group && group->hasMember(member.get());
+    };
+}
 
 // Temporary typed codec driver. A field can travel as authored JSON text
 // until a Law requests its mathematical value. No shared scratch channel,

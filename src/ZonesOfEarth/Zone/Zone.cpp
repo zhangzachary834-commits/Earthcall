@@ -1,3 +1,4 @@
+#include "Relation/Formation/MembershipWatch.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "Zone.hpp"
 #include "Singularity/Core/StringId.hpp"
@@ -402,6 +403,8 @@ Zone& Zone::operator=(const Zone& other)
     std::swap(_deletable, tmp._deletable);
     std::swap(_joys, tmp._joys);
     std::swap(_ownerId, tmp._ownerId);
+    ++_rosterRevision.value;
+    MembershipWatch::cleared(*this);
     std::swap(_objects, tmp._objects);
     std::swap(_pendingGlobalAdds, tmp._pendingGlobalAdds);
     std::swap(_pendingGlobalRemovals, tmp._pendingGlobalRemovals);
@@ -477,6 +480,7 @@ void Zone::addObject(std::shared_ptr<Object> obj) {
     }
     Universe::instance().bumpStructuralRevision();
     _objects.push_back(std::move(obj));
+    ++_rosterRevision.value;
 }
 
 std::vector<std::shared_ptr<Object>> Zone::takePendingGlobalAdds() {
@@ -513,6 +517,21 @@ void Zone::clearStoredSingulars() {
     notifyPropertyChanged(this, "storedSingulars");
 }
 
+void Zone::replaceObjectProjection(std::vector<std::shared_ptr<Object>> objects) {
+    if (_objects==objects) return;
+    // A caller may still hold mutable iterators into a moved-in vector.
+    // Move the handles into private storage so those iterators cannot edit us.
+    std::vector<std::shared_ptr<Object>> next;
+    next.reserve(objects.size());
+    for (auto& obj : objects) next.push_back(std::move(obj));
+    ++_rosterRevision.value;
+    _objects.swap(next);
+    MembershipWatch::changed(*this,[this](const Singular* member) {
+        return std::any_of(_objects.begin(),_objects.end(),
+                           [member](const auto& o){return o.get()==member;});
+    });
+}
+
 void Zone::clearOwnedObjects() {
     if (_objects.empty()) return;
     for (const auto& obj : _objects) {
@@ -522,6 +541,8 @@ void Zone::clearOwnedObjects() {
         }
     }
     _pendingGlobalAdds.clear();
+    ++_rosterRevision.value;
+    MembershipWatch::cleared(*this);
     _objects.clear();
     Universe::instance().bumpStructuralRevision();
 }
@@ -566,6 +587,12 @@ bool Zone::removeObject(Object* obj) {
         if (other && other.get() != obj) other->removeElement(obj);
     }
     _objects.erase(it);
+    // Legacy projections can contain duplicate handles. Presence ends
+    // only when the last occurrence leaves.
+    MembershipWatch::changed(*this,[&](const Singular* member) {
+        return member!=obj || std::find(_objects.begin(),_objects.end(),removed)!=_objects.end();
+    });
+    ++_rosterRevision.value;
     return true;
 }
 

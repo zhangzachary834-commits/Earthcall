@@ -1,3 +1,4 @@
+#include "Singularity/Storage/Serialization/ZonesOfEarth/ZoneStoreGraph.hpp"
 #include "ConstructedBeing/Singular/Creation/SingularSetToSetCreation.hpp"
 
 #include "ConstructedBeing/Singular/Object/Object.hpp"
@@ -567,6 +568,8 @@ nlohmann::json storedToJson(const Singular& being) {
 }
 
 std::shared_ptr<Singular> storedFromJson(const nlohmann::json& record, const Resolver& resolve) {
+    if (record.contains("memberZones"))
+        throw std::runtime_error("Qualified Formation requires the admitted Zone roster");
     if (!record.is_object()) throw std::runtime_error("Singular codec record is not an object");
     const auto codec = record.at("codec").get<std::string>();
     const auto id = record.at("id").get<std::string>();
@@ -638,7 +641,8 @@ std::shared_ptr<Singular> storedFromJson(const nlohmann::json& record, const Res
     return being;
 }
 
-void restoreStored(Zone& zone, const nlohmann::json& records, bool replace, bool restoreExistingLexemes) {
+static void restoreGraph(Zone& zone, const nlohmann::json& records, bool replace, bool restoreExistingLexemes,
+                         const ZoneStoreGraph::Roster& zones) {
     if (!records.is_array()) throw std::runtime_error("storedSingulars must be an array");
     std::unordered_set<std::string> recordIds;
     for (const auto& record : records) {
@@ -710,7 +714,37 @@ void restoreStored(Zone& zone, const nlohmann::json& records, bool replace, bool
                 }
             }
             if (pendingBond) { ++it; continue; }
-            auto being = storedFromJson(*it, resolve);
+            std::shared_ptr<Singular> being;
+            if (it->contains("memberZones")) {
+                const auto& refs=it->at("memberZones");
+                if (it->at("codec")!="formation" || !refs.is_object() || refs.empty())
+                    throw std::runtime_error("Invalid Formation member sources: "+id);
+                std::unordered_map<std::string,Singular*> borrowed;
+                const auto& members=it->at("state").at("members");
+                for (auto ref=refs.begin();ref!=refs.end();++ref) {
+                    const auto& key=ref.key();
+                    const auto from=ref.value().get<std::string>();
+                    const Zone* owner=nullptr;
+                    for (const auto& z:zones) if (z && z->getIdentifier()==from) {
+                        if (owner) throw std::runtime_error("Ambiguous Formation source Zone: "+from);
+                        owner=z.get();
+                    }
+                    if (!owner || owner==&zone || from.empty() || key.empty() ||
+                        std::count_if(members.begin(),members.end(),[&](const auto& m){return m.at("id")==key;})!=1)
+                        throw std::runtime_error("Invalid Formation source: "+from+" / "+key);
+                    for (const auto& obj:owner->objects()) if (obj && obj->getIdentifier()==key)
+                        if (!borrowed.emplace(key,obj.get()).second)
+                            throw std::runtime_error("Ambiguous Formation member: "+from+" / "+key);
+                    if (!borrowed.count(key))
+                        throw std::runtime_error("Missing Formation member: "+from+" / "+key);
+                }
+                auto local=*it;
+                local.erase("memberZones");
+                being=storedFromJson(local,[&](const std::string& key) {
+                    auto match=borrowed.find(key);
+                    return match==borrowed.end() ? resolve(key) : match->second;
+                });
+            } else being = storedFromJson(*it, resolve);
             if (!being) { ++it; continue; }
             for (const auto& existing : staged)
                 if (existing->getIdentifier() == id) throw std::runtime_error("duplicate stored Singular identity: " + id);
@@ -799,4 +833,12 @@ Result derive(const Request& request) {
     }
 }
 
+void restoreStored(Zone& zone,const nlohmann::json& records,bool replace,bool restoreExistingLexemes) {
+    restoreGraph(zone,records,replace,restoreExistingLexemes,{});
+}
+
 } // namespace SingularSetToSetCreation
+
+void ZoneStoreGraph::restore(Zone& zone,const nlohmann::json& records,const Roster& zones) {
+    SingularSetToSetCreation::restoreGraph(zone,records,true,false,zones);
+}

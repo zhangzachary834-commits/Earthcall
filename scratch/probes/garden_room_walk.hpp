@@ -820,7 +820,8 @@ static void run(Session& session,const std::string& phase) {
             require(next->bindPropertyCell(key,first,Mode::Shared),"Missing shared listing");
             const auto* witness=session.laws.find("room-solid-recheck-object-5");
             require(witness,"No recheck witness");
-            for (int trial=0;trial<2;++trial) {
+            Object keeper("binding-fixture");
+            for (int trial=0;trial<3;++trial) {
                 bool changed=false;
                 auto token=session.bus.subscribe<Law::AppliedEvent>([&](const Law::AppliedEvent& e) {
                     if (changed || e.law!=witness || e.result!=Law::ApplicationResult::Applied) return;
@@ -830,6 +831,15 @@ static void run(Session& session,const std::string& phase) {
                         auto replacement=table.allocateCell(true,Mode::Shared,next,key);
                         require(first.slot==replacement.slot && first.generation!=replacement.generation &&
                                 next->bindPropertyCell(key,replacement,Mode::Shared),"Slot reuse fixture failed");
+                    } else if (trial==2) {
+                        const auto cell=next->getPropertyCell(key);
+                        const auto revision=table.getCell(cell)->revision;
+                        require(keeper.bindPropertyCell(key,cell,Mode::Shared) &&
+                                next->unbindPropertyCell(key) &&
+                                next->bindPropertyCell(key,cell,Mode::Shared) &&
+                                keeper.unbindPropertyCell(key) &&
+                                next->getPropertyCell(key)==cell && table.getCell(cell)->revision==revision,
+                                "Could not restore the identical live binding");
                     } else {
                         next->setDynamicProperty(key,false);
                         next->setDynamicProperty(key,true);
@@ -843,6 +853,142 @@ static void run(Session& session,const std::string& phase) {
             }
             click(1180,626);
             selected(7,false);
+            return;
+        }
+        if (phase=="checked-snapshot" || phase=="checked-continuous") {
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            const auto* witness=session.laws.find("room-solid-recheck-object-5");
+            require(witness,"Missing roster witness");
+            bool changed=false;
+            auto token=session.bus.subscribe<Law::AppliedEvent>([&](const Law::AppliedEvent& e) {
+                if (changed || e.law!=witness || e.result!=Law::ApplicationResult::Applied) return;
+                changed=true;
+                const auto original=garden.getOwnedObjects();
+                auto reduced=original;
+                auto it=std::find_if(reduced.begin(),reduced.end(),[&](const auto& obj){
+                    return obj.get()==next;
+                });
+                require(it!=reduced.end(),"Missing roster participant");
+                reduced.erase(it);
+                const auto revision=garden.objectRosterRevision();
+                garden.replaceObjectProjection(std::move(reduced));
+                garden.replaceObjectProjection(original);
+                require(garden.getOwnedObjects()==original && garden.objectRosterRevision()!=revision,
+                        "Roster round trip was invisible");
+            });
+            click(1180,626);
+            session.bus.unsubscribe(token);
+            require(changed,"Missed temporary roster departure");
+            if (phase=="checked-continuous") {
+                selected(6,true);
+                require(read(view,"field.expr")==before,"Published after interrupted membership");
+                click(1180,626);
+            }
+            selected(7,false);
+            return;
+        }
+        if (phase=="checked-named-roster" || phase=="checked-named-formation") {
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            const auto* witness=session.laws.find("room-solid-recheck-object-5");
+            require(witness,"Missing participant witness");
+            const bool formation=phase=="checked-named-formation";
+            auto interrupt=[&](Singular* participant,bool direct) {
+                if (direct) {
+                    auto& f=garden.formation();
+                    require(f.releaseMember(participant),"No direct member");
+                    f.addMember(participant);
+                    require(f.hasMember(participant),"Missing restored member");
+                } else {
+                    const auto original=garden.getOwnedObjects();
+                    auto reduced=original;
+                    auto it=std::find_if(reduced.begin(),reduced.end(),[&](const auto& obj){
+                        return obj.get()==participant;
+                    });
+                    require(it!=reduced.end(),"No roster member");
+                    reduced.erase(it);
+                    garden.replaceObjectProjection(std::move(reduced));
+                    garden.replaceObjectProjection(original);
+                }
+            };
+            for (bool named:{true,false}) {
+                bool fired=false;
+                auto token=session.bus.subscribe<Law::AppliedEvent>([&](const Law::AppliedEvent& e) {
+                    if (fired || e.law!=witness || e.result!=Law::ApplicationResult::Applied) return;
+                    fired=true;
+                    interrupt(named ? next : other,formation);
+                    if (!named) interrupt(next,!formation);
+                });
+                click(1180,626);
+                session.bus.unsubscribe(token);
+                require(fired,"Missed participant interruption");
+                selected(named ? 6 : 7,named);
+                if (named) require(read(view,"field.expr")==before,"Changed field on refusal");
+            }
+            return;
+        }
+        if (phase.rfind("checked-role-save-",0)==0) {
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            const auto& data=session.recipe.at("membershipFixture");
+            auto resolve=[&](const std::string& id)->Singular* {
+                if (id==garden.getIdentifier()) return &garden;
+                return garden.formation().findMemberByIdentifier(id);
+            };
+            auto edge=std::make_shared<Relation>(Relation::fromJson(data.at("edge"),resolve));
+            auto group=Formation::fromJson(data.at("group"),resolve);
+            require(group && group->setIdentifier(data.at("group").at("identifier")) &&
+                    group->hasMember(next) && group->hasMember(other) &&
+                    home.retainSingular(group) && garden.formation().addRelation(edge),
+                    "Cannot retain independent membership fixture");
+            require(mgr.persistZone(Session::index("ShapeGarden")) &&
+                    mgr.persistZone(Session::index("SwatchHouse")),"Cannot save both role identities");
+            return;
+        }
+        if (phase.rfind("checked-role-",0)==0) {
+            require(!session.recipe.contains("membershipFixture"),"Fixture replay after restart");
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            const auto edges=garden.formation().relations().getRelationsOfType("featured-work");
+            require(edges.size()==1 && edges.front()->a()==&garden && edges.front()->directed,
+                    "Missing or duplicated restored role");
+            auto edge=edges.front();
+            const auto displays=home.formation().relations().getRelationsOfType("displays-from");
+            require(displays.size()==1 && displays.front()->a()==&view &&
+                    displays.front()->b()==&garden,"Broken cross-Zone display endpoints");
+            std::shared_ptr<Formation> group;
+            for (const auto& item:home.storedSingulars()) if (item->getIdentifier()=="exhibited")
+                group=std::dynamic_pointer_cast<Formation>(item);
+            require(group && group->getMembers().size()==2 && group->hasMember(next) &&
+                    group->hasMember(other),"Restored group lost original works");
+            for (auto* work:{next,other})
+                require(std::count_if(garden.objects().begin(),garden.objects().end(),
+                        [&](const auto& o){return o.get()==work;})==1,"Not the workshop original");
+            auto* chosen=phase=="checked-role-object-11" ? next : other;
+            auto* alternate=chosen==next ? other : next;
+            require(edge->b()==chosen,"Wrong decoded work");
+            const auto* witness=session.laws.find("room-solid-recheck-object-5");
+            require(witness,"Missing role recheck");
+            for (int trial=0;trial<3;++trial) {
+                bool fired=false;
+                auto token=session.bus.subscribe<Law::AppliedEvent>([&](const Law::AppliedEvent& e) {
+                    if (fired || e.law!=witness || e.result!=Law::ApplicationResult::Applied) return;
+                    fired=true;
+                    if (trial==1) edge->bind(&garden,alternate);
+                    else {
+                        auto* departed=trial==0 ? chosen : alternate;
+                        require(group->releaseMember(departed),"No direct membership");
+                        group->addMember(departed);
+                    }
+                });
+                click(1180,626);
+                session.bus.unsubscribe(token);
+                require(fired,"Missed role interruption");
+                if (trial==1) edge->bind(&garden,chosen);
+                selected(trial==2 ? 7 : 6,trial!=2);
+                if (trial!=2) require(read(view,"field.expr")==before,"Published on stale role");
+            }
             return;
         }
         if (phase=="checked-change" || phase=="checked-late") {

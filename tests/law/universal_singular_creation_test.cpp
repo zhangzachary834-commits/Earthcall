@@ -13,6 +13,7 @@
 #include "Relation/Relation.hpp"
 #include "Singularity/Language/LanguageSystem.hpp"
 #include "Singularity/Storage/Serialization/ZonesOfEarth/ZoneSerialization.hpp"
+#include "Singularity/Storage/Serialization/ZonesOfEarth/ZoneStoreGraph.hpp"
 #include "Singularity/TransferPolicy.hpp"
 #include "Time/Moment/Moment.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
@@ -37,7 +38,45 @@ Singular* find(Zone& zone, const std::string& id) {
 }
 }
 
+static void testBorrowedMembership() {
+    auto studio=std::make_shared<Zone>("studio","default");
+    auto home=std::make_shared<Zone>("gallery","default");
+    auto work=std::make_shared<Object>("original"),shadow=std::make_shared<Object>("shadow");
+    work->setObjectID("page");
+    shadow->setObjectID("page");
+    studio->addObject(work);
+    home->addObject(shadow);
+    auto group=std::make_shared<Formation>();
+    assert(group->setIdentifier("exhibited"));
+    group->addMember(work.get());
+    assert(group->setRoot(work.get()));
+    assert(home->retainSingular(group));
+    const auto records=ZoneStoreGraph::document(*home,{home,studio}).at("storedSingulars");
+    assert(records.at(0).at("memberZones").at("page")=="studio");
+    ZoneStoreGraph::restore(*home,records,{studio,home});
+    auto live=std::dynamic_pointer_cast<Formation>(home->storedSingulars().at(0));
+    assert(live && live->root()==work.get() && live->hasMember(work.get()) && !live->hasMember(shadow.get()));
+    assert(ZoneStoreGraph::document(*home,{home,studio}).at("storedSingulars")==records);
+    auto refuse=[&](const ZoneStoreGraph::Roster& zones) {
+        bool failed=false;
+        try { ZoneStoreGraph::restore(*home,records,zones); } catch (const std::exception&) { failed=true; }
+        assert(failed && home->storedSingulars().at(0)==live);
+    };
+    refuse({home});
+    auto twin=std::make_shared<Zone>("studio","default");
+    refuse({home,twin});
+    refuse({home,studio,twin});
+    auto duplicate=std::make_shared<Object>("another");
+    duplicate->setObjectID("page");
+    studio->addObject(duplicate);
+    refuse({home,studio});
+    bool failed=false;
+    try { (void)ZoneStoreGraph::document(*home,{home,studio}); } catch (const std::exception&) { failed=true; }
+    assert(failed);
+}
+
 int main() {
+    testBorrowedMembership();
     // The fixture supplies explicit opening; birth must not open these gates.
     auto& policy = TransferPolicy::instance();
     for (const auto& [name, tier] : policy.gates())

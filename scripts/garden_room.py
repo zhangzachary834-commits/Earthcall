@@ -1415,6 +1415,49 @@ def main():
                 run_phase(exe,sub,"checked-mixed")
                 run_phase(exe,make_substage("relation",copy_from=data),"checked-relation")
                 run_phase(exe,make_substage("cell",copy_from=data),"checked-cell")
+                # Same temporary departure under two independently authored contracts.
+                run_phase(exe,make_substage("snapshot",copy_from=data),"checked-snapshot")
+                sub=make_substage("continuous",copy_from=data)
+                manifest=sub/"data/garden-room.json"
+                trial=json.loads(manifest.read_text())
+                route,=(r for r in trial["routes"] if r["button"]=="room-next-solid")
+                route["readSet"]["continuousSourceRoster"]=True
+                manifest.write_text(json.dumps(trial))
+                run_phase(exe,sub,"checked-continuous")
+                del route["readSet"]["continuousSourceRoster"]
+                for via in ("roster","formation"):
+                    sub=make_substage("named-"+via,copy_from=data)
+                    route["readSet"]["continuousSourceMembers"]=[dict(member="object-11",via=via)]
+                    (sub/"data/garden-room.json").write_text(json.dumps(trial))
+                    run_phase(exe,sub,"checked-named-"+via)
+                del route["readSet"]["continuousSourceMembers"]
+                route["readSet"]["continuousRoleMembers"]=[dict(
+                    relationZone=SHOP, role="featured-work", formationZone=ROOM, formation="exhibited")]
+                # The route never names a work. Only this disposable edge chooses one.
+                for endpoint in ("object-11","object-6"):
+                    sub=make_substage("role-"+endpoint,copy_from=data)
+                    trial["membershipFixture"]=dict(
+                        edge=dict(type="featured-work",entityA=SHOP,entityB=endpoint,directed=True),
+                        group=dict(identifier="exhibited",members=[dict(id="object-11"),dict(id="object-6")]))
+                    # Native Save Zone requires all named workshop Laws in the
+                    # register. Hold the workshop for the writer process only.
+                    writer=dict(trial,heldZones=[*trial["heldZones"],SHOP])
+                    (sub/"data/garden-room.json").write_text(json.dumps(writer))
+                    run_phase(exe,sub,"checked-role-save-"+endpoint)
+                    # A fresh process receives the route but no seed graph.
+                    del trial["membershipFixture"]
+                    (sub/"data/garden-room.json").write_text(json.dumps(trial))
+                    def check_saved_graph():
+                        home_doc=sw.migration_root(sub/"data"/"homes"/ROOM/"home.ecform")
+                        workshop=sw.migration_root(sub/"data"/"zones"/SHOP/"zone.ecform")
+                        group,=(r for r in home_doc["storedSingulars"] if r["id"]=="exhibited")
+                        edge,=(r for r in workshop["formationRelations"] if r["type"]=="featured-work")
+                        if (group.get("memberZones")!={"object-11":SHOP,"object-6":SHOP} or
+                                edge["entityA"]!=SHOP or edge["entityB"]!=endpoint or not edge["directed"]):
+                            raise SystemExit("Incorrect persisted role or membership")
+                    check_saved_graph()
+                    run_phase(exe,sub,"checked-role-"+endpoint)
+                    check_saved_graph()
             if args.recheck:
                 run_phase(exe,make_substage("late",copy_from=data),"checked-late")
                 if args.atomic:

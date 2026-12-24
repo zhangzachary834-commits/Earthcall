@@ -1,3 +1,5 @@
+#include "ZonesOfEarth/AuthorsOfLaw/RoleMembership.hpp"
+#include "Relation/Formation/MembershipWatch.hpp"
 #include "ZonesOfEarth/Zone/Zone.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/GroupedReadSet.hpp"
 #include "Singularity/Storage/SaveSystem.hpp"
@@ -475,6 +477,44 @@ static void testSharedGroup() {
     auto label=ActionNode::copyCell("caption","title");
     auto share=ActionNode::shareCell("alias","source");
     auto noop=[]{};
+    {
+        GroupedReadSet scope("same-mode",[]{return true;});
+        scope.watch("",o,"evidence",true);
+        GroupedReadSet::observe(PropertyPath::parse("evidence"),std::string("ok"));
+        assert(o.convertPropertyCellToShared("evidence"));
+        assert(GroupedReadSet::consume("same-mode",o));
+    }
+    {
+        GroupedReadSet scope("inline",[]{return true;});
+        scope.watch("",o,"caption",true);
+        GroupedReadSet::observe(PropertyPath::parse("caption"),std::string("caption"));
+        assert(o.bindPropertyCell("caption",target,Mode::Shared));
+        assert(o.unbindPropertyCell("caption"));
+        assert(o.setDynamicProperty("caption",std::string("caption")));
+        assert(!GroupedReadSet::consume("inline",o));
+    }
+    {
+        Object bearer("move-trial");
+        bearer.setDynamicProperty("flag",true);
+        GroupedReadSet scope("move",[]{return true;});
+        scope.watch("",bearer,"flag",true);
+        GroupedReadSet::observe(PropertyPath::parse("flag"),true);
+        Object away(std::move(bearer));
+        bearer=std::move(away);
+        assert(bearer.getDynamicPropertyPtr(Earthcall::StringInterner::intern("flag")));
+        assert(!GroupedReadSet::consume("move",bearer));
+    }
+    // Reattachment to a still-live cell restores every endpoint comparison.
+    // The outer dispatch must remember the break across a nested scope.
+    assert(!run(share,label,[&]{
+        GroupedReadSet nested("nested",[]{return true;});
+        assert(o.unbindPropertyCell("weak"));
+        assert(o.bindPropertyCell("weak",evidence,Mode::Weak));
+        nested.watch("",o,"weak",true);
+        GroupedReadSet::observe(PropertyPath::parse("weak"),std::string("ok"));
+        assert(GroupedReadSet::consume("nested",o));
+    }));
+    assert(!o.hasPropertyCell("alias"));
     assert(!run(copy,ActionNode::copyCell("peer","title"),noop));
     assert(!run(share,label,[&]{assert(o.bindPropertyCell("weak",evidence,Mode::Shared));}));
     assert(o.bindPropertyCell("weak",evidence,Mode::Weak));
@@ -502,7 +542,22 @@ static void testSharedGroup() {
     assert(table.getCell(target)->value==PropertyValue(std::string("old")));
     PropertyValue v;
     assert(o.getDynamicProperty("caption",v) && std::get<std::string>(v)=="caption");
-    assert(run(copy,label,noop));
+    // A later permission check can detach and restore an earlier destination.
+    hook.filter=[&](const AccessContext&) {
+        assert(o.unbindPropertyCell("target"));
+        assert(o.bindPropertyCell("target",target,Mode::Shared));
+        return false;
+    };
+    TransferPolicy::instance().addPolicyRule(hook);
+    assert(!run(copy,label,noop));
+    TransferPolicy::instance().clearPolicyRules();
+    assert(table.getCell(target)->value==PropertyValue(std::string("old")));
+    assert(o.getDynamicProperty("caption",v) && std::get<std::string>(v)=="caption");
+    // An unrelated observer on the same cell is independent.
+    assert(run(copy,label,[&]{
+        assert(o.unbindPropertyCell("peer"));
+        assert(o.bindPropertyCell("peer",target,Mode::Shared));
+    }));
     assert(o.getDynamicProperty("peer",v) && std::get<std::string>(v)=="new");
     assert(o.getDynamicProperty("caption",v) && std::get<std::string>(v)=="title");
     assert(run(share,label,noop) && o.getPropertyCell("alias")==source);
@@ -666,7 +721,149 @@ static void testMixedAlternatives() {
     world.setActiveZones(previous);
 }
 
+static void testSourceRosterContinuity() {
+    Zone source("source","default"),other("other","default");
+    auto a=std::make_shared<Object>("a"),b=std::make_shared<Object>("b");
+    auto rev=source.objectRosterRevision();
+    source.clearOwnedObjects();
+    assert(!source.removeObject(a.get()));
+    assert(source.objectRosterRevision()==rev);
+    source.addObject(a);
+    assert(source.objectRosterRevision()!=rev);
+    const auto original=source.getOwnedObjects();
+    rev=source.objectRosterRevision();
+    other.addObject(b);
+    source.replaceObjectProjection(original);
+    assert(source.objectRosterRevision()==rev);
+    assert(source.removeObject(a.get()));
+    assert(source.objectRosterRevision()!=rev);
+    source.addObject(a);
+    assert(source.getOwnedObjects()==original && source.objectRosterRevision()!=rev);
+    rev=source.objectRosterRevision();
+    source.clearOwnedObjects();
+    assert(source.objectRosterRevision()!=rev);
+    source.replaceObjectProjection({a,b});
+    rev=source.objectRosterRevision();
+    source.replaceObjectProjection({b,a});
+    assert(source.objectRosterRevision()!=rev);
+    rev=source.objectRosterRevision();
+    Zone away(std::move(source));
+    assert(source.objectRosterRevision()!=rev);
+    rev=source.objectRosterRevision();
+    const auto awayRev=away.objectRosterRevision();
+    source=std::move(away);
+    assert(source.objectRosterRevision()!=rev && away.objectRosterRevision()!=awayRev);
+    rev=source.objectRosterRevision();
+    source=other;
+    assert(source.objectRosterRevision()!=rev);
+}
+
+static void testNamedContinuity() {
+    Zone source("source","default");
+    auto a=std::make_shared<Object>("a"), b=std::make_shared<Object>("b");
+    source.addObject(a);
+    source.addObject(b);
+    auto& f=source.formation();
+    MembershipWatch roster;
+    roster.requirePresent(source,a.get(),true);
+    MembershipWatch formed;
+    formed.requirePresent(f,a.get(),f.hasMember(a.get()));
+    source.replaceObjectProjection({b,a});
+    source.replaceObjectProjection({a});
+    source.replaceObjectProjection({a,b});
+    assert(f.releaseMember(b.get()));
+    f.addMember(b.get());
+    assert(roster.uninterrupted() && formed.uninterrupted());
+    {
+        MembershipWatch nested;
+        nested.requirePresent(f,b.get(),f.hasMember(b.get()));
+        assert(f.releaseMember(a.get()));
+        f.addMember(a.get());
+        assert(!formed.uninterrupted() && nested.uninterrupted() && roster.uninterrupted());
+    }
+    MembershipWatch fresh;
+    fresh.requirePresent(f,a.get(),f.hasMember(a.get()));
+    source.replaceObjectProjection({b});
+    source.replaceObjectProjection({a,b});
+    assert(!roster.uninterrupted() && fresh.uninterrupted());
+    f.clearMembers();
+    assert(!fresh.uninterrupted());
+    MembershipWatch absent;
+    absent.requirePresent(f,a.get(),f.hasMember(a.get()));
+    f.addMember(a.get());
+    assert(!absent.uninterrupted());
+    MembershipWatch multiple;
+    multiple.requirePresent(source,a.get(),true);
+    multiple.requirePresent(source,b.get(),true);
+    assert(source.removeObject(b.get()));
+    source.addObject(b);
+    assert(!multiple.uninterrupted());
+    MembershipWatch moved;
+    moved.requirePresent(source,a.get(),true);
+    Zone away(std::move(source));
+    source=std::move(away);
+    assert(!moved.uninterrupted());
+}
+
+static void testRoleMembership() {
+    auto origin=std::make_shared<Zone>("workshop","default");
+    auto holder=std::make_shared<Zone>("gallery","default");
+    auto work=std::make_shared<Object>("work"),other=std::make_shared<Object>("other");
+    work->setObjectID("one");
+    other->setObjectID("two");
+    origin->addObject(work);
+    origin->addObject(other);
+    auto group=std::make_shared<Formation>();
+    assert(group->setIdentifier("admitted") && holder->retainSingular(group));
+    group->addMember(work.get());
+    group->addMember(other.get());
+    auto role=std::make_shared<Relation>("featured",*origin,*work,true);
+    auto& graph=origin->formation();
+    auto capture=[&](MembershipWatch& watch) {
+        return watchRoleMembership(watch,origin,"featured",holder,"admitted");
+    };
+    MembershipWatch watch;
+    auto missing=capture(watch);
+    assert(graph.addRelation(role));
+    assert(!missing());
+    assert(!watchRoleMembership(watch,origin,"featured",origin,"admitted")());
+    auto valid=capture(watch);
+    assert(valid() && watch.uninterrupted());
+    assert(group->releaseMember(other.get()));
+    group->addMember(other.get());
+    assert(valid() && watch.uninterrupted());
+    role->bind(origin.get(),other.get());
+    assert(!valid()); // both qualify, but the original participant changed
+    MembershipWatch second;
+    auto rerouted=capture(second);
+    assert(rerouted());
+    assert(group->releaseMember(other.get()));
+    group->addMember(other.get());
+    assert(!second.uninterrupted() && watch.uninterrupted());
+    role->directed=false;
+    assert(!capture(watch)());
+    role->directed=true;
+    auto rival=std::make_shared<Relation>("featured",*origin,*work,true);
+    assert(graph.addRelation(rival));
+    assert(!rerouted() && !capture(watch)());
+    assert(graph.removeRelation(rival));
+    assert(capture(watch)());
+    auto before=capture(watch);
+    holder->clearStoredSingulars();
+    auto replacement=std::make_shared<Formation>();
+    assert(replacement->setIdentifier("admitted"));
+    replacement->addMember(other.get());
+    assert(holder->retainSingular(replacement));
+    assert(!before() && capture(watch)());
+    auto pending=std::make_shared<Relation>("featured",origin->getIdentifier(),"unknown",true);
+    assert(!graph.addRelation(pending));
+    assert(!capture(watch)());
+}
+
 int main() {
+    testRoleMembership();
+    testNamedContinuity();
+    testSourceRosterContinuity();
     testMixedAlternatives();
     testRelationAlternatives();
     testAbsentRelation();
