@@ -1,3 +1,4 @@
+#include "Relation/Formation/MembershipWatch.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "Zone.hpp"
 #include "Singularity/Core/StringId.hpp"
@@ -403,6 +404,7 @@ Zone& Zone::operator=(const Zone& other)
     std::swap(_joys, tmp._joys);
     std::swap(_ownerId, tmp._ownerId);
     ++_rosterRevision.value;
+    MembershipWatch::cleared(*this);
     std::swap(_objects, tmp._objects);
     std::swap(_pendingGlobalAdds, tmp._pendingGlobalAdds);
     std::swap(_pendingGlobalRemovals, tmp._pendingGlobalRemovals);
@@ -524,6 +526,10 @@ void Zone::replaceObjectProjection(std::vector<std::shared_ptr<Object>> objects)
     for (auto& obj : objects) next.push_back(std::move(obj));
     ++_rosterRevision.value;
     _objects.swap(next);
+    MembershipWatch::changed(*this,[this](const Singular* member) {
+        return std::any_of(_objects.begin(),_objects.end(),
+                           [member](const auto& o){return o.get()==member;});
+    });
 }
 
 void Zone::clearOwnedObjects() {
@@ -536,6 +542,7 @@ void Zone::clearOwnedObjects() {
     }
     _pendingGlobalAdds.clear();
     ++_rosterRevision.value;
+    MembershipWatch::cleared(*this);
     _objects.clear();
     Universe::instance().bumpStructuralRevision();
 }
@@ -580,6 +587,11 @@ bool Zone::removeObject(Object* obj) {
         if (other && other.get() != obj) other->removeElement(obj);
     }
     _objects.erase(it);
+    // Legacy projections can contain duplicate handles. Presence ends
+    // only when the last occurrence leaves.
+    MembershipWatch::changed(*this,[&](const Singular* member) {
+        return member!=obj || std::find(_objects.begin(),_objects.end(),removed)!=_objects.end();
+    });
     ++_rosterRevision.value;
     return true;
 }

@@ -736,3 +736,13 @@ The new C++ records local roster revisions and closes mutable vector access. Gar
 Codex changed the Next Solid route in a disposable garden-room.json verification copy only. The paired control keeps the existing route. Both reuse the existing Laws and authors. The playable v23 contract stays unchanged pending a human choice. [Mechanism and paired trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#source-roster-continuity).
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:29:19-08:00 PST.*
+
+## Named participant continuity
+
+Zach’s jurisdiction distinction applies even to two observations about one Singular. An author may care about a work’s participation in a Formation while tolerating its absence from an ordered presentation, or the reverse. Previously the host could observe changes to an entire roster and could compare endpoint snapshots. Neither could establish this narrower claim.
+
+Production C++ observes direct departures in Zone and Formation operations. The temporary Garden Room adapter pins and resolves named source Objects. This is reusable for other checked routes that have a pinned source, such as maintaining a named study in a chess collection. A future Law path could select an independent Formation and a Relation-supplied participant, with lifetimes pinned before observation begins. No new access right follows from membership.
+
+Codex changed the Next Solid route in two disposable verification manifests only, using the original Laws and authors. The test releases and restores direct membership only in those copies. Formation release can remove involving Relations, so never use it to probe a Person’s live data. [Trials and limits](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#named-participant-continuity).
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:55:35-08:00 PST.*

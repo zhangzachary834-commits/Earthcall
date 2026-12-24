@@ -1,3 +1,4 @@
+#include "Relation/Formation/MembershipWatch.hpp"
 #include "ConstructedBeing/Singular/Property/BindingWatch.hpp"
 #include "ConstructedBeing/Singular/Singular.hpp"
 #include "Relation/Formation/Formation.hpp"
@@ -25,6 +26,7 @@ Singular::~Singular() {
     // every derived destructor has already run, so this object is a Singular
     // and nothing more. See the header for why this exists.
     BindingWatch::replaced(*this);
+    MembershipWatch::cleared(*this);
     notifyBeingReleased(this);
     Formation::forgetBeingEverywhere(this);
     detachAllPropertyCells();
@@ -44,6 +46,7 @@ Singular::Singular(const Singular& o)
 Singular& Singular::operator=(const Singular& o) {
     if (this != &o) {
         BindingWatch::replaced(*this);
+        MembershipWatch::cleared(*this);
         detachAllPropertyCells();
         designatedZones = o.designatedZones;
         _stakeholders = o._stakeholders;
@@ -69,6 +72,7 @@ Singular::Singular(Singular&& o) noexcept
       _propertyCells(std::move(o._propertyCells)),
       _propertyCellModes(std::move(o._propertyCellModes)) {
     BindingWatch::replaced(o);
+    MembershipWatch::cleared(o);
     PropertyCellTable::instance().retargetBearer(&o, this);
     o._propertyCells.clear();
     o._propertyCellModes.clear();
@@ -78,6 +82,7 @@ Singular::Singular(Singular&& o) noexcept
 Singular& Singular::operator=(Singular&& o) noexcept {
     if (this != &o) {
         BindingWatch::replaced(*this);
+        MembershipWatch::cleared(*this);
         detachAllPropertyCells();
         designatedZones = std::move(o.designatedZones);
         _stakeholders = std::move(o._stakeholders);
@@ -88,6 +93,7 @@ Singular& Singular::operator=(Singular&& o) noexcept {
         _propertyCells = std::move(o._propertyCells);
         _propertyCellModes = std::move(o._propertyCellModes);
         BindingWatch::replaced(o);
+        MembershipWatch::cleared(o);
         PropertyCellTable::instance().retargetBearer(&o, this);
         o._propertyCells.clear();
         o._propertyCellModes.clear();

@@ -33,6 +33,8 @@ For a Publish conditional on one successful Set or weak Map, use [`afterWrite`](
 
 **Standing instruction from Zach.** When a Garden Room or cross-Zone workshop pass changes behavior, evidence or scope, update the [living technical report](Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#maintaining-this-report) in the same change. Revise current claims and append a signed entry with verification and limits. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T13:04:31-08:00 PST.*
 
+[Named participant continuity](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#named-participant-continuity) lets a checked route require direct source Formation membership or roster presence independently. Only pinned source Objects qualify in this adapter. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:55:35-08:00 PST.*
+
 [Source roster continuity](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#source-roster-continuity) is opt-in on a checked Garden Room route. Use Zone add/remove/clear for normal membership. Only the legacy object projection uses replaceObjectProjection. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:29:19-08:00 PST.*
 
 [Binding continuity](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#binding-continuity) covers reported Singular binding changes in a synchronous grouped dispatch. Keep owners pinned. An unchanged final CellId alone cannot prove continuity. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:12:02-08:00 PST.*

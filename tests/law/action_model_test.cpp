@@ -1,3 +1,4 @@
+#include "Relation/Formation/MembershipWatch.hpp"
 #include "ZonesOfEarth/Zone/Zone.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/GroupedReadSet.hpp"
 #include "Singularity/Storage/SaveSystem.hpp"
@@ -756,7 +757,55 @@ static void testSourceRosterContinuity() {
     assert(source.objectRosterRevision()!=rev);
 }
 
+static void testNamedContinuity() {
+    Zone source("source","default");
+    auto a=std::make_shared<Object>("a"), b=std::make_shared<Object>("b");
+    source.addObject(a);
+    source.addObject(b);
+    auto& f=source.formation();
+    MembershipWatch roster;
+    roster.requirePresent(source,a.get(),true);
+    MembershipWatch formed;
+    formed.requirePresent(f,a.get(),f.hasMember(a.get()));
+    source.replaceObjectProjection({b,a});
+    source.replaceObjectProjection({a});
+    source.replaceObjectProjection({a,b});
+    assert(f.releaseMember(b.get()));
+    f.addMember(b.get());
+    assert(roster.uninterrupted() && formed.uninterrupted());
+    {
+        MembershipWatch nested;
+        nested.requirePresent(f,b.get(),f.hasMember(b.get()));
+        assert(f.releaseMember(a.get()));
+        f.addMember(a.get());
+        assert(!formed.uninterrupted() && nested.uninterrupted() && roster.uninterrupted());
+    }
+    MembershipWatch fresh;
+    fresh.requirePresent(f,a.get(),f.hasMember(a.get()));
+    source.replaceObjectProjection({b});
+    source.replaceObjectProjection({a,b});
+    assert(!roster.uninterrupted() && fresh.uninterrupted());
+    f.clearMembers();
+    assert(!fresh.uninterrupted());
+    MembershipWatch absent;
+    absent.requirePresent(f,a.get(),f.hasMember(a.get()));
+    f.addMember(a.get());
+    assert(!absent.uninterrupted());
+    MembershipWatch multiple;
+    multiple.requirePresent(source,a.get(),true);
+    multiple.requirePresent(source,b.get(),true);
+    assert(source.removeObject(b.get()));
+    source.addObject(b);
+    assert(!multiple.uninterrupted());
+    MembershipWatch moved;
+    moved.requirePresent(source,a.get(),true);
+    Zone away(std::move(source));
+    source=std::move(away);
+    assert(!moved.uninterrupted());
+}
+
 int main() {
+    testNamedContinuity();
     testSourceRosterContinuity();
     testMixedAlternatives();
     testRelationAlternatives();

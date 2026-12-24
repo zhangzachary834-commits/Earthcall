@@ -888,6 +888,46 @@ static void run(Session& session,const std::string& phase) {
             selected(7,false);
             return;
         }
+        if (phase=="checked-named-roster" || phase=="checked-named-formation") {
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            const auto* witness=session.laws.find("room-solid-recheck-object-5");
+            require(witness,"Missing participant witness");
+            const bool formation=phase=="checked-named-formation";
+            auto interrupt=[&](Singular* participant,bool direct) {
+                if (direct) {
+                    auto& f=garden.formation();
+                    require(f.releaseMember(participant),"No direct member");
+                    f.addMember(participant);
+                    require(f.hasMember(participant),"Missing restored member");
+                } else {
+                    const auto original=garden.getOwnedObjects();
+                    auto reduced=original;
+                    auto it=std::find_if(reduced.begin(),reduced.end(),[&](const auto& obj){
+                        return obj.get()==participant;
+                    });
+                    require(it!=reduced.end(),"No roster member");
+                    reduced.erase(it);
+                    garden.replaceObjectProjection(std::move(reduced));
+                    garden.replaceObjectProjection(original);
+                }
+            };
+            for (bool named:{true,false}) {
+                bool fired=false;
+                auto token=session.bus.subscribe<Law::AppliedEvent>([&](const Law::AppliedEvent& e) {
+                    if (fired || e.law!=witness || e.result!=Law::ApplicationResult::Applied) return;
+                    fired=true;
+                    interrupt(named ? next : other,formation);
+                    if (!named) interrupt(next,!formation);
+                });
+                click(1180,626);
+                session.bus.unsubscribe(token);
+                require(fired,"Missed participant interruption");
+                selected(named ? 6 : 7,named);
+                if (named) require(read(view,"field.expr")==before,"Changed field on refusal");
+            }
+            return;
+        }
         if (phase=="checked-change" || phase=="checked-late") {
             const bool recheck=session.recipe.contains("recheckedSearch");
             selected(6,false);

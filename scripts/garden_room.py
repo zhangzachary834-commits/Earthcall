@@ -1424,6 +1424,12 @@ def main():
                 route["readSet"]["continuousSourceRoster"]=True
                 manifest.write_text(json.dumps(trial))
                 run_phase(exe,sub,"checked-continuous")
+                del route["readSet"]["continuousSourceRoster"]
+                for via in ("roster","formation"):
+                    sub=make_substage("named-"+via,copy_from=data)
+                    route["readSet"]["continuousSourceMembers"]=[dict(member="object-11",via=via)]
+                    (sub/"data/garden-room.json").write_text(json.dumps(trial))
+                    run_phase(exe,sub,"checked-named-"+via)
             if args.recheck:
                 run_phase(exe,make_substage("late",copy_from=data),"checked-late")
                 if args.atomic:

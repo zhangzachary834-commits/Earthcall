@@ -11,6 +11,7 @@
 #include "Singularity/TransferPolicy.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/MathBinding.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/GroupedReadSet.hpp"
+#include "Relation/Formation/MembershipWatch.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
 #include "Person/Person.hpp"
@@ -415,6 +416,7 @@ struct Session {
             // Temporary First Mover adapter. Pin the exact source owners
             // for this dispatch. The route declares dependencies, while the
             // ordinary condition reads and grouped write retain authority.
+            std::optional<MembershipWatch> participants;
             std::optional<GroupedReadSet> validation;
             if (route->contains("readSet")) {
                 const auto& spec=route->at("readSet");
@@ -428,8 +430,31 @@ struct Session {
                 const auto rosterRevision=source->objectRosterRevision();
                 std::vector<std::string> ids;
                 for (const auto& obj:members) ids.push_back(obj?obj->getIdentifier():"");
+                if (spec.contains("continuousSourceMembers")) {
+                    participants.emplace();
+                    const auto& claims=spec.at("continuousSourceMembers");
+                    require(claims.is_array() && !claims.empty(),"Expected source member claims");
+                    for (const auto& claim:claims) {
+                        const auto key=claim.at("member").get<std::string>();
+                        const auto via=claim.at("via").get<std::string>();
+                        require(!key.empty() && (via=="roster" || via=="formation"),
+                                "Invalid source member claim");
+                        // Resolve only among the source Objects pinned by this route.
+                        // A missing or ambiguous witness cannot be repaired mid-dispatch.
+                        const Object* participant=nullptr;
+                        for (size_t i=0;i<ids.size();++i) if (ids[i]==key) {
+                            if (participant) { participant=nullptr; break; }
+                            participant=members[i].get();
+                        }
+                        if (via=="formation") {
+                            const auto& direct=source->formation();
+                            participants->requirePresent(direct,participant,direct.hasMember(participant));
+                        } else participants->requirePresent(*source,participant,participant!=nullptr);
+                    }
+                }
                 validation.emplace(spec.at("scope").get<std::string>(),
-                    [source,sourceId,slot,members,ids,continuous,rosterRevision] {
+                    [source,sourceId,slot,members,ids,continuous,rosterRevision,&participants] {
+                        if (participants && !participants->uninterrupted()) return false;
                         if (continuous && source->objectRosterRevision()!=rosterRevision) return false;
                         if (slot>=mgr.zones().size() || mgr.zones()[slot]!=source ||
                             source->getIdentifier()!=sourceId || source->getOwnedObjects()!=members) return false;

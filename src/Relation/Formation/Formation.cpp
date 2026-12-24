@@ -1,3 +1,4 @@
+#include "Relation/Formation/MembershipWatch.hpp"
 #include "../../ConstructedBeing/Singular/Lexeme/Lexeme.hpp"
 #include "Formation.hpp"
 #include "ConstructedBeing/Singular/Object/Object.hpp"
@@ -171,7 +172,10 @@ void Formation::forgetBeingEverywhere(const Singular* being) {
             const auto oldSize = f->members.size();
             f->members.erase(std::remove(f->members.begin(), f->members.end(), being),
                              f->members.end());
-            if (f->members.size() != oldSize) removedAny = true;
+            if (f->members.size() != oldSize) {
+                MembershipWatch::departed(*f,being);
+                removedAny = true;
+            }
             if (f->_root == being) {
                 f->_root = nullptr;
                 removedAny = true;
@@ -294,6 +298,7 @@ bool Formation::releaseMemberAt(Singular* s, int depth) {
     const auto it = std::remove(members.begin(), members.end(), s);
     if (it != members.end()) {
         members.erase(it, members.end());
+        MembershipWatch::departed(*this,s);
         found = true;
     }
     if (_root == s) _root = nullptr;
@@ -320,6 +325,7 @@ void Formation::removeMember(Singular* s) {
 
 void Formation::clearMembers() {
     unregisterAllFormationMembers(this, members, _root);
+    MembershipWatch::cleared(*this);
     members.clear();
     subformations.clear();
     _root = nullptr;
@@ -332,6 +338,7 @@ void Formation::clearRelations() {
 
 void Formation::clear() {
     unregisterAllFormationMembers(this, members, _root);
+    MembershipWatch::cleared(*this);
     members.clear();
     relationMgr = RelationManager{};
     subformations.clear();
@@ -688,6 +695,7 @@ Formation::Topology Formation::resolveTopology() {
     Singular* oldRoot = _root;
 
     unregisterAllFormationMembers(this, members, _root);
+    MembershipWatch::cleared(*this);
     members.clear();
     relationMgr = RelationManager{};
     subformations.clear();
