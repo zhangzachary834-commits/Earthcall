@@ -475,6 +475,44 @@ static void testSharedGroup() {
     auto label=ActionNode::copyCell("caption","title");
     auto share=ActionNode::shareCell("alias","source");
     auto noop=[]{};
+    {
+        GroupedReadSet scope("same-mode",[]{return true;});
+        scope.watch("",o,"evidence",true);
+        GroupedReadSet::observe(PropertyPath::parse("evidence"),std::string("ok"));
+        assert(o.convertPropertyCellToShared("evidence"));
+        assert(GroupedReadSet::consume("same-mode",o));
+    }
+    {
+        GroupedReadSet scope("inline",[]{return true;});
+        scope.watch("",o,"caption",true);
+        GroupedReadSet::observe(PropertyPath::parse("caption"),std::string("caption"));
+        assert(o.bindPropertyCell("caption",target,Mode::Shared));
+        assert(o.unbindPropertyCell("caption"));
+        assert(o.setDynamicProperty("caption",std::string("caption")));
+        assert(!GroupedReadSet::consume("inline",o));
+    }
+    {
+        Object bearer("move-trial");
+        bearer.setDynamicProperty("flag",true);
+        GroupedReadSet scope("move",[]{return true;});
+        scope.watch("",bearer,"flag",true);
+        GroupedReadSet::observe(PropertyPath::parse("flag"),true);
+        Object away(std::move(bearer));
+        bearer=std::move(away);
+        assert(bearer.getDynamicPropertyPtr(Earthcall::StringInterner::intern("flag")));
+        assert(!GroupedReadSet::consume("move",bearer));
+    }
+    // Reattachment to a still-live cell restores every endpoint comparison.
+    // The outer dispatch must remember the break across a nested scope.
+    assert(!run(share,label,[&]{
+        GroupedReadSet nested("nested",[]{return true;});
+        assert(o.unbindPropertyCell("weak"));
+        assert(o.bindPropertyCell("weak",evidence,Mode::Weak));
+        nested.watch("",o,"weak",true);
+        GroupedReadSet::observe(PropertyPath::parse("weak"),std::string("ok"));
+        assert(GroupedReadSet::consume("nested",o));
+    }));
+    assert(!o.hasPropertyCell("alias"));
     assert(!run(copy,ActionNode::copyCell("peer","title"),noop));
     assert(!run(share,label,[&]{assert(o.bindPropertyCell("weak",evidence,Mode::Shared));}));
     assert(o.bindPropertyCell("weak",evidence,Mode::Weak));
@@ -502,7 +540,22 @@ static void testSharedGroup() {
     assert(table.getCell(target)->value==PropertyValue(std::string("old")));
     PropertyValue v;
     assert(o.getDynamicProperty("caption",v) && std::get<std::string>(v)=="caption");
-    assert(run(copy,label,noop));
+    // A later permission check can detach and restore an earlier destination.
+    hook.filter=[&](const AccessContext&) {
+        assert(o.unbindPropertyCell("target"));
+        assert(o.bindPropertyCell("target",target,Mode::Shared));
+        return false;
+    };
+    TransferPolicy::instance().addPolicyRule(hook);
+    assert(!run(copy,label,noop));
+    TransferPolicy::instance().clearPolicyRules();
+    assert(table.getCell(target)->value==PropertyValue(std::string("old")));
+    assert(o.getDynamicProperty("caption",v) && std::get<std::string>(v)=="caption");
+    // An unrelated observer on the same cell is independent.
+    assert(run(copy,label,[&]{
+        assert(o.unbindPropertyCell("peer"));
+        assert(o.bindPropertyCell("peer",target,Mode::Shared));
+    }));
     assert(o.getDynamicProperty("peer",v) && std::get<std::string>(v)=="new");
     assert(o.getDynamicProperty("caption",v) && std::get<std::string>(v)=="title");
     assert(run(share,label,noop) && o.getPropertyCell("alias")==source);

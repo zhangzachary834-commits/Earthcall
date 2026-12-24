@@ -1,3 +1,4 @@
+#include "ConstructedBeing/Singular/Property/BindingWatch.hpp"
 #include "ConstructedBeing/Singular/Singular.hpp"
 #include "Relation/Formation/Formation.hpp"
 #include "ConstructedBeing/Singular/Property/Property.hpp"
@@ -23,6 +24,7 @@ Singular::~Singular() {
     // Announce BEFORE the count drops, and take nothing but the pointer:
     // every derived destructor has already run, so this object is a Singular
     // and nothing more. See the header for why this exists.
+    BindingWatch::replaced(*this);
     notifyBeingReleased(this);
     Formation::forgetBeingEverywhere(this);
     detachAllPropertyCells();
@@ -41,6 +43,7 @@ Singular::Singular(const Singular& o)
 
 Singular& Singular::operator=(const Singular& o) {
     if (this != &o) {
+        BindingWatch::replaced(*this);
         detachAllPropertyCells();
         designatedZones = o.designatedZones;
         _stakeholders = o._stakeholders;
@@ -65,6 +68,7 @@ Singular::Singular(Singular&& o) noexcept
       _telosId(std::move(o._telosId)),
       _propertyCells(std::move(o._propertyCells)),
       _propertyCellModes(std::move(o._propertyCellModes)) {
+    BindingWatch::replaced(o);
     PropertyCellTable::instance().retargetBearer(&o, this);
     o._propertyCells.clear();
     o._propertyCellModes.clear();
@@ -73,6 +77,7 @@ Singular::Singular(Singular&& o) noexcept
 
 Singular& Singular::operator=(Singular&& o) noexcept {
     if (this != &o) {
+        BindingWatch::replaced(*this);
         detachAllPropertyCells();
         designatedZones = std::move(o.designatedZones);
         _stakeholders = std::move(o._stakeholders);
@@ -82,6 +87,7 @@ Singular& Singular::operator=(Singular&& o) noexcept {
         _telosId = std::move(o._telosId);
         _propertyCells = std::move(o._propertyCells);
         _propertyCellModes = std::move(o._propertyCellModes);
+        BindingWatch::replaced(o);
         PropertyCellTable::instance().retargetBearer(&o, this);
         o._propertyCells.clear();
         o._propertyCellModes.clear();
@@ -501,6 +507,7 @@ bool Singular::bindPropertyCell(Earthcall::StringId id, CellId cellId, CellOwner
     auto it = _propertyCells.find(id);
     if (it != _propertyCells.end()) {
         PropertyCellTable::instance().detachObserver(it->second, this, id);
+        BindingWatch::changed(*this,id);
         _propertyCells.erase(it);
         _propertyCellModes.erase(id);
     }
@@ -510,6 +517,7 @@ bool Singular::bindPropertyCell(Earthcall::StringId id, CellId cellId, CellOwner
     if (!PropertyCellTable::instance().attachObserver(cellId, this, id, mode)) {
         return false;
     }
+    BindingWatch::changed(*this,id);
     _propertyCells[id] = cellId;
     _propertyCellModes[id] = mode;
     auto* cell = PropertyCellTable::instance().getCell(cellId);
@@ -532,6 +540,7 @@ bool Singular::unbindPropertyCell(Earthcall::StringId id) {
     auto it = _propertyCells.find(id);
     if (it == _propertyCells.end()) return false;
     PropertyCellTable::instance().detachObserver(it->second, this, id);
+    BindingWatch::changed(*this,id);
     _propertyCells.erase(it);
     _propertyCellModes.erase(id);
     return true;
@@ -558,6 +567,7 @@ bool Singular::convertPropertyCellToShared(Earthcall::StringId id) {
     if (it == _propertyCells.end()) return false;
     bool ok = PropertyCellTable::instance().convertUniqueToShared(it->second, this, id);
     if (ok) {
+        if (getPropertyCellMode(id)!=CellOwnershipMode::Shared) BindingWatch::changed(*this,id);
         _propertyCellModes[id] = CellOwnershipMode::Shared;
     }
     return ok;
@@ -569,6 +579,7 @@ bool Singular::convertPropertyCellToShared(const std::string& name) {
 
 void Singular::detachAllPropertyCells() {
     for (const auto& [propId, cellId] : _propertyCells) {
+        BindingWatch::changed(*this,propId);
         PropertyCellTable::instance().detachObserver(cellId, this, propId);
     }
     _propertyCells.clear();

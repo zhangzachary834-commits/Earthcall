@@ -33,6 +33,8 @@ For a Publish conditional on one successful Set or weak Map, use [`afterWrite`](
 
 **Standing instruction from Zach.** When a Garden Room or cross-Zone workshop pass changes behavior, evidence or scope, update the [living technical report](Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#maintaining-this-report) in the same change. Revise current claims and append a signed entry with verification and limits. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T13:04:31-08:00 PST.*
 
+[Binding continuity](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#binding-continuity) covers reported Singular binding changes in a synchronous grouped dispatch. Keep owners pinned. An unchanged final CellId alone cannot prove continuity. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:12:02-08:00 PST.*
+
 [Mixed branch evidence](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#mixed-branch-evidence) requires an explicit branch subject and every comparison path. Keep mandatory watches separate. Only graph-only siblings may run after success. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T16:21:37-08:00 PST.*
 
 [Alternative Relation evidence](plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#alternative-relation-evidence) keeps complete successful branches of graph-only Any separate. Never use a fallback branch to reroute a transfer or retry a denied Property read. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T15:41:11-08:00 PST.*

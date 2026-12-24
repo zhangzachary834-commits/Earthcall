@@ -820,7 +820,8 @@ static void run(Session& session,const std::string& phase) {
             require(next->bindPropertyCell(key,first,Mode::Shared),"Missing shared listing");
             const auto* witness=session.laws.find("room-solid-recheck-object-5");
             require(witness,"No recheck witness");
-            for (int trial=0;trial<2;++trial) {
+            Object keeper("binding-fixture");
+            for (int trial=0;trial<3;++trial) {
                 bool changed=false;
                 auto token=session.bus.subscribe<Law::AppliedEvent>([&](const Law::AppliedEvent& e) {
                     if (changed || e.law!=witness || e.result!=Law::ApplicationResult::Applied) return;
@@ -830,6 +831,15 @@ static void run(Session& session,const std::string& phase) {
                         auto replacement=table.allocateCell(true,Mode::Shared,next,key);
                         require(first.slot==replacement.slot && first.generation!=replacement.generation &&
                                 next->bindPropertyCell(key,replacement,Mode::Shared),"Slot reuse fixture failed");
+                    } else if (trial==2) {
+                        const auto cell=next->getPropertyCell(key);
+                        const auto revision=table.getCell(cell)->revision;
+                        require(keeper.bindPropertyCell(key,cell,Mode::Shared) &&
+                                next->unbindPropertyCell(key) &&
+                                next->bindPropertyCell(key,cell,Mode::Shared) &&
+                                keeper.unbindPropertyCell(key) &&
+                                next->getPropertyCell(key)==cell && table.getCell(cell)->revision==revision,
+                                "Could not restore the identical live binding");
                     } else {
                         next->setDynamicProperty(key,false);
                         next->setDynamicProperty(key,true);

@@ -716,3 +716,13 @@ New production C++ in ConditionModel and GroupedReadSet keeps optional observati
 Codex added two temporary boolean Properties on ShapeGarden and a temporary fixture-allowed Relation from the view to ShapeGarden in the isolated trial. The trial modifies the existing Garden Room Law under its existing author in a disposable garden-room.json. No author or authority was added to the playable data. [Evidence and limitations](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#mixed-branch-evidence).
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T16:21:37-08:00 PST.*
+
+## Binding continuity
+
+Zach asked for shared-cell transactions across workshops. A permission callback can disconnect and reconnect an observed slot without changing its final value, CellId, mode or revision. The existing authoring vocabulary has no observation of that interval. The engineering choice here is conservative for checked groups. Once a slot detaches, that capture cannot support publication. A fresh capture can succeed.
+
+The new C++ observes Singular binding changes and bearer replacement for the current synchronous dispatch. It introduces no saved fields or permission rules. A workshop publishing a shared move annotation could use the same evidence. Which participants may leave and return remains an authored question. A later Law could specify whether a particular participant requires uninterrupted membership or just a match at publication. The present adapter compares the source Zone roster at two instants and pins its members. Mutable roster access still prevents a general continuity guarantee.
+
+The disposable desktop probe temporarily uses an extra Object to keep the listing cell alive. Codex created this test fixture in memory only. [Mechanism, costs and verification](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#binding-continuity).
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:12:02-08:00 PST.*
