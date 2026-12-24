@@ -2,6 +2,18 @@
 
 
 
+## Surfaces without the Blinn-Phong highlight
+
+Rebuild and relaunch the app first. In short: (1) shiny white spots are gone, (2) the Sun Zone keeps its colours, (3) glass looks right, (4) movement feels no slower.
+
+- [ ] In **Chess3D**, look at the dark pieces, the purple cones and the brass pillars. They should shade softly with no white hot spots.
+- [ ] In **Sun**, look at the gate, the citadel and the arcade, close and from far away. Gold and ivory should look as they did before, not grey.
+- [ ] In **Chess3D**, look down through the stacked glass boards, then quit and relaunch. The same boards should show through in the same way each time.
+- [ ] Walk around **Cathedral of the Living Logos** and **Chess3D**. Movement should feel the same as before.
+- [ ] Look over Zones you know well and say whether anything now looks too flat. A glossy surface is still possible, but its Material has to author it.
+
+[What changed and what it cost](../Specific%20Tasks/Architecture%20and%20Ontology/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332.md). Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5` / 2026-12-23T18:06:28-08:00.
+
 ## Atelier v2 (Law Line 2D Canvas Editor)
 
 - [ ] Launch `earthcall_webgpu`, unlock identity, `enter LawLine`, paste [`examples/law_line_canvas_editor_v2.txt`](../../../../examples/law_line_canvas_editor_v2.txt) once, and press Enter (~7.5 s compile in Release probe). Click swatches, paint/drag, try `PICK` (eyedropper) then switch back to a swatch, test `SYM`, `ROT`, `FLIPH`, `FLIPV`, `FILL`, `ERASE`, `GRID` cycling, 3-step `UNDO`/`REDO` pips, dragging from the canvas across `CLEAR` (should not clear), `PNG` export, and `CLOSE`/reopen. Judge click latency and bracketed-paste ergonomics for the 681 KB line. [Guide](../../../Agenda/Tasks/Specific%20Tasks/Rendering%20and%20OntoMath/Law_Line_Canvas_Editor_v2/Law_Line_Canvas_Editor_v2.md). *Antigravity / Gemini Helium / session `2d5c1371-3a61-42a8-a353-152d8a2614a0` / 2026-12-23.*

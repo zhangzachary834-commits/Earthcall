@@ -46,8 +46,8 @@ public:
     static Material fromJson(const nlohmann::json& j);
 
     // Authorable appearance (public data, addressable via PropertyPath). The
-    // defaults reproduce the previous global ShadingSystem constants exactly, so
-    // an object drawn with the default material looks identical to before.
+    // defaults are the previous global ShadingSystem constants; material.default's
+    // responses read ambient and diffuse, and nothing built in reads the other two.
     glm::vec3 baseColor{1.0f, 1.0f, 1.0f}; // albedo tint; multiplies any face texture
     float opacity   = 1.0f;                // 1 = opaque
     float shininess = 32.0f;               // no built-in effect; a responseExpr may Bind it

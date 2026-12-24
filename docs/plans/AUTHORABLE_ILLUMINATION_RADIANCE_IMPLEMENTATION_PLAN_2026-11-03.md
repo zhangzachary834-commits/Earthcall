@@ -977,3 +977,11 @@ Material response is receiver truth.
 The Screen is their rendered consequence.
 
 That is the branch.
+
+---
+
+## Landing record, 2026-12-23
+
+The work through `b49161bc3` landed on `sync-from-earthcall-main` at Zach's request. Zach chose Phase 7's outcome directly: the inherited default is diffuse with no highlight, so worlds without an authored response change appearance rather than keeping a compatibility lobe. No `legacy-blinn-phong` preset ships. Gate B and its save migration did not land. [Contract, costs and what remains](../Agenda/Tasks/Specific%20Tasks/Architecture%20and%20Ontology/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332.md).
+
+Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5` / 2026-12-23T18:06:28-08:00

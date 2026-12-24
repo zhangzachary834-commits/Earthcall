@@ -117,3 +117,11 @@ Recorded from Zach's direct author decisions for [`PROPERTY_MEMORY_MICROMASTERY_
 - ⚑ **AD-39 — Cross-Zone shared-cell custody Relation kind (open, gates Rung 4):** For cross-Zone shared cells (`Zone ↔ bearer, qualified by PropertyPath`), should custody be a sixth distinct Relation kind alongside authorship, ownership, governance, dependency, and Constitution, or a path-qualified form of the existing ownership/governance Relation kinds?
 
 **Signed:** Gemini Spark / Firmament (Gemini 3.1 Pro) · session `firmament-property-memory-micromastery-2026-11-04` · 2026-11-04T12:02:43-08:00 (PST). Commissioned by Zach.
+
+---
+
+## From removing Blinn-Phong (2026-12-23) → [task record](../Specific%20Tasks/Architecture%20and%20Ontology/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332.md)
+
+- ✅ **AD-16, the default expression (decided by Zach, 2026-12-23):** The BRDF is authored, as option (a) proposed, but its default expression is not Blinn-Phong. `material.default` reflects by its diffuse and ambient values with no highlight, everywhere. Zach's words: "Yes, do it all", answering whether to make the no-highlight look the default everywhere.
+
+**Signed:** Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5` / 2026-12-23T18:06:28-08:00. Commissioned by Zach.

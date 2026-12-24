@@ -8,13 +8,13 @@
 //   2. MaterialManager owns the beings the way RelationManager owns relations:
 //      a default always resolves, references resolve by identifier, and the set
 //      survives a JSON round-trip.
-// A behaviour-preserving detail is pinned too: the default material must carry the
-// old global ShadingSystem constants, so nothing looks different until a Person
-// authors a new material.
+// The default material's values are pinned too: it carries the old global
+// ShadingSystem constants, and its seeded responses add no highlight.
 
 #include "ConstructedBeing/Material/Material.hpp"
 #include "ConstructedBeing/Material/MaterialManager.hpp"
 #include "ConstructedBeing/Singular/Property/PropertyPath.hpp"
+#include "Singularity/Screen/RenderMaterial.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -386,6 +386,52 @@ int main() {
         assert(resolved && resolved->specular == 0.25f);
         assert(resolved->responseExpr && resolved->environmentResponseExpr);
         std::printf("  a Zone's own default replaces the fallback and still reflects light\n");
+    }
+
+    // --- Bound paths are remembered per equation, so an edit must be seen ------
+    {
+        Material m("rebound_clay");
+        m.diffuse = 0.25f;
+        m.ambient = 0.75f;
+        const auto bindTo = [](const char* path) {
+            auto n = std::make_shared<OntoMath::MathNode>();
+            n->op = OntoMath::MathNode::Op::Bind;
+            n->propertyPath = path;
+            return n;
+        };
+        const auto direct = bindTo("diffuse");
+        const auto environment = bindTo("diffuse");
+        m.responseExpr = std::make_shared<OntoMath::Piecewise>(
+            OntoMath::Piecewise::continuous(direct));
+        m.environmentResponseExpr = std::make_shared<OntoMath::Piecewise>(
+            OntoMath::Piecewise::continuous(environment));
+        // Whatever the equation stores, edit the stored node rather than our copy.
+        const auto stored = [](const std::shared_ptr<OntoMath::Piecewise>& e) -> OntoMath::MathNode& {
+            return *e->pieces[0].mathNode;
+        };
+        const auto bound = [&](const char* path) {
+            const RenderMaterial rm = resolveRenderMaterial(m, {});
+            const auto it = rm.responseBindings.find(path);
+            double v = -1.0;
+            if (it != rm.responseBindings.end()) propertyValueToNumber(it->second, v);
+            return static_cast<float>(v);
+        };
+        assert(nearf(bound("diffuse"), 0.25f) && bound("ambient") < 0.0f);
+
+        // A value edit moves no revision: the remembered part is the path, not the value.
+        const std::string before = resolveRenderMaterial(m, {}).responseBindingIdentity;
+        m.diffuse = 0.5f;
+        assert(nearf(bound("diffuse"), 0.5f));
+        assert(resolveRenderMaterial(m, {}).responseBindingIdentity != before);
+
+        // Rebinding either equation in place, at the same address, is seen.
+        stored(m.environmentResponseExpr).propertyPath = "ambient";
+        m.bumpEnvironmentResponseRevision();
+        assert(nearf(bound("ambient"), 0.75f) && nearf(bound("diffuse"), 0.5f));
+        stored(m.responseExpr).propertyPath = "ambient";
+        m.bumpResponseRevision();
+        assert(nearf(bound("ambient"), 0.75f) && bound("diffuse") < 0.0f);
+        std::printf("  bound:   value edits and in-place rebinding both reach the renderer\n");
     }
 
     std::printf("material_being_test: ALL OK\n");

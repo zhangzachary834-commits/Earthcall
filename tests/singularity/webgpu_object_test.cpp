@@ -2411,6 +2411,74 @@ int main() {
                "two otherwise-identical receivers differing only in authored response "
                "did not yield different native pixels");
 
+        // ENVIRONMENT EDIT, for a Field and a mesh: the reflected environment is a
+        // second authored equation with its own remembered layout and values.
+        for (const bool asMesh : {false, true}) {
+            const std::string name = asMesh ? "webgpu_env_edit_mesh" : "webgpu_env_edit_field";
+            auto envMat = materials.create(name);
+            envMat->responseExpr = std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(vectorNode(0.0, 0.0, 0.0)));
+            envMat->environmentResponseExpr = std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(vectorNode(1.0, 0.03, 0.03)));
+            Object envReceiver;
+            // A new Object is a cube, which draws as a mesh.
+            if (!asMesh) envReceiver.setFieldShape(
+                geom::SdfNode::leaf(geom::SdfPrim::Sphere, glm::vec3(0.55f)), glm::vec3(1.0f));
+            envReceiver.setMaterialId("material." + name);
+            const auto drawEnv = [&](unsigned char out[4]) {
+                renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+                envReceiver.drawObject();
+                renderer.endFrame();
+                readCentre(out);
+            };
+            unsigned char envRed[4], envBlue[4];
+            drawEnv(envRed);
+            auto& stored = *envMat->environmentResponseExpr->pieces[0].mathNode;
+            stored.children[0]->scalarForm.terms[0].coefficient = 0.03;
+            stored.children[2]->scalarForm.terms[0].coefficient = 1.0;
+            envMat->bumpEnvironmentResponseRevision();
+            drawEnv(envBlue);
+            std::printf("environment edit (%s) (%d,%d,%d) -> (%d,%d,%d)\n",
+                        asMesh ? "mesh" : "field", envRed[0], envRed[1], envRed[2],
+                        envBlue[0], envBlue[1], envBlue[2]);
+            assert(envRed[0] > envRed[2] + 70 && envBlue[2] > envBlue[0] + 70 &&
+                   "an in-place environment equation edit did not reach the surface");
+        }
+
+        // BLENDED ORDER: meshes draw in the order they were submitted, never in the
+        // order they sit in memory. The far quad is submitted first from the HIGHER
+        // address; drawn by address, the near quad's depth would erase it.
+        {
+            geom::TessMesh quads[2];
+            const auto corner = [](float x, float y) {
+                return geom::TessVertex{{x, y, 0}, {0, 0, 1}, {0, 0}};
+            };
+            for (auto& quad : quads)
+                quad.tris = {corner(-1, -1), corner(1, -1), corner(1, 1),
+                             corner(-1, -1), corner(1, 1), corner(-1, 1)};
+            RenderMaterial glass;
+            glass.opacity = 0.5f;
+            glass.responseExpr = std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(vectorNode(0.0, 0.0, 0.0)));
+            glass.environmentResponseExpr = std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(vectorNode(1.0, 0.0, 0.0)));
+            RenderMaterial nearGlass = glass;
+            nearGlass.environmentResponseExpr = std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(vectorNode(0.0, 0.0, 1.0)));
+            renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+            renderer.setModel(glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, -1)));
+            renderer.drawMesh(quads[1], glass);
+            renderer.setModel(glm::mat4(1.0f));
+            renderer.drawMesh(quads[0], nearGlass);
+            renderer.endFrame();
+            unsigned char blended[4];
+            readCentre(blended);
+            std::printf("blended submission order (%d,%d,%d)\n",
+                        blended[0], blended[1], blended[2]);
+            assert(blended[0] > 40 && blended[2] > 100 &&
+                   "a surface behind glass was lost to memory-address draw order");
+        }
+
         // SOURCE VALUE EDIT ONLY: dim rho while preserving the response AST
         // byte-for-byte. Incident light may change the answer; it may not rewrite
         // the receiver's mathematics or force a response structural compile.
