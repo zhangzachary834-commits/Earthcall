@@ -774,3 +774,9 @@ Zach asked for protection against a process ending between related saves. The en
 New production C++ separates preparation from publication, stages shared Material and Law roots, and uses the existing single-file rename for a group journal and each identity. One route save list supplies the group. Shape Garden and Home are explicitly paired in the existing disposable verification scenario. No new Person, Law or inhabited save was authored. [Protocol, restart tests and limits](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#coordinated-zone-saving).
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T08:48:56-08:00 PST.*
+
+## Radiance painting recovery
+
+Zach requested continuation after the Radiance redesign. The [three-process trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#radiance-after-an-interrupted-save) on merge `4088ec77a` exercises a 17 × 16 work through ordinary Save & Home, a deliberately grouped interruption and restored Home pin. Only the probe defers the separate playable checkpoints. Next, challenge pin independence with a second size on the easel during recovery.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:19:31-08:00 PST.*

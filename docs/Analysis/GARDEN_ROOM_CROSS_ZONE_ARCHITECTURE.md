@@ -1,8 +1,10 @@
 # What generalizes across Earthcall’s workshops?
 
-**Living technical report · Garden Room through Atomic v23 with coordinated Zone saving · 24 December 2026**
+**Living technical report · Garden Room through Atomic v23 and Garden Radiance · 24 December 2026**
 
 **Finding.** Pixel Atelier and Shape Garden can both supply newly created works to one Home. They share a rule for *which work comes next*. They still use different means to find works, verify a change and display the result. Pixel Atelier and Tide Studio now use one compiler for two independently ordered collections. Both use A and B. Home can restore the correct A even after the workshop unlists it. Integrating an unfamiliar kind of work still requires someone who knows the workshop’s vocabulary to write the connection.
+
+**Radiance.** A [17 × 16 painting](#radiance-after-an-interrupted-save) reopened with both corner strokes and a live link from Home to the original.
 
 **Interrupted saving.** A [committed group](#coordinated-zone-saving) can finish on restart even when the writer exited between two Zone replacements.
 
@@ -222,11 +224,11 @@ Generating Law data reduces engine specialization. A human still needs to unders
 | Witness | Observation | Limit |
 |---|---|---|
 | [Ordering and seed checks](../../tests/zones/garden_room_offers_test.py) | Ten tests passed through v18, including launch selection, permutation checks, malformed offers and separation of ranking from grouped projection. | The Python predicate evaluator is a separate implementation of a small condition subset. |
-| [Continuity v19](../../scripts/garden_room.py#L1508) | Imported history, painting identity, pinned C, Ink texture and the selected sculpture survived two launches. | The desktop fixture assumes the recorded December 22 source. Playable rooms have no fixed page count. |
+| [Continuity v19](../../scripts/garden_room.py#L1513) | Imported history, painting identity, pinned C, Ink texture and the selected sculpture survived two launches. | The desktop fixture assumes the recorded December 22 source. Playable rooms have no fixed page count. |
 | [Orientation v18 walkthrough](../../scratch/probes/garden_room_walk.hpp#L338) | A tilted box and a sphere. Denied serial plus ten visual access cases preserved the sphere. The failed request image survived reopening byte for byte, retry cleared the notice and the box reopened. Each axis matched the workshop and the 15°/25° preset within 1e-5 in normalized vector distance. | All ten standard Home image pairs matched byte for byte in addition to the failure/reopen pair. The strict preset comparison ran on a disposable seed. A separate populated copy exercised the notice, direction match and retry with the imported art. These checks concern static generated solids. |
-| [Projections v17 walkthrough](../../scripts/garden_room.py#L1606) | Four launches each on a fresh seed and a copy with imported artwork. After refusal the Home image matched byte for byte on restart. Retry selected the second work, which reopened before withdrawal. | The denial matrix targets Next solid. The direct route shares the group and has a successful traversal. It has no separate denial matrix. |
-| [Tide v15 walkthrough](../../scripts/garden_room.py#L1598) | The full run matched ten Home view pairs. A focused follow-up denied the tide borrow and changed the field after unlisting across three processes. | This tests live continuation for one invited field. No new GPU backend or universal permission claim. |
-| [Full v14 walkthrough](../../scripts/garden_room.py#L1606) | Ten pairs of Home views matched byte for byte. The run included history faults, restart, pinning, listing, navigation and checkpoint interruptions. | It does not run every older trial branch. In particular, the listings branch replaces the v12-only live branch. |
+| [Projections v17 walkthrough](../../scripts/garden_room.py#L1611) | Four launches each on a fresh seed and a copy with imported artwork. After refusal the Home image matched byte for byte on restart. Retry selected the second work, which reopened before withdrawal. | The denial matrix targets Next solid. The direct route shares the group and has a successful traversal. It has no separate denial matrix. |
+| [Tide v15 walkthrough](../../scripts/garden_room.py#L1603) | The full run matched ten Home view pairs. A focused follow-up denied the tide borrow and changed the field after unlisting across three processes. | This tests live continuation for one invited field. No new GPU backend or universal permission claim. |
+| [Full v14 walkthrough](../../scripts/garden_room.py#L1611) | Ten pairs of Home views matched byte for byte. The run included history faults, restart, pinning, listing, navigation and checkpoint interruptions. | It does not run every older trial branch. In particular, the listings branch replaces the v12-only live branch. |
 | [Focused provider check](../../scratch/probes/garden_room_walk.hpp#L329) | The later three-process denial check passed on blank and populated copies. Both logs contain the denied serial write. | The two workshops use separate routes. No cross-provider transaction was attempted. |
 | [Withdrawal and subsequent edit](../../scratch/probes/garden_room_walk.hpp#L433) | The original and wall shared the cell after restart. The later painted square appeared at Home. | This is evidence of behavior. The Person still decides which behavior is appropriate. |
 
@@ -457,7 +459,7 @@ Run `python3 -B scripts/garden_room.py --atomic --verify` with the recorded v22 
 
 ## Absence at publication
 
-**The question.** Home can retain its original display Relation while a second Relation changes whether the exhibit is permitted. For the [disposable test](../../scripts/garden_room.py#L1389), the candidate must have no outgoing `fixture-suspended` Relation to Shape Garden. This is a synthetic route restriction. It makes no claim about Zach’s intended jurisdiction for the playable room.
+**The question.** Home can retain its original display Relation while a second Relation changes whether the exhibit is permitted. For the [disposable test](../../scripts/garden_room.py#L1394), the candidate must have no outgoing `fixture-suspended` Relation to Shape Garden. This is a synthetic route restriction. It makes no claim about Zach’s intended jurisdiction for the playable room.
 
 **Mechanism.** A successful direct negation of a Related leaf records the publishing subject’s query, including the type and the resolved far-end identifier. A wildcard stays a wildcard. A missing event participant cannot silently become one. [Validation](../../src/ZonesOfEarth/AuthorsOfLaw/ConditionModel.cpp#L113) checks original Zone coverage and searches both the live graph and endpoint candidates using the same direction and saved-name rules as the ordinary predicate. The full scan covers retargeting that an index might miss. Membership, policy, positive witnesses, scalar evidence and transfer endpoints still have to pass before publication.
 
@@ -477,7 +479,7 @@ Run `python3 -B scripts/garden_room.py --atomic --verify` with the recorded v22 
 
 ## Mixed branch evidence
 
-**What the three clicks prove.** The [temporary Next Solid Law](../../scripts/garden_room.py#L1407) adds a condition to the original candidate checks. Either fixtureFirst or fixtureBackup must be true, or an allowance Relation must exist. The [desktop probe](../../scratch/probes/garden_room_walk.hpp#L667) counts attempts through TransferPolicy.
+**What the three clicks prove.** The [temporary Next Solid Law](../../scripts/garden_room.py#L1412) adds a condition to the original candidate checks. Either fixtureFirst or fixtureBackup must be true, or an allowance Relation must exist. The [desktop probe](../../scratch/probes/garden_room_walk.hpp#L667) counts attempts through TransferPolicy.
 
 | Evidence at evaluation | Change during publication | Backup read attempts | Home |
 |---|---|---|---|
@@ -503,7 +505,7 @@ Run `python3 -B scripts/garden_room.py --atomic --verify` with the recorded v22 
 
 ## Source roster continuity
 
-**One departure, two legitimate contracts.** In the [paired desktop trials](../../scripts/garden_room.py#L1418) Home starts on sculpture 6. While the same recheck Law runs, the [probe](../../scratch/probes/garden_room_walk.hpp#L858) removes sculpture 7 from Shape Garden’s ordered Object roster and restores the same pointer in the same position. It leaves Formation membership and the work’s Properties alone.
+**One departure, two legitimate contracts.** In the [paired desktop trials](../../scripts/garden_room.py#L1423) Home starts on sculpture 6. While the same recheck Law runs, the [probe](../../scratch/probes/garden_room_walk.hpp#L858) removes sculpture 7 from Shape Garden’s ordered Object roster and restores the same pointer in the same position. It leaves Formation membership and the work’s Properties alone.
 
 | Next Solid route | First click | Clean retry |
 |---|---|---|
@@ -520,7 +522,7 @@ Run `python3 -B scripts/garden_room.py --atomic --verify` with the recorded v22 
 
 ## Named participant continuity
 
-**What changed.** A checked route can now name the member and the particular relationship that must hold throughout dispatch. The [trial manifest](../../scripts/garden_room.py#L1430) adds one entry to the existing read set.
+**What changed.** A checked route can now name the member and the particular relationship that must hold throughout dispatch. The [trial manifest](../../scripts/garden_room.py#L1435) adds one entry to the existing read set.
 
 ```json
 {"continuousSourceMembers":[{"member":"object-11","via":"formation"}]}
@@ -543,7 +545,7 @@ The [adapter](../../scripts/garden_room_main.cpp#L443) resolves the identifier a
 
 ## Relation-selected membership
 
-**Who must remain a member?** Zach asked for the Relation and the Formation to answer separate parts of that question. Both [trial manifests](../../scripts/garden_room.py#L1434) use the same addition to the Next Solid read set.
+**Who must remain a member?** Zach asked for the Relation and the Formation to answer separate parts of that question. Both [trial manifests](../../scripts/garden_room.py#L1439) use the same addition to the Next Solid read set.
 
 ```json
 {
@@ -589,7 +591,7 @@ The existing Relation codec carries the role in ShapeGarden’s zone.ecform. Swa
 
 **Costs and limits.** Source discovery scans loaded rosters for each candidate Object. Restoration scans the admitted Zones and relevant roster for each qualified member. The delayed path temporarily copies affected documents. This covers direct Object members of retained Formations in the identity store. It does not establish a general solution for multiple same-named members in one Formation, arbitrary borrowed Singular kinds, legacy ambiguous records, snapshot import or crashes between the two writes. The loader stages the stored graph for one holder. It does not provide a transaction across all Zone admissions.
 
-**Verification.** The [launcher](../../scripts/garden_room.py#L1443) removes membershipFixture before each second process and reads both saved documents before and after that process. The [runtime probe](../../scratch/probes/garden_room_walk.hpp#L956) verifies identity and repeats the interrupted-membership, retargeting and unrelated-departure clicks for both endpoints. [Codec tests](../../tests/law/universal_singular_creation_test.cpp#L41) exercise a same-named local shadow, root identity, missing and duplicate sources, and a repeat write.
+**Verification.** The [launcher](../../scripts/garden_room.py#L1448) removes membershipFixture before each second process and reads both saved documents before and after that process. The [runtime probe](../../scratch/probes/garden_room_walk.hpp#L956) verifies identity and repeats the interrupted-membership, retargeting and unrelated-departure clicks for both endpoints. [Codec tests](../../tests/law/universal_singular_creation_test.cpp#L41) exercise a same-named local shadow, root identity, missing and duplicate sources, and a repeat write.
 
 **Results.** The first writer correctly refused to save ShapeGarden without its named Laws loaded. The corrected writer holds ShapeGarden’s Law closure for that process only. The reader uses the original held Zones. Both endpoint variants passed after restart. Comparison with the sibling snapshot trial showed no loss of existing Relation type and endpoint tuples or Law references in either identity. The only added tuple in the workshop was the selected featured-work edge. Eight CTest targets, 21 Python tests and 19 isolated desktop phases passed. The successful walkthrough reused the compiled verifier after the writer manifest change. Preparing the playable launcher preserved all 630 data files byte for byte.
 
@@ -601,7 +603,7 @@ The existing Relation codec carries the role in ShapeGarden’s zone.ecform. Swa
 
 [Before identity-store hydration](../../src/ZonesOfEarth/ZoneManager.cpp#L1357), recovery checks every target before changing any. It skips already published bytes and installs the remaining documents only over the expected prior versions. Recovery never replays the Law that produced them. Unexpected content or a damaged journal blocks hydration and leaves the journal in place for investigation. Ordinary identity writers refuse while a journal is pending. Preserve the complete data root on conflict. Deleting the journal can expose a mixed save.
 
-| Forced exit or conflict in the [disposable trial](../../scripts/garden_room.py#L1446) | Observation |
+| Forced exit or conflict in the [disposable trial](../../scripts/garden_room.py#L1451) | Observation |
 |---|---|
 | Before journal rename | Both original files stayed byte-identical |
 | After Shape Garden rename | Workshop changed, Home still old, committed journal present |
@@ -612,6 +614,20 @@ The existing Relation codec carries the role in ShapeGarden’s zone.ecform. Swa
 **Cost and limits.** The journal holds complete prior bytes and proposed documents. Temporary memory, disk use and verification I/O scale with the participating data. The checksum detects accidental corruption and provides no authentication. This is local process-exit recovery for a single writer. Raw file readers may see intermediate versions. It provides no cross-process writer lock, filesystem power-loss guarantee or recovery of uncommitted temporary files. Higher-priority .ecsave files block grouped .ecform publication. Recovery depends on current write permission.
 
 **Verification.** [Native isolation cases](../../tests/zones/zone_native_save_isolation_test.cpp) cover refusal before commit, successful grouped writes, shared-root conflicts, coalescing and journal corruption. Eight CTest targets and 21 Python tests passed. The atomic walkthrough passed 22 phases including expected exits. Both role variants retained all previous Relation type and endpoint tuples and Law references against the snapshot control. The four ordinary workshop phases passed with both Home frames byte-identical across restart. The launcher rebuild preserved all 630 playable data files.
+
+## Radiance after an interrupted save
+
+Zach commissioned variable painting sizes and full-cell ink, then asked to continue after the visual redesign. Merge `4088ec77a` brought the Radiance and WebGPU changes together with coordinated saving. [Canvas authoring](../../scripts/garden_canvas.py) supplies the sizing and paint Laws. This pass adds [test-only C++ pointer input and cell checks](../../scratch/probes/garden_room_walk.hpp#L1871) and a [Python verifier](../../scripts/garden_room.py#L1758). The production save code needs no knowledge of rows, columns, frames or ink.
+
+Run `python3 -B scripts/garden_room.py --atomic --verify --verify-canvas` on a desktop with the Atomic trial prerequisites. The test dresses and upgrades a disposable copy, then launches three processes.
+
+1. Create a painting, widen it to 17 × 16, paint the top left and use ordinary Save & Home. Identify the original by the new painting key. The first attempt looked for page four and inspected an older work because five already existed.
+2. Paint the top right, hang the painting and pin it. **Only the interrupted writer** defers Save & Home, Hang Painting and Pin Current into one explicit group. Hang alone normally writes Home, which an earlier trial detected by comparing bytes. Exit 84 immediately after replacing Pixel Atelier leaves both strokes on disk, Home byte-identical to its prior version and a committed journal.
+3. Restore the ordinary manifest and reopen. Decode all 272 visible cells independently of the renderer. Only (0, 0) and (16, 0) carry ink, both in the original colour. Home stores the new key and the journal is gone. The wall holds a weak reference to the same live canvas cell as the easel and the uniquely selected original. Inspect `canvas/recovered-painting.png` in the trial directory for the recovered view.
+
+**Evidence.** Two independent recovered Home PNGs matched byte for byte at 2560 × 1440. In the final disposable `canvas/data/zones/PixelAtelier/zone.ecform`, `atelier-sheet.branch-3` retained both `branched-from` → `atelier-sheet` and `authored-by` → the fixture’s existing Person `did:earthcall:dmvokvvtp4jwmhhkyzv23xanzyukspdv5aykm7okru3mdidyncga`. The four Python suites (canvas, Radiance, offers and continuity) passed 46 tests. All five focused native tests passed (authored noise, controls over solids, Zone save isolation, action model and Home neighbors).
+
+**Boundary.** The playable controls still save separately. Group recovery applies once a caller submits a group. It cannot join independent earlier clicks or recover an edit still in memory. A useful next test would pin this work, change the easel to a differently sized original and interrupt a group while those identities differ. The [Person checks](../Agenda/Tasks/For%20Zach/Person%20Verification%20List.md#paintings-of-any-size) cover appearance and responsiveness.
 
 ## Maintaining this report
 
@@ -672,3 +688,5 @@ Record the edition and source revision or working-tree state, human request, cha
 - **[Coordinated Zone saving](../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#coordinated-zone-saving).** Tested process exits on both sides of commit and during recovery. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T08:48:56-08:00 PST.*
 - **2026-12-24 · [Authored painting size](../Agenda/Tasks/Specific%20Tasks/Zones%20and%20Ourverse/Atelier_Authored_Size/Atelier_Authored_Size.md).** Zach asked to author a painting's dimensions and for ink to fill its half of each shared edge. A painting is now one expression whose size is five numbers and whose cells are one number each; its columns and rows travel with it through the same shared bindings as its canvas, so Home, new paintings and reopening follow without new routes. Remaining C++: none added. Decisive witness: a 24 x 16 picture painted by pointer reads back from the saved file in all 384 cells. Counterexample found: a `copy` binding ignores its function's guard, so a guarded write must read its value through an ordinary binding. Limits: 32 cells a side, bounded by shader compile time; software GPU only. *Claude Code / session `session_01XS3MrXotdYBaqrKqtcZUhm` / 2026-12-24.*
 - **2026-12-24 · [Controls in front, and noise that draws](../Agenda/Tasks/Specific%20Tasks/Rendering%20and%20OntoMath/Authored_Noise_And_Controls_In_Front/Authored_Noise_And_Controls_In_Front.md).** Zach asked for the two renderer faults found while dressing the rooms to be fixed. A Zone's controls no longer depend on it holding a medium or a Screen picture, and authored `Noise` draws in every shader. No room data, Law or route changed; the change is C++ inside the renderer channel, and 2D-over-3D order is still not authorable. *Claude Code / session `session_01XS3MrXotdYBaqrKqtcZUhm` / 2026-12-24 08:50 UTC.*
+
+- **[Radiance after an interrupted save](#radiance-after-an-interrupted-save).** Verified ordinary Save & Home followed by an interrupted grouped save and a fresh-process reopen. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:19:31-08:00 PST.*

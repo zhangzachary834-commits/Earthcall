@@ -1868,6 +1868,44 @@ static void run(Session& session,const std::string& phase) {
                  <<" bindMs="<<session.lastBindMs<<std::endl;
         return;
     }
+    if (phase=="canvas-create" || phase=="canvas-write" || phase=="canvas-reopen") {
+        auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
+        auto* desk=studio.formation().findMemberByIdentifier("atelier-artwork");
+        require(desk && read(*desk,"rows")==PropertyValue(16.),"Missing sized desk");
+        if (phase=="canvas-create") {
+            click(176,80); click(945,457); click(394,610);
+            click(209,154); click(1140,610);
+            require(read(*desk,"columns")==PropertyValue(17.),"Width did not change");
+            return;
+        }
+        require(read(*desk,"columns")==PropertyValue(17.) &&
+                read(*desk,"page")!=PropertyValue(0.),"Lost painting dimensions or selection");
+        if (phase=="canvas-write") {
+            click(176,80); click(630,154); click(1140,610);
+            click(1098,82); click(98,316);
+        }
+        auto& wall=*Session::target("atelier-exhibit");
+        auto cell=wall.getPropertyCell("canvas");
+        require(cell.valid() && wall.getPropertyCellMode("canvas")==CellOwnershipMode::Weak &&
+                cell==desk->getPropertyCell("canvas"),"Home lost the shared canvas");
+        int hits=0;
+        for (auto& o:studio.getOwnedObjects()) {
+            if (!o || !o->hasDynamicProperty("isPainting") || read(*o,"isPainting")!=PropertyValue(true)
+                || read(*o,"paintingKey")!=read(*desk,"activeWork")) continue;
+            ++hits;
+            require(read(wall,"pinnedKey")==read(*o,"paintingKey") &&
+                    cell==o->getPropertyCell("canvas"),"Wrong original on wall");
+        }
+        require(hits==1,"Expected one active original");
+        if (phase=="canvas-write") {
+            interruptTarget=SaveSystem::zoneIdentityPath("PixelAtelier");
+            interruptAfterRename=true;
+            mgr.persistZoneGroup({Session::index("PixelAtelier"),Session::index("SwatchHouse")});
+            throw std::runtime_error("Missed interrupted painting save");
+        }
+        capture("recovered-painting");
+        return;
+    }
     if (phase=="choose") {
         capture("start");
         click(640,200);
