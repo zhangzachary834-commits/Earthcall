@@ -39,12 +39,6 @@ std::unique_ptr<Node> binary(Op op, std::unique_ptr<Node> a,
     n->children.push_back(std::move(b));
     return n;
 }
-std::unique_ptr<Node> unary(Op op, std::unique_ptr<Node> a) {
-    auto n = std::make_unique<Node>();
-    n->op = op;
-    n->children.push_back(std::move(a));
-    return n;
-}
 std::unique_ptr<Node> vector3(std::unique_ptr<Node> x,
                               std::unique_ptr<Node> y,
                               std::unique_ptr<Node> z) {
@@ -58,76 +52,43 @@ std::unique_ptr<Node> vector3(std::unique_ptr<Node> x,
 std::unique_ptr<Node> direction(const char* x, const char* y, const char* z) {
     return vector3(value(x), value(y), value(z));
 }
-std::unique_ptr<Node> clone(const Node& n) {
-    return std::make_unique<Node>(n);
-}
 std::unique_ptr<Node> maxNode(std::unique_ptr<Node> a,
                               std::unique_ptr<Node> b) {
     // Existing OntoMath Intersection is the generic component/scalar max
-    // operation in CPU and WGSL lowering; no Blinn-Phong-specific opcode.
+    // operation in CPU and WGSL lowering; no shading-specific opcode.
     return binary(Op::Intersection, std::move(a), std::move(b));
 }
 
-// Historical direct Blinn-Phong is compatibility DATA, not renderer law.
+// The response a Material gets when no Person has authored one: diffuse reflection
+// only. The Blinn-Phong highlight that used to be added here is gone at Zach's
+// request (2026-12-23); a Person who wants a highlight authors it in responseExpr,
+// where `specular` and `shininess` remain bindable Properties of the Material.
 // wi follows Earthcall transport convention source -> receiver, so the
 // traditional receiver -> source light direction is -wi.
-std::shared_ptr<OntoMath::Piecewise> legacyDirectResponse() {
+std::shared_ptr<OntoMath::Piecewise> defaultDirectResponse() {
     auto lightDir = binary(
         Op::Scale, number(-1.0),
         direction(OntoMath::kWiXVar, OntoMath::kWiYVar, OntoMath::kWiZVar));
-
     auto diffuseCosine = maxNode(
-        binary(Op::Dot, value(OntoMath::kSurfaceNormalVar), clone(*lightDir)),
+        binary(Op::Dot, value(OntoMath::kSurfaceNormalVar), std::move(lightDir)),
         number(0.0));
-
     auto diffuseScalar = binary(
-        Op::Scale, bind("diffuse"), clone(*diffuseCosine));
+        Op::Scale, bind("diffuse"), std::move(diffuseCosine));
     auto diffuseEnvelope = binary(
         Op::Scale, std::move(diffuseScalar),
         value(OntoMath::kLegacyDiffuseIncidentVar));
     auto diffuseRgb = binary(
         Op::Hadamard, value(OntoMath::kSurfaceColorVar),
         std::move(diffuseEnvelope));
-
-    auto halfVector = unary(
-        Op::Normalize,
-        binary(Op::Add,
-               std::move(lightDir),
-               direction(OntoMath::kWoXVar, OntoMath::kWoYVar,
-                         OntoMath::kWoZVar)));
-    auto specularCosine = maxNode(
-        binary(Op::Dot, value(OntoMath::kSurfaceNormalVar),
-               std::move(halfVector)),
-        number(0.0));
-    auto specularExponent = maxNode(bind("shininess"), number(1.0));
-    auto specularPower = binary(
-        Op::Pow, std::move(specularCosine), std::move(specularExponent));
-    auto specularScalar = binary(
-        Op::Scale, bind("specular"), std::move(specularPower));
-    auto specularRgb = binary(
-        Op::Scale, std::move(specularScalar),
-        value(OntoMath::kLegacySpecularIncidentVar));
-
-    auto lit = binary(Op::Add, clone(*diffuseRgb), std::move(specularRgb));
-    auto specularGate = binary(
-        Op::Sub, number(0.0001), clone(*diffuseCosine));
-
-    auto out = std::make_shared<OntoMath::Piecewise>();
-    OntoMath::Piecewise::Piece front;
-    front.whereLEZero = std::shared_ptr<Node>(specularGate.release());
-    front.mathNode = std::shared_ptr<Node>(lit.release());
-    out->pieces.push_back(std::move(front));
-
-    OntoMath::Piecewise::Piece fallback;
-    fallback.mathNode = std::shared_ptr<Node>(diffuseRgb.release());
-    out->pieces.push_back(std::move(fallback));
-    return out;
+    return std::make_shared<OntoMath::Piecewise>(
+        OntoMath::Piecewise::continuous(
+            std::shared_ptr<Node>(diffuseRgb.release())));
 }
 
 // Historical ambient receiver coefficient, likewise ordinary data. The
 // environment incident vector already contains the compatibility source/chroma
 // envelope; Material owns how that incident radiance becomes surface RGB.
-std::shared_ptr<OntoMath::Piecewise> legacyEnvironmentResponse() {
+std::shared_ptr<OntoMath::Piecewise> defaultEnvironmentResponse() {
     auto scaledEnvironment = binary(
         Op::Scale, bind("ambient"), value(OntoMath::kEnvironmentRadianceVar));
     auto reflected = binary(
@@ -138,17 +99,17 @@ std::shared_ptr<OntoMath::Piecewise> legacyEnvironmentResponse() {
             std::shared_ptr<Node>(reflected.release())));
 }
 
-void seedLegacyCompatibilityIfUnspecified(Material& material) {
-    // Absence means the historical compatibility law, now expressed as data.
+void seedDefaultResponseIfUnspecified(Material& material) {
+    // Absence means the default response above, expressed as data.
     // A Person-authored direct response remains sovereign. If direct response
-    // was already authored, do not smuggle legacy environment reflection in.
+    // was already authored, do not smuggle default environment reflection in.
     const bool hadDirectResponse = bool(material.responseExpr);
     if (!material.responseExpr) {
-        material.responseExpr = legacyDirectResponse();
+        material.responseExpr = defaultDirectResponse();
         material.bumpResponseRevision();
     }
     if (!hadDirectResponse && !material.environmentResponseExpr) {
-        material.environmentResponseExpr = legacyEnvironmentResponse();
+        material.environmentResponseExpr = defaultEnvironmentResponse();
         material.bumpEnvironmentResponseRevision();
     }
 }
@@ -166,12 +127,12 @@ void MaterialManager::rebuildIndex() {
 void MaterialManager::ensureDefault() {
     for (const auto& m : _materials) {
         if (m && m->name() == "default") {
-            seedLegacyCompatibilityIfUnspecified(*m);
+            seedDefaultResponseIfUnspecified(*m);
             return;
         }
     }
     auto material = std::make_shared<Material>("default");
-    seedLegacyCompatibilityIfUnspecified(*material);
+    seedDefaultResponseIfUnspecified(*material);
     _materials.insert(_materials.begin(), std::move(material));
     rebuildIndex();
 }
@@ -192,7 +153,7 @@ void MaterialManager::add(const std::shared_ptr<Material>& m) {
     // with no response while the seeded one sat unreachable: everything inheriting
     // from it rendered black.
     if (m->name() == "default") {
-        seedLegacyCompatibilityIfUnspecified(*m);
+        seedDefaultResponseIfUnspecified(*m);
         auto it = _materialIndexByName.find("default");
         if (it != _materialIndexByName.end() && it->second < _materials.size()) {
             _materials[it->second] = m;

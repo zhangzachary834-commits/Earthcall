@@ -50,8 +50,8 @@ public:
     // an object drawn with the default material looks identical to before.
     glm::vec3 baseColor{1.0f, 1.0f, 1.0f}; // albedo tint; multiplies any face texture
     float opacity   = 1.0f;                // 1 = opaque
-    float shininess = 32.0f;               // Blinn-Phong specular exponent (was global)
-    float specular  = 1.0f;                // specular strength     (was light specular)
+    float shininess = 32.0f;               // no built-in effect; a responseExpr may Bind it
+    float specular  = 1.0f;                // no built-in effect; a responseExpr may Bind it
     float ambient   = 0.2f;                // ambient coefficient   (was light ambient)
     float diffuse   = 0.8f;                // diffuse coefficient   (was light diffuse)
 

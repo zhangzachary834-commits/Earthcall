@@ -2148,11 +2148,10 @@ int main() {
         renderer.setRadianceSourceCoefficients(1.0f, 0.2f, 0.8f, 1.0f);
     }
 
-    // --- LEGACY DIRECT RESPONSE MIGRATION PIXEL PARITY ----------------------
-    // The old source API may still carry independent diffuse/specular weights,
-    // but SDF execution must receive one honest incident RGB plus compatibility
-    // lobe scalars. The inherited material.default response reproduces the old
-    // Blinn-Phong answer; no renderer-owned lobe formula participates.
+    // --- DEFAULT RESPONSE HAS NO HIGHLIGHT -----------------------------------
+    // The old source API may still carry independent diffuse/specular weights.
+    // The inherited material.default response reflects the diffuse one and adds
+    // no highlight, even at the angle where Blinn-Phong would peak.
     {
         auto legacyDirectMat = materials.create("webgpu_legacy_direct_migration");
         legacyDirectMat->baseColor = glm::vec3(0.5f, 0.25f, 1.0f);
@@ -2181,8 +2180,7 @@ int main() {
         renderer.setRadianceAngular(nullptr, 0);
         renderer.setRadianceVisibilityEnabled(false);
         // Deliberately adversarial old API: diffuse and specular use
-        // DIFFERENT RGB chroma. Old no-chi SDF semantics consumed these
-        // vectors independently; the authored default must preserve that fact.
+        // DIFFERENT RGB chroma, so a surviving highlight would be visible.
         renderer.setRadianceSourceCoefficients(1.0f, 0.0f, 0.2f, 0.4f);
         renderer.setLight(glm::vec3(0.0f, 0.0f, 2.0f),
                           glm::vec3(0.0f),
@@ -2205,21 +2203,16 @@ int main() {
         unsigned char migratedLegacyPixel[4];
         readCentre(migratedLegacyPixel);
         std::printf(
-            "legacy direct migration pixel=(%d,%d,%d) expected~(128,56,23)\n",
+            "legacy direct migration pixel=(%d,%d,%d) expected~(26,5,10)\n",
             migratedLegacyPixel[0], migratedLegacyPixel[1],
             migratedLegacyPixel[2]);
 
-        // Exact front-center is (.50,.22,.09) -> (128,56,23). The 16x16
-        // sample is slightly off-axis, mostly narrowing the shiny lobe.
-        assert(migratedLegacyPixel[0] >= 108 &&
-               migratedLegacyPixel[0] <= 140 &&
-               migratedLegacyPixel[1] >= 42 &&
-               migratedLegacyPixel[1] <= 72 &&
-               migratedLegacyPixel[2] >= 14 &&
-               migratedLegacyPixel[2] <= 38 &&
-               migratedLegacyPixel[0] > migratedLegacyPixel[1] + 45 &&
-               migratedLegacyPixel[1] > migratedLegacyPixel[2] + 15 &&
-               "authored default response failed arbitrary legacy diffuse/specular RGB parity");
+        // Exact front-center is (.10,.02,.04) -> (26,5,10). With the removed
+        // Blinn-Phong lobe it was (.50,.22,.09) -> (128,56,23).
+        assert(std::abs(int(migratedLegacyPixel[0]) - 26) <= 3 &&
+               std::abs(int(migratedLegacyPixel[1]) - 5) <= 3 &&
+               std::abs(int(migratedLegacyPixel[2]) - 10) <= 3 &&
+               "the default response must be diffuse only, with no highlight");
 
         renderer.setRadianceField(nullptr, 0);
         renderer.setRadianceSourceCoefficients(1.0f, 0.2f, 0.8f, 1.0f);
@@ -2549,10 +2542,11 @@ int main() {
             return value;
         };
         assert(std::abs(readBoundNumber("diffuse") - 0.31) < 1e-6 &&
-               std::abs(readBoundNumber("specular") - 0.27) < 1e-6 &&
-               std::abs(readBoundNumber("shininess") - 11.0) < 1e-6 &&
                std::abs(readBoundNumber("ambient") - 0.09) < 1e-6 &&
                "inherited response equation bound default Material values instead of receiver values");
+        assert(resolvedInherited.responseBindings.count("specular") == 0 &&
+               resolvedInherited.responseBindings.count("shininess") == 0 &&
+               "the default response must not depend on specular or shininess");
 
         auto localRoot = vectorNode(0.2, 0.3, 0.4);
         legacyInherited->responseExpr =

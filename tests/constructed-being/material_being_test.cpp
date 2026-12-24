@@ -162,7 +162,7 @@ int main() {
         std::printf("  bind:     OntoMath Bind reads live/persisted Material PropertyPaths\n");
     }
 
-    // --- 2. The default material preserves the old global shading ------------
+    // --- 2. The default material reflects diffusely, with no highlight --------
     {
         MaterialManager mm;
         auto def = mm.defaultMaterial();
@@ -175,24 +175,21 @@ int main() {
         assert(nearf(def->shininess, 32.0f));
         assert(nearf(def->baseColor.r, 1.0f) && nearf(def->baseColor.g, 1.0f) && nearf(def->baseColor.b, 1.0f));
         assert(def->responseExpr &&
-               "legacy direct Blinn-Phong must now exist only as authored Material math");
+               "the default direct response must exist as authored Material math");
         assert(def->environmentResponseExpr &&
-               "legacy default environment response should be authored OntoMath");
+               "the default environment response should be authored OntoMath");
 
         std::set<std::string> directBindings;
         for (const auto& piece : def->responseExpr->pieces) {
             if (piece.mathNode) piece.mathNode->collectPropertyBindings(directBindings);
             if (piece.whereLEZero) piece.whereLEZero->collectPropertyBindings(directBindings);
         }
-        assert(directBindings.size() == 3 &&
-               directBindings.count("diffuse") == 1 &&
-               directBindings.count("specular") == 1 &&
-               directBindings.count("shininess") == 1);
+        assert(directBindings.size() == 1 && directBindings.count("diffuse") == 1 &&
+               "the default must not depend on specular or shininess");
 
-        // Deliberately adversarial legacy lobe RGB: diffuse and specular
-        // have different chroma. With n=L=V=(0,0,1), both geometric lobes are 1.
+        // n=L=V=(0,0,1) is where a highlight would peak, and the specular incident
+        // is nonzero, so any surviving Blinn-Phong lobe would add (.40,.20,.05).
         // diffuse = surfaceColor * .8 * (.25,.10,.05) = (.10,.02,.04)
-        // specular = 1 * (.40,.20,.05), total = (.50,.22,.09).
         const std::map<std::string, PropertyValue> directVars{
             {OntoMath::kSurfaceNormalVar, PropertyValue(glm::vec3(0.0f, 0.0f, 1.0f))},
             {OntoMath::kSurfaceColorVar, PropertyValue(glm::vec3(0.5f, 0.25f, 1.0f))},
@@ -211,8 +208,8 @@ int main() {
         const auto directValue = def->responseExpr->evaluate(directVars, def.get());
         assert(directValue && std::holds_alternative<glm::vec3>(*directValue));
         const glm::vec3 directRgb = std::get<glm::vec3>(*directValue);
-        assert(nearf(directRgb.x, 0.50f) && nearf(directRgb.y, 0.22f) &&
-               nearf(directRgb.z, 0.09f));
+        assert(nearf(directRgb.x, 0.10f) && nearf(directRgb.y, 0.02f) &&
+               nearf(directRgb.z, 0.04f));
 
         std::set<std::string> envBindings;
         for (const auto& piece : def->environmentResponseExpr->pieces) {
@@ -236,7 +233,7 @@ int main() {
         Material defaultRestored = Material::fromJson(defaultSaved);
         assert(defaultRestored.responseExpr);
         assert(defaultRestored.environmentResponseExpr);
-        std::printf("  default: direct Blinn-Phong and environment compatibility are authored Material equations\n");
+        std::printf("  default: diffuse and environment responses are authored Material equations, with no highlight\n");
     }
 
     // --- 3. Manager ownership, resolution, and the undeletable default -------
