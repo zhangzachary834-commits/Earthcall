@@ -2852,8 +2852,14 @@ int main() {
                       "sourceTransportSignedStep guards finite-difference fallback behind !kHasAnalyticGrad");
                 check(progAnalytic.wgsl.find("diff > 0.0") == std::string::npos,
                       "Renderer never infers a dark receiver from dot(n,L): Material math owns that");
-                check(progAnalytic.wgsl.find("if (shapedRadiance > 0.0) {") != std::string::npos,
-                      "Visibility is queried only when the source transports radiance");
+                {
+                    const auto gate = progAnalytic.wgsl.find("if (any(receiverResponse != vec3<f32>(0.0))) {");
+                    const auto emission = progAnalytic.wgsl.find("let radialRadiance = max(lightRadiance(sourceDelta), 0.0);");
+                    const auto visible = progAnalytic.wgsl.find("pathVisibility = sourceVisibility(");
+                    check(gate != std::string::npos && emission != std::string::npos &&
+                              visible != std::string::npos && gate < emission && emission < visible,
+                          "Emission and visibility are evaluated only for light the Material reflects");
+                }
                 check(progAnalytic.wgsl.find("let directRadiance = shapedRadiance * pathVisibility") != std::string::npos,
                       "Direct radiance expression is preserved inside lighting guard");
 

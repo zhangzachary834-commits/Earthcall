@@ -218,6 +218,15 @@ private:
         std::map<std::string, std::vector<float>> params;
     };
     std::map<MeshResponseKey, MeshResponseMemo> _meshResponsePrograms;
+    // The previous mesh draw's answer, valid only while every input below is equal.
+    struct MeshResponseUse {
+        std::shared_ptr<OntoMath::Piecewise> direct, environment;
+        uint32_t directRevision = 0, environmentRevision = 0;
+        std::string bindingIdentity;
+        const MeshPipeline* pipeline = nullptr;
+        std::string paramIdentity;
+    };
+    MeshResponseUse _lastMeshResponse;
 
     // ---- Flat-colour pipelines (unlit: overlays, gizmos, wireframe, all 2D) ----
     // OpenGL could change blend and depth state between draws; WebGPU bakes them
@@ -290,6 +299,11 @@ private:
         std::string responseLayoutBindingIdentity;
         bool responseLayoutValid = false;
         sdfwgsl::ResponseExpressionLayout cachedResponseLayout;
+        const OntoMath::Piecewise* environmentLayoutExprPtr = nullptr;
+        uint32_t environmentLayoutRevision = 0xffffffffu;
+        std::string environmentLayoutBindingIdentity;
+        bool environmentLayoutValid = false;
+        sdfwgsl::ResponseExpressionLayout cachedEnvironmentLayout;
 
         bool tightAabbCached = false;
         bool tightAabbOk = false;
@@ -838,10 +852,9 @@ private:
         const geom::TessMesh* mesh = nullptr;
         const MeshPipeline* pipeline = nullptr;
         WGPUTextureView albedoView = nullptr;
-        // Exact byte identity owns batching equality. The float vector is payload,
-        // never an ordering oracle (NaN would make ordinary float ordering unsafe).
+        // The response parameters as exact bytes: both the batching identity and the
+        // upload payload. Comparing floats would make ordering unsafe under NaN.
         std::string responseParamIdentity;
-        std::vector<float> responseParams;
         bool operator<(const MeshBatchKey& o) const {
             return std::tie(mesh, pipeline, albedoView, responseParamIdentity)
                  < std::tie(o.mesh, o.pipeline, o.albedoView,
@@ -858,17 +871,23 @@ private:
         glm::mat4 model; 
         glm::mat4 normalMat; 
         glm::vec4 baseColor;
+        glm::uvec4 response{0u}; // x = first float of this receiver's response values
     };
     std::map<MeshBatchKey, std::vector<InstanceData>> _meshBatches;
+    // Batches in the order they were first submitted. The map sorts by address, which
+    // changes between launches and would reshuffle blended surfaces with it. Points at
+    // map nodes, so it is cleared wherever _meshBatches is.
+    std::vector<const std::pair<const MeshBatchKey, std::vector<InstanceData>>*> _meshBatchOrder;
     WGPUBindGroupLayout _instanceBgl = nullptr; // group(1): the instance storage buffer
 
     struct MeshUploadRecord {
-        const MeshBatchKey* key = nullptr;
-        const std::vector<InstanceData>* instances = nullptr;
+        const MeshBatchKey* key = nullptr; // mesh, pipeline and albedo; not response values
+        uint32_t instanceCount = 0;
         uint32_t firstInstance = 0;
     };
     std::vector<MeshUploadRecord> _meshRecords;
     std::vector<InstanceData> _meshPageInstances;
+    std::vector<float> _meshPageParams;
 
     std::optional<MeshBatchKey> _lastMeshBatchKey;
     std::vector<InstanceData>* _lastMeshBatchVector = nullptr;

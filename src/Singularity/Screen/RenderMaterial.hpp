@@ -80,3 +80,6 @@ class Material;
 // A dangling identifier resolves to material.default, so this never fails.
 RenderMaterial resolveRenderMaterial(const std::string& materialId, const FaceAlbedo& albedo);
 RenderMaterial resolveRenderMaterial(const Material& m, const FaceAlbedo& albedo);
+// The faces of one Object share its Material and differ only in paint: resolve once,
+// then swap the face in.
+void setFaceAlbedo(RenderMaterial& rm, const FaceAlbedo& albedo);

@@ -260,8 +260,11 @@ void Object::drawCube() const {
         currentRenderer().drawMesh(mergedCubeMesh(), resolveRenderMaterial(*mat, first));
         return;
     }
-    for (int f = 0; f < 6; ++f)
-        currentRenderer().drawMesh(cubeFace(f), resolveRenderMaterial(*mat, getFaceAlbedo(f)));
+    RenderMaterial faceMaterial = resolveRenderMaterial(*mat, first);
+    for (int f = 0; f < 6; ++f) {
+        setFaceAlbedo(faceMaterial, getFaceAlbedo(f));
+        currentRenderer().drawMesh(cubeFace(f), faceMaterial);
+    }
 }
 
 
@@ -846,9 +849,11 @@ void Object::drawComplexModel() const {
                            getSdfParameterRevision());
             return;
         }
+        if (complexData.patches.empty()) return;
+        RenderMaterial mat = resolveRenderMaterial(_materialId, {});
         for (size_t i = 0; i < complexData.patches.size(); ++i) {
             const auto& patch = complexData.patches[i];
-            const RenderMaterial mat = resolveRenderMaterial(_materialId, faceAlbedo(static_cast<int>(i)));
+            setFaceAlbedo(mat, faceAlbedo(static_cast<int>(i)));
             if (patch.type == geom::SurfacePatch::Type::Smooth) {
                 const float extent = std::max(std::abs(patch.smooth.axes.x),
                     std::max(std::abs(patch.smooth.zTrim.x), std::abs(patch.smooth.zTrim.y))) + 0.25f;
@@ -866,9 +871,12 @@ void Object::drawComplexModel() const {
     }
     // Each patch is a real face, drawn with its own face texture so the round side
     // and the flat caps can be painted independently.
-    for (size_t i = 0; i < _complexMeshes.size(); ++i)
-        r.drawMesh(_complexMeshes[i],
-                   resolveRenderMaterial(_materialId, faceAlbedo(static_cast<int>(i))));
+    if (_complexMeshes.empty()) return;
+    RenderMaterial patchMaterial = resolveRenderMaterial(_materialId, {});
+    for (size_t i = 0; i < _complexMeshes.size(); ++i) {
+        setFaceAlbedo(patchMaterial, faceAlbedo(static_cast<int>(i)));
+        r.drawMesh(_complexMeshes[i], patchMaterial);
+    }
 }
 
 void Object::drawFieldModel() const {
@@ -1085,9 +1093,12 @@ void Object::drawPolyhedron() const {
     if (_polyhedronDirty) rebuildPolyhedronMeshes();
     // Each face is a separate mesh so it binds its own painted texture, exactly
     // as the immediate-mode version did — now through the renderer boundary.
-    for (size_t f = 0; f < _polyhedronFaceMeshes.size(); ++f)
-        currentRenderer().drawMesh(_polyhedronFaceMeshes[f],
-                                   resolveRenderMaterial(_materialId, faceAlbedo(f)));
+    if (_polyhedronFaceMeshes.empty()) return;
+    RenderMaterial faceMaterial = resolveRenderMaterial(_materialId, {});
+    for (size_t f = 0; f < _polyhedronFaceMeshes.size(); ++f) {
+        setFaceAlbedo(faceMaterial, faceAlbedo(f));
+        currentRenderer().drawMesh(_polyhedronFaceMeshes[f], faceMaterial);
+    }
 }
 
 // ---------------------------------------------------------------------

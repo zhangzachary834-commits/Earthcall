@@ -4604,34 +4604,6 @@ fn fs(in: VSOut) -> FSOut {
     // Direct source transport begins here. The environment input above is not
     // consulted below this line; receiver shape lives in materialResponseEval.
 
-    let radialRadiance = max(lightRadiance(sourceDelta), 0.0);
-    var angularRadiance = 1.0;
-    if (HAS_AUTHORED_ANGULAR) {
-        if (ANGULAR_READS_OMEGA) {
-            let directionLength = length(sourceDelta);
-            if (directionLength > SOURCE_DIRECTION_EPS) {
-                let emissionOmega = sourceDelta / directionLength;
-                angularRadiance = max(lightAngular(sourceDelta, emissionOmega), 0.0);
-            } else {
-                // omega is undefined at the source singularity. Refuse this
-                // directional sample by contributing zero; never invent an axis.
-                angularRadiance = 0.0;
-            }
-        } else {
-            // A direction-independent authored alpha does not require omega.
-            angularRadiance = max(lightAngular(sourceDelta, vec3<f32>(0.0)), 0.0);
-        }
-    }
-    let shapedRadiance = radialRadiance * angularRadiance;
-    // Zero emitted transport cannot contribute to any receiver law, so visibility
-    // need not be queried. Do NOT infer receiver zero from dot(n,L): the Material
-    // response is authored math.
-    var pathVisibility = 1.0;
-    if (shapedRadiance > 0.0) {
-        pathVisibility = sourceVisibility(pf, nf, u.lightPos.xyz);
-    }
-    let directRadiance = shapedRadiance * pathVisibility;
-
     var incidentRadiance = u.directIncidentRadiance.rgb;
     if (HAS_AUTHORED_CHROMA) {
         incidentRadiance =
@@ -4663,7 +4635,36 @@ fn fs(in: VSOut) -> FSOut {
                 pf, nw, responseWi, V, surfaceColor, incidentRadiance,
                 legacyDiffuseIncident, legacySpecularIncident);
         }
-        directTerm = receiverResponse * directRadiance;
+        // Emission and visibility only scale the response, so a receiver that reflects
+        // nothing needs neither. The Material's own answer decides that; never infer
+        // receiver zero from dot(n,L), because the response is authored math.
+        if (any(receiverResponse != vec3<f32>(0.0))) {
+            let radialRadiance = max(lightRadiance(sourceDelta), 0.0);
+            var angularRadiance = 1.0;
+            if (HAS_AUTHORED_ANGULAR) {
+                if (ANGULAR_READS_OMEGA) {
+                    let directionLength = length(sourceDelta);
+                    if (directionLength > SOURCE_DIRECTION_EPS) {
+                        let emissionOmega = sourceDelta / directionLength;
+                        angularRadiance = max(lightAngular(sourceDelta, emissionOmega), 0.0);
+                    } else {
+                        // omega is undefined at the source singularity. Refuse this
+                        // directional sample by contributing zero; never invent an axis.
+                        angularRadiance = 0.0;
+                    }
+                } else {
+                    // A direction-independent authored alpha does not require omega.
+                    angularRadiance = max(lightAngular(sourceDelta, vec3<f32>(0.0)), 0.0);
+                }
+            }
+            let shapedRadiance = radialRadiance * angularRadiance;
+            var pathVisibility = 1.0;
+            if (shapedRadiance > 0.0) {
+                pathVisibility = sourceVisibility(pf, nf, u.lightPos.xyz);
+            }
+            let directRadiance = shapedRadiance * pathVisibility;
+            directTerm = receiverResponse * directRadiance;
+        }
     }
 
     let clip = u.viewProj * vec4<f32>(pw, 1.0);
@@ -6045,12 +6046,14 @@ SurfaceResponseProgram compileSurfaceResponseModule(
     const BindingValues* bindings) {
     SurfaceResponseProgram out;
     Emit e;
-    // Surface modules own a compact response-only parameter buffer. Geometry
-    // callers bind P independently; no SDF instance paramOffset is meaningful.
-    e.parameterOffset = "0u";
+    // Surface modules own a compact response-only parameter buffer. Many receivers
+    // share one buffer, so the caller sets responseParamOffset to this receiver's
+    // first float before evaluating either response.
+    e.parameterOffset = "responseParamOffset";
     e.propertyBindings = bindings;
 
     out.wgsl = kPrimitives;
+    out.wgsl += "\nvar<private> responseParamOffset: u32 = 0u;\n";
     out.hasDirectResponse = responseExpr && !responseExpr->pieces.empty();
     out.hasEnvironmentResponse =
         environmentResponseExpr && !environmentResponseExpr->pieces.empty();
@@ -7856,29 +7859,6 @@ Program compile(const geom::SdfNode& root,
                 }
                 sum += "            // Direct source transport begins here; legacyEnvironment "
                        "is not read below. Receiver shape lives in Material math.\n";
-                sum += "            let radialRadiance = max(lightRadiance_" + s +
-                       "(sourceDelta), 0.0);\n";
-                sum += "            var angularRadiance = 1.0;\n";
-
-                if (source.angularExpr && !source.angularExpr->pieces.empty()) {
-                    if (angularReadsOmega[i]) {
-                        sum += "            if (sourceDistance > SOURCE_DIRECTION_EPS) {\n";
-                        sum += "                angularRadiance = max(lightAngular_" + s +
-                               "(sourceDelta, sourceDelta / sourceDistance), 0.0);\n";
-                        sum += "            } else { angularRadiance = 0.0; }\n";
-                    } else {
-                        sum += "            angularRadiance = max(lightAngular_" + s +
-                               "(sourceDelta, vec3<f32>(0.0)), 0.0);\n";
-                    }
-                }
-
-                sum += "            let shapedRadiance = radialRadiance * angularRadiance;\n";
-                sum += "            var pathVisibility = 1.0;\n";
-                sum += "            if (shapedRadiance > 0.0) {\n";
-                sum += "                pathVisibility = sourceVisibility(pf, nf, source.position.xyz);\n";
-                sum += "            }\n";
-                sum += "            let directRadiance = shapedRadiance * pathVisibility;\n";
-
                 if (source.chromaExpr && !source.chromaExpr->pieces.empty()) {
                     sum += "            let incidentRadiance = sourceChroma * "
                            "vec3<f32>(source.directIncidentRadiance.w);\n";
@@ -7907,8 +7887,34 @@ Program compile(const geom::SdfNode& root,
                        "materialResponseEval(pf, nw, responseWi, V, surfaceColor, "
                        "incidentRadiance, legacyDiffuseIncident, "
                        "legacySpecularIncident);\n";
-                sum += "                    directTerm += "
+                sum += "                    if (any(receiverResponse != vec3<f32>(0.0))) {\n";
+                sum += "                        let radialRadiance = max(lightRadiance_" + s +
+                       "(sourceDelta), 0.0);\n";
+                sum += "                        var angularRadiance = 1.0;\n";
+
+                if (source.angularExpr && !source.angularExpr->pieces.empty()) {
+                    if (angularReadsOmega[i]) {
+                        sum += "                        if (sourceDistance > SOURCE_DIRECTION_EPS) {\n";
+                        sum += "                            angularRadiance = max(lightAngular_" + s +
+                               "(sourceDelta, sourceDelta / sourceDistance), 0.0);\n";
+                        sum += "                        } else { angularRadiance = 0.0; }\n";
+                    } else {
+                        sum += "                        angularRadiance = max(lightAngular_" + s +
+                               "(sourceDelta, vec3<f32>(0.0)), 0.0);\n";
+                    }
+                }
+
+                sum += "                        let shapedRadiance = radialRadiance * angularRadiance;\n";
+                sum += "                        var pathVisibility = 1.0;\n";
+                sum += "                        if (shapedRadiance > 0.0) {\n";
+                sum += "                            pathVisibility = "
+                       "sourceVisibility(pf, nf, source.position.xyz);\n";
+                sum += "                        }\n";
+                sum += "                        let directRadiance = "
+                       "shapedRadiance * pathVisibility;\n";
+                sum += "                        directTerm += "
                        "receiverResponse * directRadiance;\n";
+                sum += "                    }\n";
                 sum += "                }\n";
                 sum += "            }\n";
                 sum += "        }\n";

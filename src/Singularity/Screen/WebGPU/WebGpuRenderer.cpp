@@ -18,8 +18,12 @@
 #include <limits>
 #include <optional>
 #include <functional>
+#include <map>
 #include <set>
 #include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
 #include <utility>
 
 namespace {
@@ -69,6 +73,7 @@ struct Instance {
     model:     mat4x4<f32>,
     normalMat: mat4x4<f32>,
     baseColor: vec4<f32>,
+    response:  vec4<u32>, // x = this receiver's first float in P
 };
 struct Params { v: array<f32> };
 
@@ -98,6 +103,7 @@ struct VSOut {
     @location(2) worldPos: vec3<f32>,
     @location(3) baseColor: vec4<f32>,
     @location(4) localPos: vec3<f32>,
+    @location(5) @interpolate(flat) responseOffset: u32,
 };
 
 @vertex
@@ -112,11 +118,13 @@ fn vs_main(@location(0) pos: vec3<f32>, @location(1) normal: vec3<f32>,
     out.worldPos = world.xyz;
     out.baseColor = inst.baseColor;
     out.localPos = pos;
+    out.responseOffset = inst.response.x;
     return out;
 }
 
 @fragment
 fn fs_main(in: VSOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    responseParamOffset = in.responseOffset;
     var N = normalize(in.worldNormal);
     if (!front) { N = -N; }
     let V = normalize(u.eyePos.xyz - in.worldPos);
@@ -548,11 +556,13 @@ void WebGpuRenderer::reloadShaders() {
     // Response memo entries borrow MeshPipeline addresses; drop them before the
     // pipeline map that owns those addresses.
     _meshResponsePrograms.clear();
+    _lastMeshResponse = {};
     for (auto& kv : _meshPipes) {
         if (kv.second.pipe) wgpuRenderPipelineRelease(kv.second.pipe);
     }
     _meshPipes.clear();
     _meshBatches.clear();
+    _meshBatchOrder.clear();
 
     // Keys are SdfPipeline addresses, so release these before destroying the
     // pipeline map whose node addresses identify the caches.
@@ -769,6 +779,7 @@ void WebGpuRenderer::shutdown() {
     if (_imageShader) { wgpuShaderModuleRelease(_imageShader); _imageShader = nullptr; }
     if (_imageBgl)    { wgpuBindGroupLayoutRelease(_imageBgl); _imageBgl = nullptr; }
     _meshResponsePrograms.clear();
+    _lastMeshResponse = {};
     for (auto& kv : _meshPipes) {
         if (kv.second.pipe) wgpuRenderPipelineRelease(kv.second.pipe);
     }
@@ -776,6 +787,7 @@ void WebGpuRenderer::shutdown() {
     if (_bgl) { wgpuBindGroupLayoutRelease(_bgl); _bgl = nullptr; }
     if (_instanceBgl) { wgpuBindGroupLayoutRelease(_instanceBgl); _instanceBgl = nullptr; }
     _meshBatches.clear();
+    _meshBatchOrder.clear();
     if (_readbackBuffer) {
         wgpuBufferRelease(_readbackBuffer);
         _readbackBuffer = nullptr;
@@ -1118,6 +1130,7 @@ void WebGpuRenderer::beginFrameOffscreen(WGPUTextureView target, uint32_t width,
     // endFrame() (an early return, a crash-recovery path) would leave stale
     // entries — clear rather than carry them into a frame with a new _pass.
     _meshBatches.clear();
+    _meshBatchOrder.clear();
 }
 
 void WebGpuRenderer::drawMesh(const geom::TessMesh& mesh, const RenderMaterial& mat) {
@@ -1143,84 +1156,103 @@ void WebGpuRenderer::drawMesh(const geom::TessMesh& mesh, const RenderMaterial& 
         return;
     }
 
-    // Compile/cache receiver STRUCTURE separately from values. Bind values are
-    // typed here only to distinguish scalar and vec3 layouts; the compiler
-    // remains ignorant of material nouns such as diffuse or shininess.
-    std::string bindingTypes;
-    for (const auto& [path, value] : mat.responseBindings) {
-        bindingTypes += std::to_string(path.size()) + ":" + path + "=";
-        double scalar = 0.0;
-        if (propertyValueToNumber(value, scalar)) {
-            bindingTypes += "scalar;";
-        } else if (std::holds_alternative<glm::vec3>(value)) {
-            bindingTypes += "vec3;";
-        } else {
-            // compileSurfaceResponseModule will issue the named refusal. Keep a
-            // stable type token so an unsupported value can never alias a valid
-            // receiver program.
-            bindingTypes += "unsupported;";
+    // Consecutive surfaces usually share one Material, so the last answer is reused when
+    // the equations, their revisions and the exact bound values are all the same.
+    MeshResponseUse& use = _lastMeshResponse;
+    if (!use.pipeline || use.direct != mat.responseExpr ||
+        use.environment != mat.environmentResponseExpr ||
+        use.directRevision != mat.responseRevision ||
+        use.environmentRevision != mat.environmentResponseRevision ||
+        use.bindingIdentity != mat.responseBindingIdentity) {
+        // Compile/cache receiver STRUCTURE separately from values. Bind values are
+        // typed here only to distinguish scalar and vec3 layouts; the compiler
+        // remains ignorant of material nouns such as diffuse or shininess.
+        std::string bindingTypes;
+        for (const auto& [path, value] : mat.responseBindings) {
+            bindingTypes += std::to_string(path.size()) + ":" + path + "=";
+            double scalar = 0.0;
+            if (propertyValueToNumber(value, scalar)) {
+                bindingTypes += "scalar;";
+            } else if (std::holds_alternative<glm::vec3>(value)) {
+                bindingTypes += "vec3;";
+            } else {
+                // compileSurfaceResponseModule will issue the named refusal. Keep a
+                // stable type token so an unsupported value can never alias a valid
+                // receiver program.
+                bindingTypes += "unsupported;";
+            }
         }
-    }
 
-    MeshResponseKey responseKey;
-    responseKey.direct = mat.responseExpr;
-    responseKey.directRevision = mat.responseRevision;
-    responseKey.environment = mat.environmentResponseExpr;
-    responseKey.environmentRevision = mat.environmentResponseRevision;
-    responseKey.bindingTypes = std::move(bindingTypes);
+        MeshResponseKey responseKey;
+        responseKey.direct = mat.responseExpr;
+        responseKey.directRevision = mat.responseRevision;
+        responseKey.environment = mat.environmentResponseExpr;
+        responseKey.environmentRevision = mat.environmentResponseRevision;
+        responseKey.bindingTypes = std::move(bindingTypes);
 
-    auto memoIt = _meshResponsePrograms.find(responseKey);
-    if (memoIt == _meshResponsePrograms.end()) {
-        MeshResponseMemo memo;
-        memo.program = sdfwgsl::compileSurfaceResponseModule(
-            mat.responseExpr.get(), mat.environmentResponseExpr.get(),
-            &mat.responseBindings);
-        if (!memo.program.ok) {
-            mutableFrameStats().meshProgramRefusals++;
-            mutableFrameStats().meshLastProgramRefusal = memo.program.error;
-            std::fprintf(stderr,
-                         "[WebGpuRenderer] mesh Material response refused: %s\n",
-                         memo.program.error.c_str());
-            return;
+        auto memoIt = _meshResponsePrograms.find(responseKey);
+        if (memoIt == _meshResponsePrograms.end()) {
+            MeshResponseMemo memo;
+            memo.program = sdfwgsl::compileSurfaceResponseModule(
+                mat.responseExpr.get(), mat.environmentResponseExpr.get(),
+                &mat.responseBindings);
+            if (!memo.program.ok) {
+                mutableFrameStats().meshProgramRefusals++;
+                mutableFrameStats().meshLastProgramRefusal = memo.program.error;
+                std::fprintf(stderr,
+                             "[WebGpuRenderer] mesh Material response refused: %s\n",
+                             memo.program.error.c_str());
+                return;
+            }
+            const std::string wgsl = meshWgsl(memo.program);
+            memo.pipeline = meshPipeline(wgsl);
+            if (!memo.pipeline || !memo.pipeline->pipe) {
+                mutableFrameStats().meshProgramRefusals++;
+                mutableFrameStats().meshLastProgramRefusal =
+                    "mesh Material response pipeline failed";
+                std::fprintf(stderr,
+                             "[WebGpuRenderer] mesh Material response pipeline failed\n");
+                return;
+            }
+            memo.params.emplace(mat.responseBindingIdentity, memo.program.params);
+            memoIt = _meshResponsePrograms.emplace(
+                std::move(responseKey), std::move(memo)).first;
         }
-        const std::string wgsl = meshWgsl(memo.program);
-        memo.pipeline = meshPipeline(wgsl);
-        if (!memo.pipeline || !memo.pipeline->pipe) {
-            mutableFrameStats().meshProgramRefusals++;
-            mutableFrameStats().meshLastProgramRefusal =
-                "mesh Material response pipeline failed";
-            std::fprintf(stderr,
-                         "[WebGpuRenderer] mesh Material response pipeline failed\n");
-            return;
-        }
-        memo.params.emplace(mat.responseBindingIdentity, memo.program.params);
-        memoIt = _meshResponsePrograms.emplace(
-            std::move(responseKey), std::move(memo)).first;
-    }
 
-    MeshResponseMemo& responseMemo = memoIt->second;
-    auto paramsIt = responseMemo.params.find(mat.responseBindingIdentity);
-    if (paramsIt == responseMemo.params.end()) {
-        auto direct = sdfwgsl::collectResponseParams(
-            mat.responseExpr.get(), &mat.responseBindings);
-        auto environment = sdfwgsl::collectEnvironmentResponseParams(
-            mat.environmentResponseExpr.get(), &mat.responseBindings);
-        if (!direct.ok || !environment.ok) {
-            const std::string reason =
-                !direct.ok ? direct.error : environment.error;
-            mutableFrameStats().meshProgramRefusals++;
-            mutableFrameStats().meshLastProgramRefusal = reason;
-            std::fprintf(stderr,
-                         "[WebGpuRenderer] mesh Material response value refresh refused: %s\n",
-                         reason.c_str());
-            return;
+        MeshResponseMemo& responseMemo = memoIt->second;
+        auto paramsIt = responseMemo.params.find(mat.responseBindingIdentity);
+        if (paramsIt == responseMemo.params.end()) {
+            auto direct = sdfwgsl::collectResponseParams(
+                mat.responseExpr.get(), &mat.responseBindings);
+            auto environment = sdfwgsl::collectEnvironmentResponseParams(
+                mat.environmentResponseExpr.get(), &mat.responseBindings);
+            if (!direct.ok || !environment.ok) {
+                const std::string reason =
+                    !direct.ok ? direct.error : environment.error;
+                mutableFrameStats().meshProgramRefusals++;
+                mutableFrameStats().meshLastProgramRefusal = reason;
+                std::fprintf(stderr,
+                             "[WebGpuRenderer] mesh Material response value refresh refused: %s\n",
+                             reason.c_str());
+                return;
+            }
+            std::vector<float> params;
+            params.reserve(direct.values.size() + environment.values.size());
+            params.insert(params.end(), direct.values.begin(), direct.values.end());
+            params.insert(params.end(), environment.values.begin(), environment.values.end());
+            paramsIt = responseMemo.params.emplace(
+                mat.responseBindingIdentity, std::move(params)).first;
         }
-        std::vector<float> params;
-        params.reserve(direct.values.size() + environment.values.size());
-        params.insert(params.end(), direct.values.begin(), direct.values.end());
-        params.insert(params.end(), environment.values.begin(), environment.values.end());
-        paramsIt = responseMemo.params.emplace(
-            mat.responseBindingIdentity, std::move(params)).first;
+
+        use.direct = mat.responseExpr;
+        use.environment = mat.environmentResponseExpr;
+        use.directRevision = mat.responseRevision;
+        use.environmentRevision = mat.environmentResponseRevision;
+        use.bindingIdentity = mat.responseBindingIdentity;
+        use.pipeline = responseMemo.pipeline;
+        const std::vector<float>& params = paramsIt->second;
+        use.paramIdentity.assign(reinterpret_cast<const char*>(params.data()),
+                                 params.size() * sizeof(float));
     }
 
     // Albedo is resolved NOW, not deferred: a queued batch cannot hold
@@ -1253,14 +1285,9 @@ void WebGpuRenderer::drawMesh(const geom::TessMesh& mesh, const RenderMaterial& 
 
     MeshBatchKey key;
     key.mesh = &mesh;
-    key.pipeline = responseMemo.pipeline;
+    key.pipeline = use.pipeline;
     key.albedoView = albedoView;
-    key.responseParams = paramsIt->second;
-    if (!key.responseParams.empty()) {
-        key.responseParamIdentity.assign(
-            reinterpret_cast<const char*>(key.responseParams.data()),
-            key.responseParams.size() * sizeof(float));
-    }
+    key.responseParamIdentity = use.paramIdentity;
 
     const auto& authoredTransforms = getModelTransforms();
     if (!authoredTransforms) return;
@@ -1274,7 +1301,9 @@ void WebGpuRenderer::drawMesh(const geom::TessMesh& mesh, const RenderMaterial& 
     if (_lastMeshBatchKey && key == *_lastMeshBatchKey && _lastMeshBatchVector) {
         targetVec = _lastMeshBatchVector;
     } else {
-        targetVec = &_meshBatches[key];
+        const auto [batch, added] = _meshBatches.try_emplace(key);
+        if (added) _meshBatchOrder.push_back(&*batch);
+        targetVec = &batch->second;
         _lastMeshBatchKey = key;
         _lastMeshBatchVector = targetVec;
     }
@@ -1292,6 +1321,7 @@ void WebGpuRenderer::flushMeshDraws() {
     }
     if (!_pass) {
         _meshBatches.clear();
+        _meshBatchOrder.clear();
         _lastMeshBatchKey.reset();
         _lastMeshBatchVector = nullptr;
         return;
@@ -1300,6 +1330,8 @@ void WebGpuRenderer::flushMeshDraws() {
     constexpr size_t pageBytes = 256 * 1024;
     _meshRecords.clear();
     _meshPageInstances.clear();
+    _meshPageParams.clear();
+    std::unordered_map<std::string_view, uint32_t> paramOffsets;
 
     // Nothing in this block varies per Material any more: receiver values travel
     // in each batch's own response parameters.
@@ -1331,12 +1363,19 @@ void WebGpuRenderer::flushMeshDraws() {
         WGPUBindGroup pageInstBindGroup = wgpuDeviceCreateBindGroup(_device, &ibgDesc);
         _frameBindGroups.push_back(pageInstBindGroup);
 
-        // Group 0 varies only by albedo and authored response values. Records are
-        // visited in batch order, so equal neighbours reuse the previous one.
-        const MeshBatchKey* group0Key = nullptr;
+        // Every distinct set of response values in this page goes up in one write and
+        // each instance carries its own offset, so Materials never force a rebind.
+        const auto paramAlloc = bufferPool().suballocateStorage(
+            _meshPageParams.data(), _meshPageParams.size() * sizeof(float));
+        mutableFrameStats().meshParameterBytesUploaded +=
+            _meshPageParams.size() * sizeof(float);
+
+        // Group 0 varies only by albedo.
+        std::map<WGPUTextureView, WGPUBindGroup> group0s;
+        WGPUBindGroup boundGroup0 = nullptr;
+        const MeshPipeline* boundPipeline = nullptr;
         for (const auto& record : _meshRecords) {
             const MeshBatchKey& key = *record.key;
-            const auto& instances = *record.instances;
             const geom::TessMesh& mesh = *key.mesh;
 
             const size_t vbytes = mesh.tris.size() * sizeof(geom::TessVertex);
@@ -1348,25 +1387,15 @@ void WebGpuRenderer::flushMeshDraws() {
                 voffset = vAlloc.offset;
             }
 
-            bindPipeline(key.pipeline->pipe);
-            wgpuRenderPassEncoderSetBindGroup(_pass, 1, pageInstBindGroup, 0, nullptr);
+            if (key.pipeline != boundPipeline) {
+                bindPipeline(key.pipeline->pipe);
+                wgpuRenderPassEncoderSetBindGroup(_pass, 1, pageInstBindGroup, 0, nullptr);
+                boundPipeline = key.pipeline;
+                boundGroup0 = nullptr;
+            }
 
-            if (!group0Key || group0Key->albedoView != key.albedoView ||
-                group0Key->responseParamIdentity != key.responseParamIdentity) {
-                // WebGPU storage bindings cannot have zero size. An authored receiver
-                // with no numeric parameters still gets one inert float; generated
-                // WGSL never reads it.
-                const float inert = 0.0f;
-                const void* paramData = key.responseParams.empty()
-                    ? static_cast<const void*>(&inert)
-                    : static_cast<const void*>(key.responseParams.data());
-                const size_t paramBytes = key.responseParams.empty()
-                    ? sizeof(float)
-                    : key.responseParams.size() * sizeof(float);
-                const auto paramAlloc =
-                    bufferPool().suballocateStorage(paramData, paramBytes);
-                mutableFrameStats().meshParameterBytesUploaded += paramBytes;
-
+            WGPUBindGroup& group0 = group0s[key.albedoView];
+            if (!group0) {
                 WGPUBindGroupEntry bge[4] = {};
                 bge[0].binding = 0;
                 bge[0].buffer = uniformAlloc.buffer;
@@ -1384,24 +1413,28 @@ void WebGpuRenderer::flushMeshDraws() {
                 bgDesc.layout = _bgl;
                 bgDesc.entryCount = 4;
                 bgDesc.entries = bge;
-                WGPUBindGroup bindGroup = wgpuDeviceCreateBindGroup(_device, &bgDesc);
-                _frameBindGroups.push_back(bindGroup);
-                wgpuRenderPassEncoderSetBindGroup(_pass, 0, bindGroup, 0, nullptr);
-                group0Key = &key;
+                group0 = wgpuDeviceCreateBindGroup(_device, &bgDesc);
+                _frameBindGroups.push_back(group0);
+            }
+            if (group0 != boundGroup0) {
+                wgpuRenderPassEncoderSetBindGroup(_pass, 0, group0, 0, nullptr);
+                boundGroup0 = group0;
             }
 
             wgpuRenderPassEncoderSetVertexBuffer(_pass, 0, vbuf, voffset, vbytes);
             wgpuRenderPassEncoderDraw(_pass, static_cast<uint32_t>(mesh.tris.size()),
-                                      static_cast<uint32_t>(instances.size()), 0,
-                                      record.firstInstance);
+                                      record.instanceCount, 0, record.firstInstance);
             mutableFrameStats().drawCalls++;
             mutableFrameStats().meshDrawCalls++;
         }
         _meshRecords.clear();
         _meshPageInstances.clear();
+        _meshPageParams.clear();
+        paramOffsets.clear();
     };
 
-    for (const auto& [key, instances] : _meshBatches) {
+    for (const auto* batch : _meshBatchOrder) {
+        const auto& [key, instances] = *batch;
         if (!key.mesh || !key.pipeline || !key.pipeline->pipe ||
             key.mesh->tris.empty() || instances.empty()) {
             continue;
@@ -1410,12 +1443,37 @@ void WebGpuRenderer::flushMeshDraws() {
             (_meshPageInstances.size() + instances.size()) * sizeof(InstanceData) > pageBytes) {
             flushPage();
         }
+        const std::string& bytes = key.responseParamIdentity;
+        const auto [slot, added] = paramOffsets.emplace(
+            bytes, static_cast<uint32_t>(_meshPageParams.size()));
+        if (added) {
+            // A receiver with no numeric parameters still gets one inert float: a
+            // storage binding cannot have zero size, and its WGSL never reads it.
+            const size_t at = _meshPageParams.size();
+            _meshPageParams.resize(at + std::max<size_t>(bytes.size() / sizeof(float), 1), 0.0f);
+            std::memcpy(_meshPageParams.data() + at, bytes.data(), bytes.size());
+        }
+
         const uint32_t firstInstance = static_cast<uint32_t>(_meshPageInstances.size());
-        _meshPageInstances.insert(_meshPageInstances.end(), instances.begin(), instances.end());
-        _meshRecords.push_back({&key, &instances, firstInstance});
+        for (const auto& instance : instances) {
+            _meshPageInstances.push_back(instance);
+            _meshPageInstances.back().response.x = slot->second;
+        }
+        const uint32_t count = static_cast<uint32_t>(instances.size());
+        // Neighbours that differ only in response values join one draw, in order.
+        if (!_meshRecords.empty()) {
+            const MeshBatchKey& last = *_meshRecords.back().key;
+            if (last.mesh == key.mesh && last.pipeline == key.pipeline &&
+                last.albedoView == key.albedoView) {
+                _meshRecords.back().instanceCount += count;
+                continue;
+            }
+        }
+        _meshRecords.push_back({&key, count, firstInstance});
     }
     flushPage();
     _meshBatches.clear();
+    _meshBatchOrder.clear();
     _lastMeshBatchKey.reset();
     _lastMeshBatchVector = nullptr;
 }
@@ -1966,9 +2024,23 @@ void WebGpuRenderer::drawImplicit(const geom::SdfNode& field, const glm::vec3& e
         }
     }
     const std::string responseStructure = responseLayout.structure;
-    const auto environmentResponseLayout =
-        sdfwgsl::inspectEnvironmentResponseExpression(
+    sdfwgsl::ResponseExpressionLayout environmentResponseLayout;
+    if (memo && memo->environmentLayoutValid &&
+        memo->environmentLayoutExprPtr == mat.environmentResponseExpr.get() &&
+        memo->environmentLayoutRevision == mat.environmentResponseRevision &&
+        memo->environmentLayoutBindingIdentity == mat.responseBindingIdentity) {
+        environmentResponseLayout = memo->cachedEnvironmentLayout;
+    } else {
+        environmentResponseLayout = sdfwgsl::inspectEnvironmentResponseExpression(
             mat.environmentResponseExpr.get(), &mat.responseBindings);
+        if (memo) {
+            memo->cachedEnvironmentLayout = environmentResponseLayout;
+            memo->environmentLayoutExprPtr = mat.environmentResponseExpr.get();
+            memo->environmentLayoutRevision = mat.environmentResponseRevision;
+            memo->environmentLayoutBindingIdentity = mat.responseBindingIdentity;
+            memo->environmentLayoutValid = true;
+        }
+    }
     const std::string environmentResponseStructure =
         environmentResponseLayout.structure;
 
