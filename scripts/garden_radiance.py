@@ -32,6 +32,7 @@ import sys
 import tempfile
 import uuid
 
+import garden_canvas
 import garden_continuity as room
 import garden_radiance_art as art
 import garden_radiance_plates as plates
@@ -226,6 +227,10 @@ def main():
             raise SystemExit("Unexpected room contents. Preserving them untouched.")
         elif not args.prepare:
             shutil.copytree(data, stage/("before-"+str(uuid.uuid4())))
+        try:
+            garden_canvas.give(data)                          # once: paintings gain a size of their own
+        except ValueError as problem:                         # the room is untouched, and still opens
+            print(f"Painting sizes were not added: {problem}", flush=True)
         if args.prepare:
             return
         env = {k: v for k, v in os.environ.items() if not k.startswith("EARTHCALL_")}

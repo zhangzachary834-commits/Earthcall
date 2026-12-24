@@ -23,6 +23,7 @@ Everything one session left for you: three Zones, then [the Garden Room's new lo
 4. Celestial Zenith's stones, floor and altar look the way you meant them.
 5. Astra's Garden Room looks beautiful to you, and everything in it still works as it did.
 6. [Buttons stay in front of the world](#buttons-in-front-and-noise-that-draws), in every Zone.
+7. [Paintings take the size you give them](#paintings-of-any-size), and ink fills its cell.
 
 ### Temple of Echoes
 
@@ -58,6 +59,17 @@ Close the Garden Room, then double-click **Run Garden Room Radiance.command**. T
 - [ ] **Pixel Atelier** and **Ink studio**: paint, undo and share as before. The Ink studio's marbling should drift slowly, and all its tools should be visible.
 - [ ] Say which room is most beautiful, which is least, and whether any backdrop pulls your eye from the work itself.
 - [ ] Note the frame rate in each room, and how long the first entry hitches. Nothing was tuned for it.
+
+### Paintings of any size
+
+Close the Garden Room, then open it with `Run Garden Room Radiance.command` and go to Pixel Atelier.
+
+- [ ] The first time a painting appears after opening, does the room freeze? It took 7 to 8 seconds on this session's software GPU. How long on your Mac?
+- [ ] Your earlier paintings are all there, now without dark lines inside their colours.
+- [ ] Press `-` and `+` beside Width and Height, and the four size buttons. The painting resizes, and paint hidden by a smaller size returns when you grow it.
+- [ ] Paint cells side by side: they meet with no seam. An empty neighbour keeps its thin outline.
+- [ ] Drag quickly. Does it keep up with your hand as well as before?
+- [ ] Undo, Redo, Clear, Eraser and Save & Home all behave with a painting that is not 16 x 16.
 
 ### Buttons in front, and noise that draws
 
