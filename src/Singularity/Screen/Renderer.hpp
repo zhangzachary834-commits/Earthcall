@@ -467,6 +467,9 @@ public:
     // that every 2D overlay used to repeat by hand. end2D restores the 3D camera
     // from the last setCamera. Calls do not nest.
     //
+    // What is drawn inside stands in front of every solid drawn before it. A
+    // backend that queues solids must record them before the bracket opens.
+    //
     // THE UNIT IS WINDOW POINTS — pass glfwGetWindowSize, not
     // glfwGetFramebufferSize. This is a contract, not a preference: `x2D`/`y2D`
     // on a 2D being are picked against glfwGetCursorPos, which reports window

@@ -22,6 +22,7 @@ Everything one session left for you: three Zones, then [the Garden Room's new lo
 3. The first entry's hitch and the frame rate are bearable, or not.
 4. Celestial Zenith's stones, floor and altar look the way you meant them.
 5. Astra's Garden Room looks beautiful to you, and everything in it still works as it did.
+6. [Buttons stay in front of the world](#buttons-in-front-and-noise-that-draws), in every Zone.
 
 ### Temple of Echoes
 
@@ -58,7 +59,15 @@ Close the Garden Room, then double-click **Run Garden Room Radiance.command**. T
 - [ ] Say which room is most beautiful, which is least, and whether any backdrop pulls your eye from the work itself.
 - [ ] Note the frame rate in each room, and how long the first entry hitches. Nothing was tuned for it.
 
-*Claude Code · session `session_01XS3MrXotdYBaqrKqtcZUhm` · 2026-12-23, the Garden Room added 2026-12-24; commissioned by Zach.*
+### Buttons in front, and noise that draws
+
+These need a fresh build of Earthcall. [What was fixed](../Specific%20Tasks/Rendering%20and%20OntoMath/Authored_Noise_And_Controls_In_Front/Authored_Noise_And_Controls_In_Front.md).
+
+- [ ] In a Zone with 3D things, 2D buttons and no fog or Screen picture, the buttons stay in front of the 3D things as you move. The main menu does too.
+- [ ] In third person, in such a Zone, your nametag now shows through solids. Zones with fog already did this. Say if you would rather it hid behind them.
+- [ ] Your noise-bearing places (Northern Veil, any noise terrain) look as they did.
+
+*Claude Code · session `session_01XS3MrXotdYBaqrKqtcZUhm` · 2026-12-23; the Garden Room and the renderer fixes added 2026-12-24; commissioned by Zach.*
 
 ## Atelier v2 (Law Line 2D Canvas Editor)
 

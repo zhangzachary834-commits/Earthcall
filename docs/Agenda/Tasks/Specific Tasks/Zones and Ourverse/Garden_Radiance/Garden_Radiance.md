@@ -4,7 +4,7 @@
 
 **Status:** authored, checked with Astra's own walks, and seen only in offscreen stills on a software GPU. Zach's eye and Metal are still to come: [Person Verification List](../../../For%20Zach/Person%20Verification%20List.md#three-zones-deepened).
 
-**C++ dependency: none added.** `src/` is untouched. Two renderer faults were found and are [written down below](#engine-faults).
+**C++ dependency: none added.** The rooms are authored data. Three renderer faults were found on the way; two were [fixed afterwards](#engine-faults).
 
 ## To open it
 
@@ -60,10 +60,13 @@ Two things about this machine, not the room, stood in the way of the paint walk:
 Not run: anything on a Mac, any C++ test (no C++ changed), Astra's interrupted-save trials, the Sanctum walk, sound.
 
 <a id="engine-faults"></a>
-## Two renderer faults found, not fixed
+## Renderer faults found here
 
-1. **`Noise` in a Screen picture aborts the app.** An `output.colorPath` field that uses OntoMath `Noise` compiles to a shader that calls `cnoise3` without defining it, and wgpu aborts on it. The five pictures use sums of sines instead.
-2. **Scenery can cover every 2D control.** Solids are queued, and are drawn when a Screen picture or a medium comes up, or else at the end of the frame, over the 2D controls. The Ink studio has neither, so its whole tool vanished behind the first backdrop. Each dressed room now carries one small glow, which makes the solids draw in time. Remove a room's glow and its buttons may disappear.
+Zach asked for the first two to be fixed, and both were on 2026-12-24: [the record](../../Rendering%20and%20OntoMath/Authored_Noise_And_Controls_In_Front/Authored_Noise_And_Controls_In_Front.md).
+
+1. **`Noise` in a Screen picture aborted the app.** Fixed, along with seven other places it could be authored. The five pictures use sums of sines, chosen before the fix.
+2. **Scenery could cover every 2D control.** Fixed. The one small glow in each dressed room was the way round it, and stays as scenery.
+3. **CPU and GPU noise can disagree** on drivers that divide by seven as written. [Open](../../Rendering%20and%20OntoMath/Authored_Noise_And_Controls_In_Front/Authored_Noise_And_Controls_In_Front.md#open); probably not so on Zach's Mac.
 
 ## Cost
 

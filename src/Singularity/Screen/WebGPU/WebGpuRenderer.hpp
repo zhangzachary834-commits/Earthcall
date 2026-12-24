@@ -837,8 +837,9 @@ private:
     // drawMesh no longer draws immediately: it groups by everything that has
     // to be IDENTICAL for one instanced draw to render every member
     // correctly (same vertex data, same texture, same tint/shading — i.e.
-    // the same resolved appearance) and defers to flushMeshDraws() at the end
-    // of the frame, where each group becomes exactly one
+    // the same resolved appearance) and defers to flushMeshDraws(), which runs
+    // when a volume, a Screen picture or the 2D controls need the solids down,
+    // or else at the end of the frame, where each group becomes exactly one
     // wgpuRenderPassEncoderDraw with instanceCount = the group's size and a
     // per-instance transform read from a storage buffer in the shader
     // (@builtin(instance_index)). Per-object variation collapses to the one
@@ -893,8 +894,8 @@ private:
     std::vector<InstanceData>* _lastMeshBatchVector = nullptr;
 
     // Records every queued batch as real wgpuRenderPassEncoderDraw calls.
-    // MUST run while _pass is still open — called from endFrame() before
-    // wgpuRenderPassEncoderEnd. Safety invariant this design now depends on:
+    // MUST run while _pass is still open — endFrame() makes the last call,
+    // before wgpuRenderPassEncoderEnd. Safety invariant this design now depends on:
     // every geom::TessMesh* held in _meshBatches (an Object's _smoothMesh /
     // _fieldMesh / _complexMeshes[i] / _patchMesh, or a static like
     // mergedCubeMesh()) must stay alive from drawMesh() until this call — true

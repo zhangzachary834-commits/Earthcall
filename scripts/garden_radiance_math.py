@@ -325,10 +325,8 @@ def lamp(handle, called, role, origin, colour, strength, author, gloss=0.0):
 
 
 def bloom(handle, called, role, origin, half, density, colour, author):
-    """A small medium that shines. Every room carries one, and it does two things: it glows, and it
-    makes the renderer finish the world before it draws the controls. Without a medium or a Screen
-    picture in the frame, scenery is drawn last and covers every button (EngineRender.cpp draws the
-    2D beings, then WebGpuRenderer::endFrame flushes the world over them)."""
+    """A small medium that shines, one to a room. It was also the way round a renderer fault: until
+    2026-12-24 a frame with neither a medium nor a Screen picture drew its scenery over the buttons."""
     node = deep.glow(named(handle), called, role, origin, half, density, colour)
     node["authoredProperties"].update(provenance(called, role, author))
     return node
