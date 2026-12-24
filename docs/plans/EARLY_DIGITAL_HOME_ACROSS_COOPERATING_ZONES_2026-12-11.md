@@ -804,3 +804,9 @@ Zach requested the cold-start pass. The [authored restoration condition](../Anal
 Zach requested the next pass and flagged Living Ink. The [grouped observation trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#atomic-release-of-a-view) adds weak Map admission to the shared group compiler. It retains the sequential failure as a control. The durable pause now uses one authored group. Separate Screen output operations in Living Ink require their own admission and notification analysis before making a similar claim.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T14:13:51-08:00 PST.*
+
+## Existing Screen paths and a failed replacement
+
+At Zach’s request, the [Screen handoff trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#a-refused-screen-handoff) exercises the two outcomes discussed with Claude Opus 5.6. The authored group redirects a weak observation and two existing Screen slots. A separately completed withdrawal must remain effective if replacement fails. Next test a withdrawal during admission and determine how optional Screen paths can be created or removed under the same publication guarantee. Living Ink remains on its own branch.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T15:29:47-08:00 PST.*

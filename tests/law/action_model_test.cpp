@@ -242,6 +242,46 @@ static void testGroupedObservation() {
     assert(!apply(pause).anyWrote());
 }
 
+// Dots can be part of an authored slot name. Admission must retain the
+// full registered identity through the policy check and the commit.
+static void testGroupedDottedSlots() {
+    Object relay("relay");
+    for (auto k:{"new.left","new.right","out.left","out.right","right"})
+        relay.setDynamicProperty(k,std::string(k));
+    auto swap=ActionNode::sequence({ActionNode::copyCell("out.left","new.left"),
+                                    ActionNode::copyCell("out.right","new.right")});
+    swap.bindTogether=true;
+    Law update("update-relay",{&relay});
+    auto apply=[&] {
+        update.setActionModel(ActionNode::fromJson(swap.toJson()));
+        assert(update.applyTo(relay)==Law::ApplicationResult::Applied);
+        return update.applicationLog().back().trace;
+    };
+    auto text=[&](const char* k) {
+        PropertyValue v;
+        assert(relay.getDynamicProperty(k,v));
+        return std::get<std::string>(v);
+    };
+    {
+        Law veto("relay-veto",{&relay});
+        PolicyRule deny;
+        deny.op=AccessOp::Write;
+        deny.targetBearer=&relay;
+        deny.pathPattern="out.right";
+        deny.governingLaw=&veto;
+        deny.allow=false;
+        TransferPolicy::instance().addPolicyRule(deny);
+        auto trace=apply();
+        assert(!trace.anyWrote() && trace.nodes.at(0).reason==PropertyPath::PathResult::AccessDenied);
+        assert(text("out.left")=="out.left" && text("out.right")=="out.right");
+    }
+    swap.children[1]=ActionNode::copyCell("out.right.missing","new.right");
+    assert(!apply().anyWrote() && text("out.left")=="out.left");
+    swap.children[1]=ActionNode::copyCell("out.right","new.right");
+    assert(apply().anyWrote());
+    assert(text("out.left")=="new.left" && text("out.right")=="new.right" && text("right")=="right");
+}
+
 // A denied final native copy must publish neither metadata nor earlier
 // native fields. Every Property notification sees the entire accepted set.
 static void testNativeProjection() {
@@ -962,6 +1002,7 @@ int main() {
     testAfterWrite();
     testBindTogether();
     testGroupedObservation();
+    testGroupedDottedSlots();
     testNativeProjection();
     testDeferredField();
     {

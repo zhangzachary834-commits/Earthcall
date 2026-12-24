@@ -1868,6 +1868,74 @@ static void run(Session& session,const std::string& phase) {
                  <<" bindMs="<<session.lastBindMs<<std::endl;
         return;
     }
+    if (phase=="screen-reference") {
+        // The normal Take down / Pin current route is an independent
+        // rendering reference for the candidate. Run last as it saves Home.
+        click(1098,82);
+        click(98,316);
+        auto& wall=*Session::target("atelier-exhibit");
+        auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
+        auto* desk=studio.formation().findMemberByIdentifier("atelier-artwork");
+        require(desk && read(wall,"pinnedKey")==read(*desk,"activeWork") &&
+                wall.getPropertyCell("canvas").valid() &&
+                wall.getPropertyCell("canvas")==desk->getPropertyCell("canvas"),"Reference pin failed");
+        capture(phase);
+        return;
+    }
+    if (phase=="screen-retain" || phase=="screen-release" || phase=="screen-accept") {
+        auto& wall=*Session::target("atelier-exhibit");
+        auto* screen=Singularity::Screen::ScreenChannel::find(session.laws);
+        auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
+        auto* desk=studio.formation().findMemberByIdentifier("atelier-artwork");
+        require(screen && desk,"Missing Screen or easel");
+        const bool withdrawn=phase=="screen-release", accept=phase=="screen-accept";
+        const auto pin=read(wall,"pinnedKey");
+        const auto original=wall.getPropertyCell("canvas");
+        const auto incoming=desk->getPropertyCell("canvas");
+        require(original.valid() && incoming.valid() && original!=incoming,"Need distinct paintings");
+        auto send=[&](const char* event) {
+            session.bus.publish(ECA::Event{event,&wall,nullptr,std::time(nullptr)});
+            session.settle();
+        };
+        if (withdrawn) send("trial-pin-paused");
+        const auto prior=withdrawn?wall.getPropertyCell("emptyFrame"):original;
+        require(prior.valid() && wall.getPropertyCell("canvas")==prior &&
+                read(wall,"pausedKey")== (withdrawn?pin:PropertyValue(std::string{})),"Unexpected prior view");
+        const auto candidate=wall.getPropertyCell("nextCanvas");
+        Law veto("trial-screen-veto",{session.app.getPerson()});
+        auto hits=std::make_shared<int>(0);
+        if (!accept) {
+            PolicyRule deny;
+            deny.allow=false;
+            deny.op=AccessOp::Write;
+            deny.targetBearer=screen;
+            deny.pathPattern="output.colorPath";
+            deny.governingLaw=&veto;
+            deny.filter=[hits](const AccessContext& ctx) {
+                if (!ctx.authorizingLaw || ctx.authorizingLaw->getIdentifier()!="trial-screen-request") return false;
+                ++*hits;
+                return true;
+            };
+            TransferPolicy::instance().addPolicyRule(deny);
+        }
+        send("trial-screen-request");
+        require(accept || *hits>0,"Final Screen write never reached policy");
+        auto path=[&](const char* k,const char* leaf) {
+            return read(*screen,k)==PropertyValue(std::string("@SwatchHouse.atelier-exhibit.")+leaf);
+        };
+        require(path("output.colorPath",accept?"nextCanvas":"canvas") &&
+                path("output.opacityPath",accept?"nextFrame":"frame") &&
+                wall.getPropertyCell("nextCanvas")== (accept?incoming:candidate) &&
+                (!accept || wall.getPropertyCellMode("nextCanvas")==CellOwnershipMode::Weak) &&
+                wall.getPropertyCell("canvas")==prior && read(wall,"pinnedKey")==pin,
+                "Screen group published mixed paths or revived the old view");
+        capture(phase);
+        // Exercise the same real Edit button after the attempted replacement.
+        click(176,80);
+        require(mgr.currentIndex()==Session::index(!withdrawn && !accept?"PixelAtelier":"SwatchHouse"),
+                "Edit acted for the wrong presentation");
+        return;
+    }
     const bool cold=phase=="canvas-cold";
     const bool separate=cold || phase=="canvas-pause" || phase=="canvas-resumed" ||
                         phase=="canvas-split-write" || phase=="canvas-split-reopen" ||

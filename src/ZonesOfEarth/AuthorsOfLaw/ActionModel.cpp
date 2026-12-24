@@ -753,7 +753,14 @@ static ECA::ActionExecutor compileTogether(const std::vector<ActionNode>& childr
                     (matrix ? name!="transform" : (name!="field.expr" && name!="field.extent" && name!="rotation" && name!="color")))
                     return Result::Unsupported;
                 bridge=slot.prop;
-            } else if (name!=path.segments.back()) return Result::Unsupported;
+            } else if (name!=path.segments.back()) {
+                // A registered dynamic name can itself contain dots. Admit
+                // only the complete remaining path on this resolved root,
+                // never a suffix reached through a projected component.
+                const auto& joined=path.joinedIds();
+                if (owner!=root || start>=joined.size() || joined[start].empty() ||
+                    joined[start].back()!=id) return Result::Unsupported;
+            }
             // An observer can be redirected, never written through or used
             // as an owning source. Do not silently demote an existing owner.
             if (slot.cellId.valid() && slot.cellMode!=(weakDestination?Mode::Weak:Mode::Shared))

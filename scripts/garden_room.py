@@ -1860,7 +1860,9 @@ def verify_canvas(sub, exe, run_phase, make_substage):
     if paintings(folder) != after or not filecmp.cmp(reference, split/"returned-painting.png", shallow=False):
         raise AssertionError("Returning the pin changed the originals or displayed a different view")
 
-    verify_persistent_pause(make_substage("canvas-policy", copy_from=folder), split, key, exe, run_phase)
+    policy = make_substage("canvas-policy", copy_from=folder)
+    verify_persistent_pause(policy, split, key, exe, run_phase)
+    verify_screen_handoff(make_substage("handoff", copy_from=policy/"data"), policy, exe, run_phase)
 
 
 def verify_persistent_pause(stage, source, key, exe, run_phase):
@@ -1920,6 +1922,49 @@ def verify_persistent_pause(stage, source, key, exe, run_phase):
     for name, baseline in (("cold", "suspended-painting"), ("resumed", "returned-painting")):
         if not filecmp.cmp(stage/(name+".png"), source/(baseline+".png"), shallow=False):
             raise AssertionError("Unexpected observation during "+name)
+
+
+def verify_screen_handoff(stage, source, exe, run_phase):
+    """Compare a still-current view, a released view and an admitted replacement."""
+    import garden_continuity as codec
+
+    root = stage/"data"
+    home = root/"homes"/ROOM/"home.ecform"
+    route = root/codec.law_file("room-atelier-route")
+    doc, edit = codec.load(home), codec.load(route)
+    wall, = (o for o in doc["world"]["objects"] if o["objectID"] == "atelier-exhibit")
+    props = wall["authoredProperties"]
+    prepared = dict(nextCanvas=props["emptyFrame"], nextFrame=props["frame"],
+                    nextOpacityPath=value(PICTURE+"nextFrame"), nextColorPath=value(PICTURE+"nextCanvas"))
+    if props.keys() & prepared.keys():
+        raise AssertionError("Existing candidate slots")
+    props.update(prepared)
+    # Only the current, unsuspended Home presentation may invoke its Edit route.
+    edit["law"]["conditionModel"] = all_of(edit["law"]["conditionModel"], eq(PICTURE+"pausedKey", ""),
+        eq("@screen-channel.output.colorPath", PICTURE+"canvas"),
+        eq("@screen-channel.output.opacityPath", PICTURE+"frame"))
+    event = "trial-screen-request"
+    request = law(event, "atelier-exhibit", identity("atelier-exhibit"), [], event=event)
+    request["injected_by"] = "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-24"
+    request["law"].update(scope=0, actionModel=dict(kind=5, bindTogether=[
+        cell("nextCanvas", "@PixelAtelier.atelier-artwork.canvas", "weak"),
+        cell("@screen-channel.output.opacityPath", "nextOpacityPath", "copy"),
+        cell("@screen-channel.output.colorPath", "nextColorPath", "copy")]))
+    write(root, "law", event, request)
+    doc["lawRefs"].append(event)
+    for path, payload in ((home, doc), (route, edit)):
+        candidate = path.with_name("staged-"+path.name)
+        codec.store(candidate, payload)
+        candidate.replace(path)
+    for phase, baseline in (("screen-retain", "resumed"), ("screen-release", "cold"), ("screen-accept", None)):
+        run_phase(exe, stage, phase)
+        for name in ("resumed", "cold"):
+            same = filecmp.cmp(stage/(phase+".png"), source/(name+".png"), shallow=False)
+            if same != (baseline == name):
+                raise AssertionError("Wrong visible result for "+phase)
+    run_phase(exe, stage, "screen-reference")
+    if not filecmp.cmp(stage/"screen-accept.png", stage/"screen-reference.png", shallow=False):
+        raise AssertionError("Admitted Screen differs from the ordinary portrait pin")
 
 
 if __name__ == "__main__":
