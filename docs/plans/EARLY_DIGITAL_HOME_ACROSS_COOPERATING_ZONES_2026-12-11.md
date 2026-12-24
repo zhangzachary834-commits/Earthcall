@@ -777,6 +777,12 @@ New production C++ separates preparation from publication, stages shared Materia
 
 ## Radiance painting recovery
 
-Zach requested continuation after the Radiance redesign. The [three-process trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#radiance-after-an-interrupted-save) on merge `4088ec77a` exercises a 17 × 16 work through ordinary Save & Home, a deliberately grouped interruption and restored Home pin. Only the probe defers the separate playable checkpoints. Next, challenge pin independence with a second size on the easel during recovery.
+Zach requested continuation after the Radiance redesign. The [three-process trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#radiance-after-an-interrupted-save) on merge `4088ec77a` exercises a 17 × 16 work through ordinary Save & Home, a deliberately grouped interruption and restored Home pin. Only the probe defers the separate playable checkpoints. The following pass checks pin independence across sizes.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:19:31-08:00 PST.*
+
+## Independent painting recovery
+
+Zach requested the next pass. The [paired recovery trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#independent-wall-and-easel-after-recovery) now forks after ordinary Save & Home. In one branch a second original occupies the easel when the writer exits. The recovered Home image is identical across branches and the native cell checks distinguish the two originals. Next exercise withdrawal and return of the pinned participant while a different work stays on the easel.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:32:19-08:00 PST.*

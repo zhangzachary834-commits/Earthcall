@@ -1868,36 +1868,55 @@ static void run(Session& session,const std::string& phase) {
                  <<" bindMs="<<session.lastBindMs<<std::endl;
         return;
     }
-    if (phase=="canvas-create" || phase=="canvas-write" || phase=="canvas-reopen") {
+    const bool separate=phase=="canvas-split-write" || phase=="canvas-split-reopen";
+    const bool writing=phase=="canvas-write" || phase=="canvas-split-write";
+    if (phase=="canvas-create" || writing || phase=="canvas-reopen" || separate) {
         auto& studio=*mgr.zones()[Session::index("PixelAtelier")];
         auto* desk=studio.formation().findMemberByIdentifier("atelier-artwork");
-        require(desk && read(*desk,"rows")==PropertyValue(16.),"Missing sized desk");
+        require(desk,"Missing sized desk");
         if (phase=="canvas-create") {
             click(176,80); click(945,457); click(394,610);
             click(209,154); click(1140,610);
             require(read(*desk,"columns")==PropertyValue(17.),"Width did not change");
             return;
         }
-        require(read(*desk,"columns")==PropertyValue(17.) &&
-                read(*desk,"page")!=PropertyValue(0.),"Lost painting dimensions or selection");
-        if (phase=="canvas-write") {
+        if (writing) {
             click(176,80); click(630,154); click(1140,610);
             click(1098,82); click(98,316);
+            if (separate) {
+                // Keep the landscape pinned while creating a portrait on the easel.
+                click(176,80); click(945,457); click(622,610);
+                click(433,563); click(1140,610);
+            }
         }
         auto& wall=*Session::target("atelier-exhibit");
         auto cell=wall.getPropertyCell("canvas");
-        require(cell.valid() && wall.getPropertyCellMode("canvas")==CellOwnershipMode::Weak &&
-                cell==desk->getPropertyCell("canvas"),"Home lost the shared canvas");
-        int hits=0;
+        const auto pin=read(wall,"pinnedKey"), edit=read(*desk,"activeWork");
+        require((pin!=edit)==separate && cell.valid() &&
+                wall.getPropertyCellMode("canvas")==CellOwnershipMode::Weak,
+                "Unexpected pin or wall ownership");
+        int pinned=0, edited=0;
         for (auto& o:studio.getOwnedObjects()) {
-            if (!o || !o->hasDynamicProperty("isPainting") || read(*o,"isPainting")!=PropertyValue(true)
-                || read(*o,"paintingKey")!=read(*desk,"activeWork")) continue;
-            ++hits;
-            require(read(wall,"pinnedKey")==read(*o,"paintingKey") &&
-                    cell==o->getPropertyCell("canvas"),"Wrong original on wall");
+            if (!o || !o->hasDynamicProperty("isPainting") || read(*o,"isPainting")!=PropertyValue(true)) continue;
+            const auto key=read(*o,"paintingKey");
+            if (key==pin) {
+                ++pinned;
+                require(cell==o->getPropertyCell("canvas") && read(*o,"columns")==PropertyValue(17.) &&
+                        read(*o,"rows")==PropertyValue(16.),"Wrong original on wall");
+            }
+            if (key==edit) {
+                ++edited;
+                for (const auto* path:{"canvas","columns","rows"}) {
+                    const auto binding=desk->getPropertyCell(path);
+                    require(binding.valid() && binding==o->getPropertyCell(path),"Detached easel binding");
+                }
+                require(read(*desk,"columns")==PropertyValue(separate?16.:17.) &&
+                        read(*desk,"rows")==PropertyValue(separate?17.:16.),"Wrong easel size");
+            }
         }
-        require(hits==1,"Expected one active original");
-        if (phase=="canvas-write") {
+        require(pinned==1 && edited==1 && (cell!=desk->getPropertyCell("canvas"))==separate,
+                "Pin and easel did not resolve independently");
+        if (writing) {
             interruptTarget=SaveSystem::zoneIdentityPath("PixelAtelier");
             interruptAfterRename=true;
             mgr.persistZoneGroup({Session::index("PixelAtelier"),Session::index("SwatchHouse")});

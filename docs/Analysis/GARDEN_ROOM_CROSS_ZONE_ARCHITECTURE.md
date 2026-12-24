@@ -4,7 +4,7 @@
 
 **Finding.** Pixel Atelier and Shape Garden can both supply newly created works to one Home. They share a rule for *which work comes next*. They still use different means to find works, verify a change and display the result. Pixel Atelier and Tide Studio now use one compiler for two independently ordered collections. Both use A and B. Home can restore the correct A even after the workshop unlists it. Integrating an unfamiliar kind of work still requires someone who knows the workshop’s vocabulary to write the connection.
 
-**Radiance.** A [17 × 16 painting](#radiance-after-an-interrupted-save) reopened with both corner strokes and a live link from Home to the original.
+**Radiance.** A [17 × 16 painting](#independent-wall-and-easel-after-recovery) stayed pinned through recovery while the easel reopened a different 16 × 17 work.
 
 **Interrupted saving.** A [committed group](#coordinated-zone-saving) can finish on restart even when the writer exited between two Zone replacements.
 
@@ -619,7 +619,7 @@ The existing Relation codec carries the role in ShapeGarden’s zone.ecform. Swa
 
 Zach commissioned variable painting sizes and full-cell ink, then asked to continue after the visual redesign. Merge `4088ec77a` brought the Radiance and WebGPU changes together with coordinated saving. [Canvas authoring](../../scripts/garden_canvas.py) supplies the sizing and paint Laws. This pass adds [test-only C++ pointer input and cell checks](../../scratch/probes/garden_room_walk.hpp#L1871) and a [Python verifier](../../scripts/garden_room.py#L1758). The production save code needs no knowledge of rows, columns, frames or ink.
 
-Run `python3 -B scripts/garden_room.py --atomic --verify --verify-canvas` on a desktop with the Atomic trial prerequisites. The test dresses and upgrades a disposable copy, then launches three processes.
+Run `python3 -B scripts/garden_room.py --atomic --verify --verify-canvas` on a desktop with the Atomic trial prerequisites. The test dresses and upgrades a disposable copy. The control uses three processes and the comparison below shares the first of those processes.
 
 1. Create a painting, widen it to 17 × 16, paint the top left and use ordinary Save & Home. Identify the original by the new painting key. The first attempt looked for page four and inspected an older work because five already existed.
 2. Paint the top right, hang the painting and pin it. **Only the interrupted writer** defers Save & Home, Hang Painting and Pin Current into one explicit group. Hang alone normally writes Home, which an earlier trial detected by comparing bytes. Exit 84 immediately after replacing Pixel Atelier leaves both strokes on disk, Home byte-identical to its prior version and a committed journal.
@@ -627,7 +627,22 @@ Run `python3 -B scripts/garden_room.py --atomic --verify --verify-canvas` on a d
 
 **Evidence.** Two independent recovered Home PNGs matched byte for byte at 2560 × 1440. In the final disposable `canvas/data/zones/PixelAtelier/zone.ecform`, `atelier-sheet.branch-3` retained both `branched-from` → `atelier-sheet` and `authored-by` → the fixture’s existing Person `did:earthcall:dmvokvvtp4jwmhhkyzv23xanzyukspdv5aykm7okru3mdidyncga`. The four Python suites (canvas, Radiance, offers and continuity) passed 46 tests. All five focused native tests passed (authored noise, controls over solids, Zone save isolation, action model and Home neighbors).
 
-**Boundary.** The playable controls still save separately. Group recovery applies once a caller submits a group. It cannot join independent earlier clicks or recover an edit still in memory. A useful next test would pin this work, change the easel to a differently sized original and interrupt a group while those identities differ. The [Person checks](../Agenda/Tasks/For%20Zach/Person%20Verification%20List.md#paintings-of-any-size) cover appearance and responsiveness.
+**Boundary.** The playable controls still save separately. Group recovery applies once a caller submits a group. It cannot join independent earlier clicks or recover an edit still in memory. The comparison below exercises different identities during recovery. The [Person checks](../Agenda/Tasks/For%20Zach/Person%20Verification%20List.md#paintings-of-any-size) cover appearance and responsiveness.
+
+## Independent wall and easel after recovery
+
+Zach asked to take the pin-independence test through an interrupted save. On top of `a4f4fa5f9`, the [Python verifier](../../scripts/garden_room.py#L1758) forks the room immediately after ordinary Save & Home. The [test-only C++ probe](../../scratch/probes/garden_room_walk.hpp#L1871) uses the existing pointer Laws and grouped save path. No new production C++ or playable checkpoint behavior was needed. Run the same `--atomic --verify --verify-canvas` command above.
+
+| Recovered state | Control | Different painting on the easel |
+|---|---|---|
+| Home pin | Landscape 17 × 16 | Same landscape 17 × 16 |
+| Easel | Landscape 17 × 16 | Portrait 16 × 17 |
+| Painted cells, zero-based | Landscape (0, 0) and (16, 0) | Same landscape plus portrait (8, 16) |
+| Wall and easel canvas cells | Same | Distinct |
+
+Both writers exited after publishing the workshop while Home still held its previous bytes. Both restarts retired the journal. The native checks ran before interruption and after restart. They resolved the wall’s weak cell by the pin key and checked the easel’s canvas, columns and rows against the active original. Python checked all five geometry values embedded in each new canvas, each visible cell and equality of the serialized painting Properties before and after recovery. The two recovered Home PNGs matched byte for byte. A screenshot alone could have missed an easel incorrectly rebound to the landscape.
+
+The disposable `canvas-split/data/zones/PixelAtelier/zone.ecform` recorded `atelier-sheet.branch-3` and `atelier-sheet.branch-4` under the same fixture Person identified above. No inhabited data was upgraded. This extends the evidence to two independently selected originals in one provider. The next test should withdraw the pinned work’s availability while the other work remains editable, checking for accidental substitution and reattachment on return under the authored rules.
 
 ## Maintaining this report
 
@@ -690,3 +705,5 @@ Record the edition and source revision or working-tree state, human request, cha
 - **2026-12-24 · [Controls in front, and noise that draws](../Agenda/Tasks/Specific%20Tasks/Rendering%20and%20OntoMath/Authored_Noise_And_Controls_In_Front/Authored_Noise_And_Controls_In_Front.md).** Zach asked for the two renderer faults found while dressing the rooms to be fixed. A Zone's controls no longer depend on it holding a medium or a Screen picture, and authored `Noise` draws in every shader. No room data, Law or route changed; the change is C++ inside the renderer channel, and 2D-over-3D order is still not authorable. *Claude Code / session `session_01XS3MrXotdYBaqrKqtcZUhm` / 2026-12-24 08:50 UTC.*
 
 - **[Radiance after an interrupted save](#radiance-after-an-interrupted-save).** Verified ordinary Save & Home followed by an interrupted grouped save and a fresh-process reopen. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:19:31-08:00 PST.*
+
+- **[Independent wall and easel](#independent-wall-and-easel-after-recovery).** Paired interrupted saves preserved the same wall image across different easel bindings. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T09:32:19-08:00 PST.*

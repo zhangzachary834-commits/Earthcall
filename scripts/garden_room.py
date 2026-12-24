@@ -1388,7 +1388,7 @@ def main():
             return sub
 
         if args.verify_canvas:
-            verify_canvas(make_substage("canvas", copy_from=data), exe, run_phase)
+            verify_canvas(make_substage("canvas", copy_from=data), exe, run_phase, make_substage)
         if args.verify and args.checked:
             if args.atomic:
                 # Test-only route restriction. Never add a prohibition to
@@ -1755,7 +1755,8 @@ def main():
             print("Both Home frames matched byte for byte across restart")
 
 
-def verify_canvas(sub, exe, run_phase):
+def verify_canvas(sub, exe, run_phase, make_substage):
+    import math
     import garden_canvas
     import garden_radiance
 
@@ -1764,30 +1765,39 @@ def verify_canvas(sub, exe, run_phase):
     garden_canvas.give(root)
     manifest = root/"garden-room.json"
     original = manifest.read_bytes()
-    workshop = root/"zones/PixelAtelier/zone.ecform"
-    home = root/"homes"/ROOM/"home.ecform"
-    marker = root/".zone-group-v1"
-
-    def originals():
-        for obj in sw.migration_root(workshop)["world"]["objects"]:
+    def paintings(folder):
+        doc = sw.migration_root(folder/"zones/PixelAtelier/zone.ecform")
+        works = {}
+        for obj in doc["world"]["objects"]:
             props = obj.get("authoredProperties", {})
             if props.get("isPainting") == value(True):
-                yield props
+                key = props["paintingKey"]["v"]
+                if key in works:
+                    raise AssertionError("Duplicate painting key")
+                works[key] = props
+        return works
 
-    prior = {w["paintingKey"]["v"] for w in originals()}
-
-    def painting():
-        work, = (w for w in originals() if w["paintingKey"]["v"] not in prior)
-        if (work["columns"]["v"], work["rows"]["v"]) != (17, 16):
+    def strokes(work, width, height):
+        if (work["columns"]["v"], work["rows"]["v"]) != (width, height):
             raise AssertionError("Wrong original size")
-        cells = garden_canvas.read(work["canvas"]["v"], 17, 16)
-        return work["paintingKey"]["v"], {(x, y): ink for y, row in enumerate(cells)
-                                          for x, ink in enumerate(row) if ink != garden_canvas.PAPER}
+        canvas = work["canvas"]["v"]
+        for field, expected in garden_canvas.geometry(width, height).items():
+            actual = garden_canvas.at(canvas["astDefinition"], garden_canvas.PLACE[field])
+            if not math.isclose(actual, expected, rel_tol=1e-6):
+                raise AssertionError(f"Wrong canvas geometry for {field}: {actual} vs {expected}")
+        cells = garden_canvas.read(canvas, width, height)
+        return {(x, y): ink for y, row in enumerate(cells)
+                for x, ink in enumerate(row) if ink != garden_canvas.PAPER}
 
+    prior = set(paintings(root))
     run_phase(exe, sub, "canvas-create")
-    key, first = painting()
+    saved = paintings(root)
+    key, = saved.keys() - prior
+    first = strokes(saved[key], 17, 16)
     if set(first) != {(0, 0)}:
         raise AssertionError(f"Unexpected first stroke {first}")
+    split = make_substage("canvas-split", copy_from=root)
+
     # Only this writer defers Save, Hang and Pin into one group.
     trial = json.loads(original)
     close, = (r for r in trial["routes"] if r["button"] == "atelier-close")
@@ -1795,19 +1805,34 @@ def verify_canvas(sub, exe, run_phase):
     pin, = (r for r in trial["routes"] if r["button"] == "room-pin-current")
     close["save"] = []
     hang["checkpoint"] = pin["checkpoint"] = False
-    manifest.write_text(json.dumps(trial))
-    old_home = home.read_bytes()
-    run_phase(exe, sub, "canvas-write", expected_exit=84)
-    if not marker.exists() or home.read_bytes() != old_home:
-        raise AssertionError("Expected pending group and previous Home")
-    expected = (key, {**first, (16, 0): first[0, 0]})
-    if painting() != expected:
-        raise AssertionError("Workshop did not publish both strokes")
-    manifest.write_bytes(original)
-    run_phase(exe, sub, "canvas-reopen")
-    wall, = (o for o in sw.migration_root(home)["world"]["objects"] if o["objectID"] == "atelier-exhibit")
-    if marker.exists() or wall["authoredProperties"]["pinnedKey"]["v"] != key or painting() != expected:
-        raise AssertionError("Incomplete painting recovery")
+    def interrupt_and_reopen(stage, separate):
+        folder = stage/"data"
+        home = folder/"homes"/ROOM/"home.ecform"
+        marker = folder/".zone-group-v1"
+        recipe = folder/"garden-room.json"
+        prefix = stage.name
+        recipe.write_text(json.dumps(trial))
+        old_home = home.read_bytes()
+        run_phase(exe, stage, prefix+"-write", expected_exit=84)
+        if not marker.exists() or home.read_bytes() != old_home:
+            raise AssertionError("Expected pending group and previous Home")
+        published = paintings(folder)
+        if strokes(published[key], 17, 16) != {**first, (16, 0): first[0, 0]}:
+            raise AssertionError("Workshop did not publish both landscape strokes")
+        if separate:
+            other, = published.keys() - saved.keys()
+            if strokes(published[other], 16, 17) != {(8, 16): first[0, 0]}:
+                raise AssertionError("Wrong portrait stroke")
+        recipe.write_bytes(original)
+        run_phase(exe, stage, prefix+"-reopen")
+        wall, = (o for o in sw.migration_root(home)["world"]["objects"] if o["objectID"] == "atelier-exhibit")
+        if marker.exists() or wall["authoredProperties"]["pinnedKey"]["v"] != key or paintings(folder) != published:
+            raise AssertionError("Incomplete painting recovery")
+
+    interrupt_and_reopen(sub, False)
+    interrupt_and_reopen(split, True)
+    if not filecmp.cmp(sub/"recovered-painting.png", split/"recovered-painting.png", shallow=False):
+        raise AssertionError("Changing the easel changed the recovered Home view")
 
 
 if __name__ == "__main__":
