@@ -294,6 +294,7 @@ struct Emit {
     std::vector<float> params;
     int                next = 0; // next `let dN` temporary
     bool               sawExpr = false; // an implicit leaf appeared -> not a distance
+    bool               callsNoise = false; // some emitted text calls cnoise3; see defineNoise
     bool               bindTime = false; // expression-context capability, not authored state
     bool               bindScreen = false; // physical framebuffer coordinate context
     std::string        parameterOffset = "instances[g_instIdx].paramOffset";
@@ -763,7 +764,7 @@ std::string emitMathNodeUncached(const OntoMath::MathNode& node, Emit& e, const 
         case Op::Clamp: return "clamp((" + arg(0) + "), (" + arg(1) + "), (" + arg(2) + "))";
         case Op::Sqrt:  return "sqrt(max((" + arg(0) + "), 0.0))";
         case Op::Tan:   return "tan(" + arg(0) + ")";
-        case Op::Noise: return "cnoise3(" + arg(0) + ")";
+        case Op::Noise: e.callsNoise = true; return "cnoise3(" + arg(0) + ")";
 
         // --- CSG over signed distance --------------------------------------
         // Character-identical to what emitNode() below emits for
@@ -1600,6 +1601,16 @@ fn cnoise3_grad(P: vec3<f32>) -> PerlinJet {
 }
 )WGSL";
 
+// Give a finished program the noise it calls. The emitter itself remembers
+// writing a call, so no selector, response or binding can be overlooked the way
+// a walk over chosen expressions overlooked them, and an expression without
+// noise still carries none of it. WGSL resolves module-scope names in any order,
+// so the definition may follow its callers. Any new builder that emits authored
+// mathematics owes this call; the volume modules always carry the definition.
+void defineNoise(const Emit& e, std::string& wgsl) {
+    if (e.callsNoise && wgsl.find("fn cnoise3(") == std::string::npos) wgsl += kPerlinNoiseFunctions;
+}
+
 bool sdfNodeContainsNoise(const geom::SdfNode& n) {
     if (n.op == geom::SdfOp::Leaf) {
         if (n.prim == geom::SdfPrim::Expr) {
@@ -2073,6 +2084,7 @@ JetExpr emitMathNodeGrad(const OntoMath::MathNode& node, Emit& e,
             JetExpr q = emitMathNodeGrad(*node.children[0], e, pt, body, nextVar);
             std::string jv = "j" + std::to_string(nextVar++);
             std::string g = "ng" + std::to_string(nextVar++);
+            e.callsNoise = true;
             body += "    let " + jv + " = cnoise3_grad(" + q.value + ");\n";
             body += "    let " + g + " = ((" + jv + ".grad.x * (" + q.gradX + ")) + (" +
                                   jv + ".grad.y * (" + q.gradY + ")) + (" +
@@ -4770,6 +4782,7 @@ var<private> screenPoint: vec3<f32>;
     prog.wgsl += kPrimitives;
     prog.wgsl += "fn screenColor(p: vec3<f32>) -> vec4<f32> {\n" + colorBody + "}\n";
     prog.wgsl += "fn screenOpacity(p: vec3<f32>) -> f32 {\n" + opacityBody + "}\n";
+    defineNoise(e, prog.wgsl);
     prog.wgsl += R"WGSL(
 @vertex fn vs(@builtin(vertex_index) vertex: u32) -> @builtin(position) vec4<f32> {
     var positions = array<vec2<f32>, 3>(vec2<f32>(-1.0,-1.0), vec2<f32>(3.0,-1.0), vec2<f32>(-1.0,3.0));
@@ -4840,6 +4853,7 @@ var<private> screenPoint: vec3<f32>;
 )WGSL";
     prog.wgsl += kPrimitives;
     prog.wgsl += "fn lineField(p: vec3<f32>) -> f32 {\n" + fieldBody + "    return " + value + ";\n}\n";
+    defineNoise(e, prog.wgsl);
     prog.wgsl += "fn lineIntegral(o: vec3<f32>, d: vec3<f32>, lo: f32, hi: f32, tol: f32) -> vec4<f32> {\n"
                  "    let a = min(lo, hi);\n"
                  "    let b = max(lo, hi);\n"
@@ -5525,6 +5539,7 @@ var<private> screenPoint: vec3<f32>;
     prelude += kPrimitives;
     prelude += "fn lineSigma(p: vec3<f32>, clock: f32, omega: vec3<f32>) -> f32 {\n" + sigmaBody + "    return " + sigmaValue + ";\n}\n";
     if(!depthOnly) prelude += "fn lineEmission(p: vec3<f32>, clock: f32, omega: vec3<f32>) -> f32 {\n" + emissionBody + "    return " + emissionValue + ";\n}\n";
+    defineNoise(e, prelude);
     if (grid) return lowerGridDepth(e, std::move(prelude), domainPredicate, *grid, sigmaCert.model, gridPanels, gridForm);
     if (schedule) return lowerScheduledTransport(e, std::move(prelude), domainPredicate, *schedule, depthOnly);
     auto bands = [&](const OntoMath::LineQuadratureCertificate& cert, const std::string& tag) {
@@ -5724,6 +5739,7 @@ Program compileScheduledProportionalIntegral(const OntoMath::MathNode& sigma,
     if(e.refused)return refuse(e.refusal);
     out.params.insert(out.params.end(),e.params.begin(),e.params.end());
     out.wgsl+="\nfn lineReductionCoefficient(clock:f32,omega:vec3<f32>)->vec3<f32>{\n"+e.body+"return vec3<f32>("+coefficients+");\n}\n";
+    defineNoise(e, out.wgsl);
     // This is the arithmetic lowering of OntoMath::boundComplementProduct,
     // not an independent transport identity. T's whole bound already includes
     // inner quadrature, field execution and the absolute exp library allowance.
@@ -6111,6 +6127,7 @@ SurfaceResponseProgram compileSurfaceResponseModule(
         out.wgsl += "    return vec3<f32>(0.0);\n";
     }
     out.wgsl += "}\n";
+    defineNoise(e, out.wgsl);
 
     out.params = std::move(e.params);
     out.ok = !e.refused;
@@ -7930,6 +7947,7 @@ Program compile(const geom::SdfNode& root,
 
         prog.wgsl += marcher;
     }
+    defineNoise(e, prog.wgsl);
     prog.params = std::move(e.params);
     prog.needsGradientStep = e.sawExpr;
 

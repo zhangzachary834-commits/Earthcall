@@ -22,6 +22,8 @@ Everything one session left for you: three Zones, then [the Garden Room's new lo
 3. The first entry's hitch and the frame rate are bearable, or not.
 4. Celestial Zenith's stones, floor and altar look the way you meant them.
 5. Astra's Garden Room looks beautiful to you, and everything in it still works as it did.
+6. [Buttons stay in front of the world](#buttons-in-front-and-noise-that-draws), in every Zone.
+7. [Paintings take the size you give them](#paintings-of-any-size), and ink fills its cell.
 
 ### Temple of Echoes
 
@@ -58,7 +60,26 @@ Close the Garden Room, then double-click **Run Garden Room Radiance.command**. T
 - [ ] Say which room is most beautiful, which is least, and whether any backdrop pulls your eye from the work itself.
 - [ ] Note the frame rate in each room, and how long the first entry hitches. Nothing was tuned for it.
 
-*Claude Code · session `session_01XS3MrXotdYBaqrKqtcZUhm` · 2026-12-23, the Garden Room added 2026-12-24; commissioned by Zach.*
+### Paintings of any size
+
+Close the Garden Room, then open it with `Run Garden Room Radiance.command` and go to Pixel Atelier.
+
+- [ ] The first time a painting appears after opening, does the room freeze? It took 7 to 8 seconds on this session's software GPU. How long on your Mac?
+- [ ] Your earlier paintings are all there, now without dark lines inside their colours.
+- [ ] Press `-` and `+` beside Width and Height, and the four size buttons. The painting resizes, and paint hidden by a smaller size returns when you grow it.
+- [ ] Paint cells side by side: they meet with no seam. An empty neighbour keeps its thin outline.
+- [ ] Drag quickly. Does it keep up with your hand as well as before?
+- [ ] Undo, Redo, Clear, Eraser and Save & Home all behave with a painting that is not 16 x 16.
+
+### Buttons in front, and noise that draws
+
+These need a fresh build of Earthcall. [What was fixed](../Specific%20Tasks/Rendering%20and%20OntoMath/Authored_Noise_And_Controls_In_Front/Authored_Noise_And_Controls_In_Front.md).
+
+- [ ] In a Zone with 3D things, 2D buttons and no fog or Screen picture, the buttons stay in front of the 3D things as you move. The main menu does too.
+- [ ] In third person, in such a Zone, your nametag now shows through solids. Zones with fog already did this. Say if you would rather it hid behind them.
+- [ ] Your noise-bearing places (Northern Veil, any noise terrain) look as they did.
+
+*Claude Code · session `session_01XS3MrXotdYBaqrKqtcZUhm` · 2026-12-23; the Garden Room and the renderer fixes added 2026-12-24; commissioned by Zach.*
 
 ## Atelier v2 (Law Line 2D Canvas Editor)
 

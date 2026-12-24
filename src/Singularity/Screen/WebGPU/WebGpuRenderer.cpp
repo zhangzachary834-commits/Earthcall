@@ -4895,6 +4895,13 @@ void WebGpuRenderer::drawSolid(const std::vector<glm::vec3>& tris, const glm::ve
 }
 
 void WebGpuRenderer::begin2D(uint32_t width, uint32_t height) {
+    // The world's solids are only queued until something records them. A volume
+    // or a direct Screen picture does so on its way past, but a Zone may hold
+    // neither, and endFrame would then record its solids over these controls.
+    if (_pass) {
+        flushMeshDraws();
+        flushSdfDraws();
+    }
     // (0,0) at the TOP-LEFT, matching the boundary contract and glOrtho(0,w,h,0,-1,1).
     // OntoMath owns the orthographic projection formula and WebGPU depth convention;
     // this renderer only lowers the authored matrix into its API-facing cache.
