@@ -1489,6 +1489,26 @@ int main() {
 
     check(inactiveWorld->getOwnedObjects().size() == worldObjectsBefore,
           "inactive World receives no births from Laws running in the visible LawLine Zone");
+    // Zach, 2026-12-24: "MAKE THE DEFAULT COLOR AUTHORABLE". The Zone is the Law's
+    // subject, chosen by its name, so a name with a space in it works as well as any.
+    {
+        const auto background = [](Zone& zone) {
+            PropertyValue value;
+            const bool found = zone.getDynamicProperty("view.background", value) && std::holds_alternative<glm::vec3>(value);
+            return found ? std::get<glm::vec3>(value) : glm::vec3(-1);
+        };
+        std::ifstream in(saves.parent_path() / "examples/law_line_zone_background.txt");
+        std::string sentence; std::getline(in, sentence);
+        auto& home = *harness.zones.zones()[index];
+        check(background(home) == glm::vec3(-1), "the Zone says nothing about its background yet");
+        terminal->inject(sentence); frame();
+        check(mentions(printed.back(), "authored"), "one sentence authors the background Law: " + printed.back());
+        // The sweep that first finds a being can take a few ticks in a world this full.
+        const glm::vec3 dawn(0.9f, 0.5f, 0.3f);
+        for (int i = 0; i < 8 && background(home) != dawn; ++i) harness.lawManager.tick();
+        check(background(home) == dawn, "and within a few ticks the Zone has its colour");
+        check(background(*inactiveWorld) == glm::vec3(-1), "another Zone keeps its own silence");
+    }
     std::cout << "law_line_zone_test: " << (checks - failures) << "/" << checks << " checks passed\n";
     return failures == 0 ? 0 : 1;
 }

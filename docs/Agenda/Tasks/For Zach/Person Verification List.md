@@ -24,6 +24,7 @@ Everything one session left for you: three Zones, then [the Garden Room's new lo
 5. Astra's Garden Room looks beautiful to you, and everything in it still works as it did.
 6. [Buttons stay in front of the world](#buttons-in-front-and-noise-that-draws), in every Zone.
 7. [Paintings take the size you give them](#paintings-of-any-size), and ink fills its cell.
+8. [Any Zone takes the background colour you give it](#a-background-colour-for-each-zone).
 
 ### Temple of Echoes
 
@@ -59,6 +60,13 @@ Close the Garden Room, then double-click **Run Garden Room Radiance.command**. T
 - [ ] **Pixel Atelier** and **Ink studio**: paint, undo and share as before. The Ink studio's marbling should drift slowly, and all its tools should be visible.
 - [ ] Say which room is most beautiful, which is least, and whether any backdrop pulls your eye from the work itself.
 - [ ] Note the frame rate in each room, and how long the first entry hitches. Nothing was tuned for it.
+
+### A background colour for each Zone
+
+Needs a rebuild. [How it works](../Specific%20Tasks/Rendering%20and%20OntoMath/The_background_color_must_not_be_a_black_box/The_background_color_must_not_be_a_black_box.md#each-zone-authors-its-own-2026-12-24).
+
+- [ ] In Law Line, with your identity unlocked, type `called "My Background" becomes true if name is "Law Line" then add property view.background to 0.9 0.5 0.3`. The deep navy turns to a dawn orange within a moment.
+- [ ] Walk into another Zone: it is still navy. Come back after Save Zone and a restart: Law Line is still orange.
 
 ### Paintings of any size
 

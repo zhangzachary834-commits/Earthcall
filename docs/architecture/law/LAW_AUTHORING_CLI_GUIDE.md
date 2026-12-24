@@ -225,6 +225,10 @@ called "Cubes Below Me" always if is a Person then Create <Object, properties: {
 
 `Cube` is an authored word denoting the existing geometry compatibility value. It does not make shape enums the ontology. In particular, `shape.r`, `shape.ry`, and `shape.rz` are not generic cube resizing controls. The sky example below uses an existing ellipsoid manifestation; authored form can also use the broader OntoMath surfaces described in the [2D/3D app guide](../Design/Building%202D%20and%203D%20Apps%20with%20Earthcall%20Guide.md).
 
+### The colour behind a Zone
+
+`called "My Background" becomes true if name is "Law Line" then add property view.background to 0.9 0.5 0.3` gives that Zone its own colour in place of the default navy. Use the Zone's displayed name, spaces included. Save Zone keeps it. [Every form of it, and how to undo it](../../Agenda/Tasks/Specific%20Tasks/Rendering%20and%20OntoMath/The_background_color_must_not_be_a_black_box/The_background_color_must_not_be_a_black_box.md#each-zone-authors-its-own-2026-12-24).
+
 ## 5a. Direct 2D Screen forms — fields written in the CLI
 
 **Added at Zach's request, 2026-10-06.** Rebuild/restart WebGPU to load the generic value constructor channel. The seed appends its Lexemes and compiler Laws to the native LawLine Zone while keeping your existing beings and Laws. Unlock your identity, then `enter LawLine`.
