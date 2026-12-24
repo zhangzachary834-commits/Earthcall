@@ -1,3 +1,4 @@
+#include "Singularity/Storage/IdentityGroup.hpp"
 #include "Singularity/Storage/SaveSystem.hpp"
 // Zone-native Save Zone isolation.
 //
@@ -136,6 +137,33 @@ int main() {
           "Save Zone creates no conglomerate saves/worlds session file");
     check(!manager.persistZone(9999), "invalid Zone index is refused loudly");
 
+    const auto alphaSaved=readBytes(alphaPath);
+    alpha->addObject(makeCube("alpha-group",glm::vec3(3.0f)));
+    beta->addObject(makeCube("beta-group",glm::vec3(4.0f)));
+    const auto marker=sandbox/".zone-group-v1";
+    check(!manager.persistZoneGroup({0,9999}) && !manager.persistZoneGroup({0,0}) &&
+          readBytes(alphaPath)==alphaSaved && readBytes(betaPath)==betaBefore &&
+          !std::filesystem::exists(marker),"Failed preflight leaves both identities untouched");
+    check(manager.persistZoneGroup({0,1}) && containsObjectId(alphaPath,"alpha-group") &&
+          containsObjectId(betaPath,"beta-group") && !std::filesystem::exists(marker),
+          "Both prepared identities published and journal retired");
+    SaveSystem::IdentityGroup plan;
+    plan.zones={{"Alpha",SaveSystem::readZoneIdentity("Alpha")},
+                {"Beta",SaveSystem::readZoneIdentity("Beta")}};
+    plan.laws={{"shared",{{"identifier","shared"},{"value",1}}},
+               {"shared",{{"identifier","shared"},{"value",2}}}};
+    check(!SaveSystem::publishIdentityGroup(plan) && !SaveSystem::lawIdentityExists("shared") &&
+          !std::filesystem::exists(marker),"Conflicting shared roots refuse before publication");
+    plan.laws.back()=plan.laws.front();
+    plan.materials={{"material.pigment",{{"name","pigment"}}}};
+    check(SaveSystem::publishIdentityGroup(plan) && SaveSystem::readLawIdentity("shared").at("value")==1 &&
+          SaveSystem::readMaterialIdentity("material.pigment").at("name")=="pigment",
+          "Identical roots coalesce and both dependency codecs round trip");
+    const auto stable=readBytes(alphaPath);
+    { std::ofstream damaged(marker); damaged<<"broken journal"; }
+    check(!SaveSystem::recoverIdentityGroup() && !manager.persistZone(0) &&
+          readBytes(alphaPath)==stable && readBytes(marker)=="broken journal",
+          "Damaged journal blocks publication and remains available for diagnosis");
     std::filesystem::remove_all(sandbox);
 
     std::cout << "============================================================\n";

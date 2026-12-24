@@ -1443,7 +1443,19 @@ def main():
                     # register. Hold the workshop for the writer process only.
                     writer=dict(trial,heldZones=[*trial["heldZones"],SHOP])
                     (sub/"data/garden-room.json").write_text(json.dumps(writer))
-                    run_phase(exe,sub,"checked-role-save-"+endpoint)
+                    marker=sub/"data/.zone-group-v1"
+                    room_path=sub/"data/homes"/ROOM/"home.ecform"
+                    shop_path=sub/"data/zones"/SHOP/"zone.ecform"
+                    interrupted=endpoint=="object-11"
+                    if interrupted:
+                        old=(shop_path.read_bytes(),room_path.read_bytes())
+                        run_phase(exe,sub,"checked-role-save-precommit",expected_exit=83)
+                        if marker.exists() or old!=(shop_path.read_bytes(),room_path.read_bytes()):
+                            raise SystemExit("Uncommitted Zone group changed identity files")
+                    run_phase(exe,sub,"checked-role-save-"+endpoint,expected_exit=84 if interrupted else 0)
+                    if interrupted and (not marker.is_file() or old[0]==shop_path.read_bytes()
+                                        or old[1]!=room_path.read_bytes()):
+                        raise SystemExit("Did not interrupt between Zone publications")
                     # A fresh process receives the route but no seed graph.
                     del trial["membershipFixture"]
                     (sub/"data/garden-room.json").write_text(json.dumps(trial))
@@ -1455,8 +1467,24 @@ def main():
                         if (group.get("memberZones")!={"object-11":SHOP,"object-6":SHOP} or
                                 edge["entityA"]!=SHOP or edge["entityB"]!=endpoint or not edge["directed"]):
                             raise SystemExit("Incorrect persisted role or membership")
+                    if interrupted:
+                        # Simulate an independent edit in a separate disposable copy.
+                        conflict=make_substage("role-conflict",copy_from=sub/"data")
+                        edited=conflict/"data/homes"/ROOM/"home.ecform"
+                        edited.write_bytes(old[1]+b"external edit")
+                        run_phase(exe,conflict,"recover-role-conflict",expected_exit=1)
+                        if ("Independent edit prevents group recovery" not in
+                                (stage/"recover-role-conflict.log").read_text(errors="replace") or
+                                edited.read_bytes()!=old[1]+b"external edit" or
+                                not (conflict/"data/.zone-group-v1").exists()):
+                            raise SystemExit("Recovery failed to preserve conflicting edit")
+                        run_phase(exe,sub,"recover-role-interrupt",expected_exit=84)
+                        if not marker.exists():
+                            raise SystemExit("Marker retired before publication completed")
                     check_saved_graph()
                     run_phase(exe,sub,"checked-role-"+endpoint)
+                    if marker.exists():
+                        raise SystemExit("Zone group recovery did not retire journal")
                     check_saved_graph()
             if args.recheck:
                 run_phase(exe,make_substage("late",copy_from=data),"checked-late")

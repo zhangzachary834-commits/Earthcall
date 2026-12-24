@@ -10,6 +10,7 @@
 #include "SaveContext.hpp"
 #include <memory>
 
+namespace SaveSystem { struct IdentityGroup; }
 class Material;
 
 class LawManager;
@@ -227,6 +228,11 @@ public:
     // unrelated Zone identities. persistZones remains the compatibility/bulk
     // writer used by legacy session migration and cross-root operations.
     bool persistZone(size_t index) const;
+    // Explicit cohort only. Preflight every named Zone before committing.
+    bool persistZoneGroup(const std::vector<size_t>& indices) const;
+private:
+    bool prepareZoneSave(size_t index, SaveSystem::IdentityGroup& plan) const;
+public:
     bool persistActiveZone() const;
     void persistZones() const;
     void hydrateFromZoneStore();

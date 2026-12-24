@@ -766,3 +766,11 @@ The new C++ adds a source Zone reference for direct borrowed Objects when the ma
 Codex added a verification-only writer for the previous two disposable trials under Zach’s request. It uses the existing authors of the Garden Room Laws, records no new Person author, and saves the featured-work Relation in ShapeGarden’s zone.ecform and the exhibited Formation in SwatchHouse’s home.ecform. Fresh processes receive the route without membershipFixture. [Restart evidence and open limits](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#cross-zone-membership-after-restart).
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T22:09:10-08:00 PST.*
+
+## Coordinated Zone saving
+
+Zach asked for protection against a process ending between related saves. The engineering choice is to complete a committed group on restart. Before commit the previous identities stand. After commit, a single pending record supplies the prepared documents. Any unrelated file version blocks automatic recovery. This decision does not grant a Law new authority or make all Zones participate in every save.
+
+New production C++ separates preparation from publication, stages shared Material and Law roots, and uses the existing single-file rename for a group journal and each identity. One route save list supplies the group. Shape Garden and Home are explicitly paired in the existing disposable verification scenario. No new Person, Law or inhabited save was authored. [Protocol, restart tests and limits](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#coordinated-zone-saving).
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T08:48:56-08:00 PST.*

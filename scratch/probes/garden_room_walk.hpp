@@ -942,8 +942,15 @@ static void run(Session& session,const std::string& phase) {
                     group->hasMember(next) && group->hasMember(other) &&
                     home.retainSingular(group) && garden.formation().addRelation(edge),
                     "Cannot retain independent membership fixture");
-            require(mgr.persistZone(Session::index("ShapeGarden")) &&
-                    mgr.persistZone(Session::index("SwatchHouse")),"Cannot save both role identities");
+            if (phase=="checked-role-save-precommit") {
+                interruptTarget=SaveSystem::rootPath()/".zone-group-v1";
+                interruptAfterRename=false;
+            } else if (phase=="checked-role-save-object-11") {
+                interruptTarget=SaveSystem::zoneIdentityPath("ShapeGarden");
+                interruptAfterRename=true;
+            }
+            require(mgr.persistZoneGroup({Session::index("ShapeGarden"),Session::index("SwatchHouse")}),
+                    "Cannot save both role identities");
             return;
         }
         if (phase.rfind("checked-role-",0)==0) {

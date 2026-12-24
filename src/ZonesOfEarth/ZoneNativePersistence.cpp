@@ -1,3 +1,4 @@
+#include "Singularity/Storage/IdentityGroup.hpp"
 #include "Singularity/Storage/Serialization/ZonesOfEarth/ZoneStoreGraph.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
 
@@ -35,16 +36,6 @@ std::size_t storedObjectCount(const nlohmann::json& identity) {
     return 0;
 }
 
-struct PreparedLawRoot {
-    std::string identifier;
-    nlohmann::json document;
-};
-
-struct PreparedMaterialRoot {
-    std::string identifier;
-    nlohmann::json document;
-};
-
 std::string materialStem(const std::string& id) {
     static const std::string prefix = "material.";
     return id.rfind(prefix, 0) == 0 ? id.substr(prefix.size()) : id;
@@ -52,7 +43,7 @@ std::string materialStem(const std::string& id) {
 
 } // namespace
 
-bool ZoneManager::persistZone(size_t index) const {
+bool ZoneManager::prepareZoneSave(size_t index,SaveSystem::IdentityGroup& plan) const {
     if (index >= _zones.size() || !_zones[index]) {
         std::cerr << "[zones] REFUSED Save Zone: invalid Zone index " << index << ".\n";
         return false;
@@ -175,7 +166,7 @@ bool ZoneManager::persistZone(size_t index) const {
     // Zone keeps naming it and does not embed a private copy (Per-Zone
     // pathway proof 5). A ref whose Material is no longer live refuses the
     // save -- dropping it silently would make the next Move to Zone refuse.
-    std::vector<PreparedMaterialRoot> preparedMaterialRoots;
+
     if (priorIdentity.is_object() && priorIdentity.contains("materialRefs")) {
         if (!priorIdentity["materialRefs"].is_array()) {
             std::cerr << "[zones] REFUSED Save Zone for '" << id
@@ -206,7 +197,7 @@ bool ZoneManager::persistZone(size_t index) const {
             }
             // Byte-stability: an unchanged shared root is not rewritten, so
             // saving one Zone never touches a Material it merely shares.
-            if (existing != root) preparedMaterialRoots.push_back(PreparedMaterialRoot{ref, std::move(root)});
+            if (existing != root) plan.materials.push_back({ref, std::move(root)});
         }
         if (doc.contains("materials") && doc["materials"].is_array()) {
             nlohmann::json embedded = nlohmann::json::array();
@@ -223,7 +214,7 @@ bool ZoneManager::persistZone(size_t index) const {
     // the Zone identity. This does not yet make the multi-file write a fully
     // detached transaction (that larger rung remains open), but semantic
     // refusal cannot happen after we have already mutated the Zone file.
-    std::vector<PreparedLawRoot> preparedLawRoots;
+
     if (doc.contains("lawRefs")) {
         if (!doc["lawRefs"].is_array()) {
             std::cerr << "[zones] REFUSED Save Zone for '" << id
@@ -271,42 +262,43 @@ bool ZoneManager::persistZone(size_t index) const {
             // Unchanged shared roots are not rewritten (byte-stable): saving one
             // Zone must not touch a Law it merely shares with another.
             if (existingRoot != lawRoot) {
-                preparedLawRoots.push_back(PreparedLawRoot{lawId, std::move(lawRoot)});
+                plan.laws.push_back({lawId, std::move(lawRoot)});
             }
         }
     }
 
-    // Dependencies first, dependents last. Every shared root this Zone names is
-    // written (each atomically) BEFORE the Zone identity, so a failure partway
-    // leaves the previous Zone identity pointing at roots that all exist,
-    // never a Zone that names a root which was not written. Only the roots
-    // named by THIS Zone are touched; an unrelated Zone's closure is outside
-    // this operation.
-    for (const auto& prepared : preparedMaterialRoots) {
-        if (!SaveSystem::writeMaterialIdentity(prepared.identifier, prepared.document)) {
-            std::cerr << "[zones] Failed to persist shared Material '" << prepared.identifier
-                      << "' named by Zone '" << id << "'. Zone identity left untouched.\n";
-            return false;
-        }
-    }
-    for (const auto& prepared : preparedLawRoots) {
-        if (!SaveSystem::writeLawIdentity(prepared.identifier, prepared.document)) {
-            std::cerr << "[zones] Failed to persist shared Law '" << prepared.identifier
-                      << "' named by Zone '" << id << "'. Zone identity left untouched.\n";
-            return false;
-        }
-    }
-
-    const bool wrote = dwelling ? SaveSystem::writeHomeIdentity(id, doc)
-                                : SaveSystem::writeZoneIdentity(id, doc);
-    if (!wrote) {
-        std::cerr << "[zones] REFUSED or failed Save Zone for '" << id << "'.\n";
-        return false;
-    }
-
-    std::cout << "[zones] Saved Zone '" << id
-              << "' without creating or rewriting a conglomerate session file.\n";
+    (dwelling ? plan.homes : plan.zones).push_back({id,std::move(doc)});
     return true;
+}
+
+bool ZoneManager::persistZone(size_t index) const {
+    SaveSystem::IdentityGroup plan;
+    if (!prepareZoneSave(index,plan)) return false;
+    // Preserve the existing single-Zone writer and its individual boundaries.
+    for (const auto& root:plan.materials)
+        if (!SaveSystem::writeMaterialIdentity(root.identifier,root.document)) return false;
+    for (const auto& root:plan.laws)
+        if (!SaveSystem::writeLawIdentity(root.identifier,root.document)) return false;
+    const bool home=!plan.homes.empty();
+    const auto& item=home ? plan.homes.front() : plan.zones.front();
+    const bool wrote=home ? SaveSystem::writeHomeIdentity(item.identifier,item.document)
+                          : SaveSystem::writeZoneIdentity(item.identifier,item.document);
+    if (wrote) std::cout << "[zones] Saved Zone '" << item.identifier
+                         << "' without creating or rewriting a conglomerate session file.\n";
+    else std::cerr << "[zones] REFUSED or failed Save Zone for '" << item.identifier << "'.\n";
+    return wrote;
+}
+
+bool ZoneManager::persistZoneGroup(const std::vector<size_t>& indices) const {
+    if (indices.empty()) return false;
+    if (indices.size()==1) return persistZone(indices.front());
+    SaveSystem::IdentityGroup plan;
+    std::unordered_set<std::string> names;
+    for (auto i:indices) {
+        if (i>=_zones.size() || !_zones[i] || !names.insert(_zones[i]->getIdentifier()).second ||
+            !prepareZoneSave(i,plan)) return false;
+    }
+    return SaveSystem::publishIdentityGroup(plan);
 }
 
 bool ZoneManager::persistActiveZone() const {

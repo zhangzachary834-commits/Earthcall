@@ -1,3 +1,5 @@
+#include "Singularity/Storage/IdentityGroup.hpp"
+#include <mutex>
 #include "Singularity/Storage/FieldArchive.hpp"
 #include "Singularity/Storage/SaveSystem.hpp"
 #include "Singularity/Storage/Serialization/BinarySerializer.hpp"
@@ -1757,7 +1759,162 @@ bool zoneIdentityExists(const std::string& identifier) {
     return std::filesystem::exists(path, ec) && std::filesystem::file_size(path, ec) > 0;
 }
 
+namespace { std::string materialStem(const std::string&); }
+// Kernel-only redo record. The existing atomic rename is the commit point.
+// Synchronous single-process identity writers share this lock. No fsync or
+// interprocess isolation is implied. A crash during replay is replayable.
+namespace {
+using GroupJson=nlohmann::json;
+namespace groupfs=std::filesystem;
+std::mutex identityWrites;
+groupfs::path groupMarker() { return rootPath()/".zone-group-v1"; }
+
+bool groupPending() {
+    std::error_code ec;
+    auto status=groupfs::symlink_status(groupMarker(),ec);
+    return status.type()!=groupfs::file_type::not_found;
+}
+
+GroupJson bytesAt(const groupfs::path& path) {
+    auto status=groupfs::symlink_status(path);
+    if (!groupfs::exists(status)) return nullptr;
+    if (!groupfs::is_regular_file(status)) throw std::runtime_error("Invalid identity file "+path.string());
+    std::ifstream in(path,std::ios::binary|std::ios::ate);
+    auto size=in.tellg();
+    if (size<0) throw std::runtime_error("Cannot inspect "+path.string());
+    std::vector<uint8_t> data(static_cast<size_t>(size));
+    in.seekg(0);
+    if (!in.read(reinterpret_cast<char*>(data.data()),size))
+        throw std::runtime_error("Cannot read "+path.string());
+    return GroupJson::binary(std::move(data));
+}
+
+// A journal never supplies an arbitrary destination path or a serialized
+// byte stream to install. Reconstruct both from the identity type and data.
+groupfs::path groupPath(const GroupJson& entry) {
+    const auto kind=entry.at("kind").get<std::string>();
+    const auto id=entry.at("id").get<std::string>();
+    const auto& doc=entry.at("document");
+    const bool zone=kind=="zone" || kind=="home";
+    if ((!zone && kind!="law" && kind!="material") || !doc.is_object() ||
+        (kind!="material" && doc.at("identifier")!=id))
+        throw std::runtime_error("Invalid grouped identity");
+    const auto stem=kind=="material" ? materialStem(id) : id;
+    if (stem.empty() || stem=="." || sanitizeLabel(stem)!=stem)
+        throw std::runtime_error("Unsafe grouped identity "+id);
+    auto folder=rootPath()/(kind+"s");
+    for (const auto& dir:{folder,folder/stem}) {
+        auto st=groupfs::symlink_status(dir);
+        if (groupfs::exists(st) && !groupfs::is_directory(st))
+            throw std::runtime_error("Invalid identity directory "+dir.string());
+    }
+    if (zone && groupfs::exists(folder/stem/(kind+".ecsave")))
+        throw std::runtime_error("Higher-priority identity exists for "+id);
+    const auto path=folder/stem/(kind+(zone ? ".ecform" : ".json"));
+    if (!permitted(path.string())) throw std::runtime_error("Denied grouped identity "+id);
+    return path;
+}
+
+GroupJson groupBytes(const GroupJson& item) {
+    const auto text=item.at("document").dump();
+    if (item.at("kind")=="home" || item.at("kind")=="zone")
+        return GroupJson::binary(GroupJson::to_msgpack(GroupJson{{"MigrationRoot",text}}));
+    return GroupJson::binary(std::vector<uint8_t>(text.begin(),text.end()));
+}
+
+bool writeGroupBytes(const groupfs::path& path,const GroupJson& binary) {
+    const auto& bytes=binary.get_binary();
+    return atomicWriteFile(path.string(),[&](std::ostream& out) {
+        out.write(reinterpret_cast<const char*>(bytes.data()),bytes.size());
+        return static_cast<bool>(out);
+    },true);
+}
+
+bool applyGroup(const GroupJson& entries,bool publish) {
+    if (!entries.is_array()) throw std::runtime_error("Malformed Zone group");
+    std::map<groupfs::path,GroupJson> pending;
+    std::vector<groupfs::path> order;
+    size_t identities=0;
+    for (const auto& entry:entries) {
+        auto path=groupPath(entry);
+        auto now=bytesAt(path);
+        auto next=groupBytes(entry);
+        const auto& old=entry.at("before");
+        if ((!old.is_binary() && !old.is_null()) || (now!=old && now!=next))
+            throw std::runtime_error("Independent edit prevents group recovery: "+path.string());
+        if (!pending.emplace(path,std::move(next)).second)
+            throw std::runtime_error("Duplicate group target "+path.string());
+        if (path.extension()==".ecform") ++identities;
+        if (now!=pending.at(path)) order.push_back(path);
+    }
+    if (identities<2) throw std::runtime_error("Incomplete Zone group");
+    if (!permitted(groupMarker().string())) return false;
+    for (const auto& path:order) groupfs::create_directories(path.parent_path());
+    if (publish) {
+        if (order.empty()) return true;
+        auto payload=GroupJson::to_msgpack(entries);
+        auto sum=crc32_z(0,payload.data(),payload.size());
+        GroupJson envelope={{"crc",sum},{"records",GroupJson::binary(std::move(payload))}};
+        if (!writeGroupBytes(groupMarker(),GroupJson::binary(GroupJson::to_msgpack(envelope)))) return false;
+    }
+    for (const auto& path:order)
+        if (!writeGroupBytes(path,pending.at(path))) return false;
+    for (const auto& [path,bytes]:pending)
+        if (bytesAt(path)!=bytes) throw std::runtime_error("Incomplete publication "+path.string());
+    return groupfs::remove(groupMarker());
+}
+} // namespace
+
+bool recoverIdentityGroup() {
+    std::lock_guard<std::mutex> lock(identityWrites);
+    try {
+        if (!groupPending()) return true;
+        const auto marker=bytesAt(groupMarker());
+        const auto envelope=GroupJson::from_msgpack(marker.get_binary());
+        const auto& payload=envelope.at("records").get_binary();
+        if (envelope.at("crc")!=crc32_z(0,payload.data(),payload.size()))
+            throw std::runtime_error("Damaged identity journal");
+        return applyGroup(GroupJson::from_msgpack(payload),false);
+    } catch (const std::exception& e) {
+        std::cerr<<"[zones] Group recovery refused: "<<e.what()<<'\n';
+        return false;
+    }
+}
+
+bool publishIdentityGroup(const IdentityGroup& group) {
+    std::lock_guard<std::mutex> lock(identityWrites);
+    try {
+        if (groupPending()) throw std::runtime_error("Pending identity group requires recovery");
+        GroupJson records=GroupJson::array();
+        std::map<groupfs::path,size_t> seen;
+        auto add=[&](const auto& items,const char* kind) {
+            for (const auto& item:items) {
+                GroupJson record={{"kind",kind},{"id",item.identifier},{"document",item.document}};
+                const auto path=groupPath(record);
+                const auto [it,first]=seen.emplace(path,records.size());
+                if (!first) {
+                    if (records.at(it->second).at("document")!=item.document)
+                        throw std::runtime_error("Conflicting shared identity "+item.identifier);
+                    continue;
+                }
+                record["before"]=bytesAt(path);
+                records.push_back(std::move(record));
+            }
+        };
+        add(group.materials,"material");
+        add(group.laws,"law");
+        add(group.zones,"zone");
+        add(group.homes,"home");
+        return applyGroup(records,true);
+    } catch (const std::exception& e) {
+        std::cerr<<"[zones] Group publication refused: "<<e.what()<<'\n';
+        return false;
+    }
+}
+
 bool writeZoneIdentity(const std::string& identifier, const nlohmann::json& j) {
+    std::lock_guard<std::mutex> lock(identityWrites);
+    if (groupPending()) { std::cerr<<"[zones] Pending identity recovery blocks write.\n"; return false; }
     const std::string path = zoneIdentityPath(identifier);
     if (path.empty()) return false;
     
@@ -1852,6 +2009,8 @@ bool lawIdentityExists(const std::string& identifier) {
 }
 
 bool writeLawIdentity(const std::string& identifier, const nlohmann::json& j) {
+    std::lock_guard<std::mutex> lock(identityWrites);
+    if (groupPending()) { std::cerr<<"[zones] Pending identity recovery blocks write.\n"; return false; }
     const std::string path = lawIdentityPath(identifier);
     if (path.empty()) return false;
     return atomicWriteFile(path, [&](std::ostream& out) {
@@ -1889,6 +2048,8 @@ bool materialIdentityExists(const std::string& identifier) {
 }
 
 bool writeMaterialIdentity(const std::string& identifier, const nlohmann::json& j) {
+    std::lock_guard<std::mutex> lock(identityWrites);
+    if (groupPending()) { std::cerr<<"[zones] Pending identity recovery blocks write.\n"; return false; }
     const std::string path = materialIdentityPath(identifier);
     if (path.empty()) return false;
     std::error_code ec;
@@ -1971,6 +2132,8 @@ bool homeIdentityExists(const std::string& identifier) {
 }
 
 bool writeHomeIdentity(const std::string& identifier, const nlohmann::json& j) {
+    std::lock_guard<std::mutex> lock(identityWrites);
+    if (groupPending()) { std::cerr<<"[zones] Pending identity recovery blocks write.\n"; return false; }
     const std::string path = homeIdentityPath(identifier);
     if (path.empty()) return false;
     

@@ -1,3 +1,4 @@
+#include "Singularity/Storage/IdentityGroup.hpp"
 #include "Singularity/Storage/Serialization/ZonesOfEarth/ZoneStoreGraph.hpp"
 #include "ZoneManager.hpp"
 #include "Identity/FirstMoverRegister.hpp"
@@ -1354,6 +1355,8 @@ void ZoneManager::persistZones() const {
 }
 
 void ZoneManager::hydrateFromZoneStore() {
+    if (!SaveSystem::recoverIdentityGroup())
+        throw std::runtime_error("Cannot recover committed Zone identities. Refusing mixed hydration.");
     // Invariant 6, storage boundary (Sol, agent intercom "Basic Pixel
     // Changer Zone Identity Bug 9-7-26", 2026-09-09, Stage 1): the
     // directory key each identity was actually enumerated under must stay

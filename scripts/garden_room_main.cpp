@@ -352,17 +352,14 @@ struct Session {
             settle();
             return;
         }
-        std::vector<std::string> savedPrior;
-        for (auto& id : route->at("save")) {
-            const std::string zid = id.get<std::string>();
-            if (!mgr.persistZone(index(zid))) {
-                const std::string detail = savedPrior.empty()
-                    ? ("Save failed for " + zid + " — work kept; retry")
-                    : ("Save failed for " + zid + " (" + savedPrior.back() + " saved) — retry");
-                showFeedback(detail);
-                throw std::runtime_error("Save failed for " + zid);
-            }
-            savedPrior.push_back(zid);
+        std::vector<size_t> saves;
+        for (const auto& id:route->at("save")) saves.push_back(index(id.get<std::string>()));
+        if (!saves.empty() && !mgr.persistZoneGroup(saves)) {
+            const auto detail=saves.size()==1 ?
+                "Save failed for "+route->at("save").at(0).get<std::string>()+" — work kept; retry" :
+                std::string("Save failed for Zone group — reopen to check recovery");
+            showFeedback(detail);
+            throw std::runtime_error(detail);
         }
         if (dest!=mgr.currentIndex()) {
             clear();
@@ -679,6 +676,12 @@ int main(int argc, char** argv) try {
     require(manifest.at("author")==author &&
             (manifest.at("schema")==1 || manifest.at("schema")==2 || manifest.at("schema")==3 || manifest.at("schema")==4 || manifest.at("schema")==5),"Unknown trial");
     SaveSystem::setSaveRoot(root.string());
+#ifdef GARDEN_ROOM_VERIFY
+    if (std::string_view(argv[1])=="recover-role-interrupt") {
+        interruptTarget=root/"homes"/"SwatchHouse"/"home.ecform";
+        interruptAfterRename=true;
+    }
+#endif
     auto& app=Core::Engine::instance();
     require(app.init(1,argv), "Engine init");
     Singularity::Network::WebSocketServer::instance().stop();
