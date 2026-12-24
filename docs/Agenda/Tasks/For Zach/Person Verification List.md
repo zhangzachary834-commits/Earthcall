@@ -15,12 +15,13 @@ Rebuild and relaunch the app first. In short: (1) shiny white spots are gone, (2
 [What changed and what it cost](../Specific%20Tasks/Architecture%20and%20Ontology/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332.md). Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5` / 2026-12-23T18:06:28-08:00.
 ## Three Zones deepened
 
-Temple of Echoes, Cavern of Light and Celestial Zenith, from one session. **They are not in your live app yet:** quit Earthcall, run `python3 scripts/deepen_three_zones.py --apply`, then open it again. If you ran it before the stones were stood up, run it again. What was added and why: [task](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md).
+Everything one session left for you: three Zones, then [the Garden Room's new look](#the-garden-room-dressed). **The three Zones are not in your live app yet:** quit Earthcall, run `python3 scripts/deepen_three_zones.py --apply`, then open it again. If you ran it before the stones were stood up, run it again. What was added and why: [task](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md).
 
 1. Each Zone looks right where you arrive, and as you walk and look up.
 2. Each Zone answers a click with light and sound.
 3. The first entry's hitch and the frame rate are bearable, or not.
 4. Celestial Zenith's stones, floor and altar look the way you meant them.
+5. Astra's Garden Room looks beautiful to you, and everything in it still works as it did.
 
 ### Temple of Echoes
 
@@ -46,7 +47,18 @@ Temple of Echoes, Cavern of Light and Celestial Zenith, from one session. **They
 
 - [ ] Note the frame rate in each, and how long the first entry hitches. These went from nearly empty to full-screen fields, so expect a real drop. Nothing was tuned for frame rate.
 
-*Claude Code · session `session_01XS3MrXotdYBaqrKqtcZUhm` · 2026-12-23; commissioned by Zach.*
+### The Garden Room, dressed
+
+Close the Garden Room, then double-click **Run Garden Room Radiance.command**. The first run copies your v23 room and may compile for several minutes; v23 itself is left alone. [What was done](../Specific%20Tasks/Zones%20and%20Ourverse/Garden_Radiance/Garden_Radiance.md).
+
+- [ ] **Home**: your painting hangs in a gilt frame on a sunlit wall; through the arches, a path runs to the sunrise. Your paintings and sculptures from v23 are there, and an exhibited sculpture hovers over the plinth.
+- [ ] **Shape Garden**: a white colonnade, a fountain and snow mountains. Create, select, list and exhibit a solid. No click should land on the scenery.
+- [ ] **Tide Studio**: a terrace under the moon. Ebb and Flow still change the picture, and the change still reaches Home.
+- [ ] **Pixel Atelier** and **Ink studio**: paint, undo and share as before. The Ink studio's marbling should drift slowly, and all its tools should be visible.
+- [ ] Say which room is most beautiful, which is least, and whether any backdrop pulls your eye from the work itself.
+- [ ] Note the frame rate in each room, and how long the first entry hitches. Nothing was tuned for it.
+
+*Claude Code · session `session_01XS3MrXotdYBaqrKqtcZUhm` · 2026-12-23, the Garden Room added 2026-12-24; commissioned by Zach.*
 
 ## Atelier v2 (Law Line 2D Canvas Editor)
 
