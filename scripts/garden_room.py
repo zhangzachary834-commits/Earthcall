@@ -19,7 +19,8 @@ import zlib
 import home_swatch_trial as sw
 import home_exhibition_trial as ex
 from home_exhibition_trial import all_of, button, eq, put
-from home_swatch_trial import add_tool, cell, identity, law, relation, value, write, zone
+from law_transfers import bind_together, cell, screen_handoff
+from home_swatch_trial import add_tool, identity, law, relation, value, write, zone
 
 REPO = Path(__file__).resolve().parents[1]
 SIGN = "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-12 22:03 PST"
@@ -1032,10 +1033,10 @@ def author_pair(root, home, editor, objects, declare, gallery, source, collectio
 def selection_group(keys, source=""):
     # The same authored unit for clicks, page turns, birth and restart.
     prefix="@PixelAtelier.atelier-artwork."
-    return dict(kind=5, bindTogether=[cell(prefix+k,source+k,"share") for k in keys]+[
+    return bind_together(*(cell(prefix+k,source+k,"share") for k in keys),
         cell(prefix+"activeWork",source+"paintingKey","copy"),
         cell(prefix+"page",source+"page","copy"),
-        cell("@PixelAtelier.atelier-label.displayName",source+"caption","copy")])
+        cell("@PixelAtelier.atelier-label.displayName",source+"caption","copy"))
 
 
 def author_collection(root, editor, easel, keys, declare, book, coherent):
@@ -1894,7 +1895,7 @@ def verify_persistent_pause(stage, source, key, exe, run_phase):
                     eq("wantsPainting", True), gate), actions, event=event)
         entry["law"]["scope"] = 0
         if event == "trial-pin-paused":
-            entry["law"]["actionModel"] = dict(kind=5, bindTogether=actions)
+            entry["law"]["actionModel"] = bind_together(*actions)
         entry["injected_by"] = provenance
         write(root, "law", event, entry)
         doc["lawRefs"].append(event)
@@ -1946,10 +1947,9 @@ def verify_screen_handoff(stage, source, exe, run_phase):
     event = "trial-screen-request"
     request = law(event, "atelier-exhibit", identity("atelier-exhibit"), [], event=event)
     request["injected_by"] = "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-24"
-    request["law"].update(scope=0, actionModel=dict(kind=5, bindTogether=[
-        cell("nextCanvas", "@PixelAtelier.atelier-artwork.canvas", "weak"),
-        cell("@screen-channel.output.opacityPath", "nextOpacityPath", "copy"),
-        cell("@screen-channel.output.colorPath", "nextColorPath", "copy")]))
+    request["law"].update(scope=0, actionModel=screen_handoff(
+        "nextCanvas", "@PixelAtelier.atelier-artwork.canvas",
+        opacity_from="nextOpacityPath", color_from="nextColorPath"))
     write(root, "law", event, request)
     doc["lawRefs"].append(event)
     for path, payload in ((home, doc), (route, edit)):

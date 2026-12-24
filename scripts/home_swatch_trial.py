@@ -5,6 +5,11 @@ import shutil
 import subprocess
 import tempfile
 
+if __package__:
+    from .law_transfers import cell
+else:
+    from law_transfers import cell
+
 AUTHOR = "did:earthcall:dmvokvvtp4jwmhhkyzv23xanzyukspdv5aykm7okru3mdidyncga"
 INJECTOR = "Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-12 19:50 PST"
 
@@ -17,13 +22,6 @@ def value(v):
     if isinstance(v, tuple):
         return dict(t="vec3", x=v[0], y=v[1], z=v[2])
     return dict(t="string", v=v)
-
-
-def cell(path, source, mode):
-    # Exact existing ActionNode::{shareCell,weakCell,copyCell} serialization.
-    return {"kind": 8, "path": path,
-            "function": {"input": "x", "pieces": [{"mathNode": {"op": 1, "var": "_cell_src"}}]},
-            "bindings": {"_cell_src": {"path": source, "mode": mode}}}
 
 
 def identity(identifier):

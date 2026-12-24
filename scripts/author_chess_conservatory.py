@@ -33,6 +33,11 @@ import json
 import sys
 from pathlib import Path
 
+if __package__:
+    from .law_transfers import bind_together, cell
+else:
+    from law_transfers import bind_together, cell
+
 ROOT = Path(__file__).resolve().parent.parent
 AUTHOR = "GeminiHelium"
 INJECTED_BY = (
@@ -189,14 +194,6 @@ def seq(*children: dict) -> dict:
     return {"kind": 5, "children": list(children)}
 
 
-def bind_together(*writes: dict) -> dict:
-    return {"kind": 5, "bindTogether": list(writes)}
-
-
-def after_write(first: dict, continuation: dict) -> dict:
-    return {"kind": 5, "afterWrite": [first, continuation]}
-
-
 def publish(event_type: str, subject: str = "") -> dict:
     node = {"kind": 10, "eventType": event_type}
     if subject:
@@ -205,13 +202,7 @@ def publish(event_type: str, subject: str = "") -> dict:
 
 
 def cell_op(target_path: str, source_path: str, mode: str) -> dict:
-    # Exact ActionNode::{shareCell, weakCell, copyCell} serialization
-    return {
-        "kind": 8,
-        "path": target_path,
-        "function": {"input": "x", "pieces": [{"mathNode": {"op": 1, "var": "_cell_src"}}]},
-        "bindings": {"_cell_src": {"path": source_path, "mode": mode}},
-    }
+    return cell(target_path, source_path, mode)
 
 
 def make_law(law_id: str, name: str, triggers: list[str], condition: dict, action: dict, scope: int = 1) -> dict:
@@ -308,9 +299,8 @@ def build_laws() -> list[dict]:
             f"archive-{k}-folio-atomically",
             [f"archive-{k}-folio"],
             identity(f"folio.{k}"),
-            after_write(
-                bind_together(*copies),
-                seq(
+            bind_together(
+                *copies, then=(
                     add_lit(f"@folio.{k}.folioRevision", "int", 1),
                     set_lit(f"@folio.{k}.hasSnapshot", "bool", True),
                     publish("folio-archived", subject=f"folio.{k}"),

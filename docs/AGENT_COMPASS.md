@@ -29,6 +29,8 @@ Zach’s direction, December 17, 2026. **Tell him before writing the C++.** If t
 
 ## Law authoring and Singular creation
 
+**Sharing a value or changing several Properties together?** Zach asked agents to reuse the existing machinery across Zones. Start with the [executable transfer examples](architecture/law/GROUPED_PROPERTY_TRANSFERS.md) and [First Mover helpers](../scripts/law_transfers.py). Use `cell` for a single transfer, `bind_together` for one admission and `screen_handoff` for existing Screen path slots. Selection, continued permission, control availability and durable recovery require separate evidence. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T15:37:08-08:00 PST.*
+
 For a Publish conditional on one successful Set or weak Map, use [`afterWrite`](architecture/law/LAW_AND_CREATION_SYSTEM.md#publishing-after-a-specific-write). [Exhibition v2](plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#publishing-the-outcome-of-one-write) uses the result and retains a temporary host adapter for checkpointing. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T19:46:37-08:00 PST.*
 
 **Standing instruction from Zach.** When a Garden Room or cross-Zone workshop pass changes behavior, evidence or scope, update the [living technical report](Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#maintaining-this-report) in the same change. Revise current claims and append a signed entry with verification and limits. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-22T13:04:31-08:00 PST.*

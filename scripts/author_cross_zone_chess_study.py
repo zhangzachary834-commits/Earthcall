@@ -24,6 +24,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from author_basic_material_color_picker import object_2d  # noqa: E402
+from law_transfers import cell  # noqa: E402
 from home_swatch_trial import tool_document  # noqa: E402
 
 AUTHOR = "did:earthcall:dmvokvvtp4jwmhhkyzv23xanzyukspdv5aykm7okru3mdidyncga"
@@ -43,13 +44,6 @@ def value(v):
 
 def set_value(path, v):
     return {"kind": 0, "path": path, "operand": value(v)}
-
-
-def cell(path, source, mode):
-    # Exact existing ActionNode::{shareCell,weakCell,copyCell} serialization.
-    return {"kind": 8, "path": path,
-            "function": {"input": "x", "pieces": [{"mathNode": {"op": 1, "var": "_cell_src"}}]},
-            "bindings": {"_cell_src": {"path": source, "mode": mode}}}
 
 
 def all_of(*children):

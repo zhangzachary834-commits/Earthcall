@@ -43,8 +43,6 @@ Zach: I had Opus 5 write these because they came up constantly. Learn them cold;
 The general form of all seven: **no subsystem may define what a thing IS.** Subsystems define how the machine senses and acts; Persons author what things are in-world from primitives every subsystem can see.
 Refusal 6 is the corollary: no subsystem may define what a thing's state *means* by keeping it where no law can look. Both refusals are instances of what I currently call the "minimum-maximum principle": We want the minimum viable set of invariants/abstractions that allow the maximum generative, logical, and teleological expressibility. Take the maximum expressive ceiling that one may ordinarily associate with many abstractions and find the minimum invariants necessary to achieve that same expressibility without any loss. When it is mathematically impossible to express one particular thing without a certain abstraction on this particular Singularity/machine substrate, that abstraction is an invariant channel.
 
----
-
 ## Router — find your task, read that section first
 
 | You are about to… | Read | Why |
@@ -52,7 +50,8 @@ Refusal 6 is the corollary: no subsystem may define what a thing's state *means*
 | add a class/struct for a new kind of thing | `ontology/NEW_KIND_FRAMEWORK.md` §2, §3 | four questions decide whether *any* C++ is admissible; usually none is |
 | add a category, type, enum of kinds, or a `type` string | `ontology/AUTHORED_CATEGORIES.md` §10 | categories are rooted acyclic Formations of beings |
 | add a **field/member** to a being, or wonder whether one must be exposed | `ontology/NO_BLACK_BOX.md` §3, §5 | four questions; unregistered is not "protected", it is ungoverned forever |
-| decide who may read/write, share, or derive a Property | `ontology/PROPERTY_AS_PREDICATION_NOT_BEING.md`; `ontology/PROPERTY_STORAGE_AND_ONTOMATH_BINDING.md` §5, §9 | Property is a predicate of a Singular; extend the one authority office; today TransferPolicy gates set-to-set transfer, not general path access |
+| copy, share or weakly observe Properties, switch Screen views, or publish changes together | [Transfer recipes](docs/architecture/law/GROUPED_PROPERTY_TRANSFERS.md) · [Python helpers](scripts/law_transfers.py) | Reuse `bindTogether` and `afterWrite`. Test a denied final write and the old controls. |
+| decide who may read/write, share, or derive a Property | `ontology/PROPERTY_AS_PREDICATION_NOT_BEING.md`; `ontology/PROPERTY_STORAGE_AND_ONTOMATH_BINDING.md` §5, §9 | Use TransferPolicy for transfers and supported path checks. [Coverage limits](docs/AGENT_COMPASS.md#properties-identity-and-standing) remain. |
 | reason about authorship, ownership, governance, dependency, or Constitution | `ourverse/SECOND_PERSON_FRAMEWORK.md` §0 | Zach’s five distinct Relation kinds; endpoints/admission remain open; authorship is not bodily actuation consent |
 | create a Singular from a prototype, or retain a decoded Relation | [creation task](docs/Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Singular_and_Object_Set_to_Set_Creation/Singular_and_Object_Set_to_Set_Creation.md); `law/LAW_AND_CREATION_SYSTEM.md` | one creation algebra; preserve concrete kind and history; Person birth is dedicated human registration |
 | implement an algorithm — a loop, search, solver, traversal | `law/ALGORITHMS_AS_LAW.md` §3 | this is not a von Neumann machine; loops compile differently |
