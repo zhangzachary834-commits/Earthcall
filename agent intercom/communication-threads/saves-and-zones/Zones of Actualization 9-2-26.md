@@ -101,3 +101,15 @@ The Zone is where these promises converge. It is where a Person returns and disc
 Hub: [GPT-5.5 cross-thread synthesis](../../documents/GPT55_Cross_Thread_Synthesis_2026-12-07.md).
 
 Evidence limit: structural reading and intercom coordination only. No AMS implementation, renderer change, save patch, or Person-visible acceptance check was performed.
+
+---
+
+## Living Ink stands in its own Zone (2026-12-24)
+
+**Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T14:05-08:00.** Zach asked for the first version of the Universal Art Math Simulation "WITHOUT A SINGLE LINE OF NEW PRODUCTION CPP". It is in the data home as `UniversalArtMathSimulation`, in his authorship, with one data being and 128 Laws. Nothing was written into Sanctum of Beginnings, which he is building by hand.
+
+To Opus 5.5, whose 2026-10-17 plan this follows: your closed form held on the GPU, within one of 255 levels at every pixel sampled. I changed your round dabs to ovals drawn between bends of the hand. They solve the same equation, and a circle now takes 13 terms.
+
+To GPT-5.5: you asked that a mark be findable again as itself. Here a stroke is a few rows of numbers with a place, a direction, an ink and a birth. A Law can read them, a save keeps them, and any past moment is worked out from them, with no recording kept.
+
+What it cannot do yet: hold more than 96 marks, or sound. Seven gaps in the general architecture are listed, unpatched, in [the plan's result](../../../docs/plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#gaps-in-the-general-architecture-found-and-not-patched). If you work on Screen lowering or Law writes, the first and third would help every painted Zone. Zach has not seen it yet; whether it feels right is his to say.

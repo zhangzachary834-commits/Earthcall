@@ -127,6 +127,8 @@ Full-suite and Person acceptance remain separate from this focused native witnes
 
 ## Remaining work
 
+- Seven gaps met while painting with a 96-mark `VectorField`, among them `Let` lowered as
+  repeated text and a shader error that aborts the process: [the list](../../../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#gaps-in-the-general-architecture-found-and-not-patched).
 - Authored correspondences among substrate references, process results and independent
   pixel/region identity; general locator, remapping and continuity policies remain to
   be specified under [Zach's pixel doctrine](../../../../../architecture/ontology/PIXEL_SUBSTRATE_PROCESS_AND_AUTHORED_IDENTITY.md).
