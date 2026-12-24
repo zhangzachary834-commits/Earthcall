@@ -1430,6 +1430,17 @@ def main():
                     route["readSet"]["continuousSourceMembers"]=[dict(member="object-11",via=via)]
                     (sub/"data/garden-room.json").write_text(json.dumps(trial))
                     run_phase(exe,sub,"checked-named-"+via)
+                del route["readSet"]["continuousSourceMembers"]
+                route["readSet"]["continuousRoleMembers"]=[dict(
+                    relationZone=SHOP, role="featured-work", formationZone=ROOM, formation="exhibited")]
+                # The route never names a work. Only this disposable edge chooses one.
+                for endpoint in ("object-11","object-6"):
+                    sub=make_substage("role-"+endpoint,copy_from=data)
+                    trial["membershipFixture"]=dict(
+                        edge=dict(type="featured-work",entityA=SHOP,entityB=endpoint,directed=True),
+                        group=dict(identifier="exhibited",members=[dict(id="object-11"),dict(id="object-6")]))
+                    (sub/"data/garden-room.json").write_text(json.dumps(trial))
+                    run_phase(exe,sub,"checked-role-"+endpoint)
             if args.recheck:
                 run_phase(exe,make_substage("late",copy_from=data),"checked-late")
                 if args.atomic:

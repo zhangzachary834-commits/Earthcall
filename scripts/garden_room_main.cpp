@@ -12,6 +12,7 @@
 #include "ZonesOfEarth/AuthorsOfLaw/MathBinding.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/GroupedReadSet.hpp"
 #include "Relation/Formation/MembershipWatch.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/RoleMembership.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
 #include "Person/Person.hpp"
@@ -95,6 +96,17 @@ struct Session {
         require(result<mgr.zones().size(), "Missing Zone "+id);
         return result;
     }
+    // A missing or ambiguous role dependency refuses this publication.
+    // Lookup observes loaded Zones only and never changes presentation.
+    static std::shared_ptr<Zone> uniqueLoadedZone(const std::string& id) {
+        std::shared_ptr<Zone> found;
+        for (const auto& z:mgr.zones()) if (z && z->getIdentifier()==id) {
+            if (found) return {};
+            found=z;
+        }
+        return found;
+    }
+
     static Singular* target(const std::string& id) {
         auto& z = mgr.active();
         Singular* match = z.getIdentifier()==id ? &z : nullptr;
@@ -417,6 +429,7 @@ struct Session {
             // for this dispatch. The route declares dependencies, while the
             // ordinary condition reads and grouped write retain authority.
             std::optional<MembershipWatch> participants;
+            std::vector<std::function<bool()>> roles;
             std::optional<GroupedReadSet> validation;
             if (route->contains("readSet")) {
                 const auto& spec=route->at("readSet");
@@ -452,8 +465,25 @@ struct Session {
                         } else participants->requirePresent(*source,participant,participant!=nullptr);
                     }
                 }
+                if (spec.contains("continuousRoleMembers")) {
+                    if (!participants) participants.emplace();
+                    const auto& claims=spec.at("continuousRoleMembers");
+                    require(claims.is_array() && !claims.empty(),"Expected role membership claims");
+                    for (const auto& claim:claims) {
+                        const auto from=claim.at("relationZone").get<std::string>();
+                        const auto in=claim.at("formationZone").get<std::string>();
+                        const auto origin=uniqueLoadedZone(from), holder=uniqueLoadedZone(in);
+                        auto check=watchRoleMembership(*participants,origin,claim.at("role"),
+                                                       holder,claim.at("formation"));
+                        roles.emplace_back([from,in,origin,holder,check=std::move(check)] {
+                            return origin && holder && uniqueLoadedZone(from)==origin &&
+                                   uniqueLoadedZone(in)==holder && check();
+                        });
+                    }
+                }
                 validation.emplace(spec.at("scope").get<std::string>(),
-                    [source,sourceId,slot,members,ids,continuous,rosterRevision,&participants] {
+                    [source,sourceId,slot,members,ids,continuous,rosterRevision,&participants,&roles] {
+                        for (const auto& current:roles) if (!current()) return false;
                         if (participants && !participants->uninterrupted()) return false;
                         if (continuous && source->objectRosterRevision()!=rosterRevision) return false;
                         if (slot>=mgr.zones().size() || mgr.zones()[slot]!=source ||

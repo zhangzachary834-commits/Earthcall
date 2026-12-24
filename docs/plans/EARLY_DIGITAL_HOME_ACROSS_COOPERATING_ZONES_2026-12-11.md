@@ -746,3 +746,13 @@ Production C++ observes direct departures in Zone and Formation operations. The 
 Codex changed the Next Solid route in two disposable verification manifests only, using the original Laws and authors. The test releases and restores direct membership only in those copies. Formation release can remove involving Relations, so never use it to probe a Person’s live data. [Trials and limits](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#named-participant-continuity).
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:55:35-08:00 PST.*
+
+## Relation-selected membership
+
+Zach asked for authored Relations to supply participants and independently selected Formations to supply membership requirements. A route can now name a role in one Zone and a Formation in a second. The original participant is resolved for this dispatch. Independent claims are conjunctive. Neither presentation focus nor a successful membership proof authorizes a transfer.
+
+Production C++ shares the outgoing role resolution used by weak observation Maps. The temporary Garden Room adapter selects the two loaded Zones without activating either. The next architectural question is whether a given author also requires uninterrupted role assignment between the two observations. Cross-Zone membership restoration after a full restart needs its own evidence.
+
+Codex supplied the test data under Zach’s request. Two disposable garden-room.json manifests add a featured-work Relation from ShapeGarden to one of its existing works and an exhibited Formation held by SwatchHouse. Both reuse the existing Next Solid Laws and their recorded authors. The verification harness decodes those fixture beings at runtime. The fixture records do not add Person authorship metadata. No playable save was edited. [Technical report and trial](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#relation-selected-membership).
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T22:01:14-08:00 PST.*

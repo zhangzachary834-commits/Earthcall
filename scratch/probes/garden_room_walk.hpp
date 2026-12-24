@@ -928,6 +928,46 @@ static void run(Session& session,const std::string& phase) {
             }
             return;
         }
+        if (phase.rfind("checked-role-",0)==0) {
+            selected(6,false);
+            const auto before=read(view,"field.expr");
+            const auto& data=session.recipe.at("membershipFixture");
+            auto resolve=[&](const std::string& id)->Singular* {
+                if (id==garden.getIdentifier()) return &garden;
+                return garden.formation().findMemberByIdentifier(id);
+            };
+            auto edge=std::make_shared<Relation>(Relation::fromJson(data.at("edge"),resolve));
+            auto group=Formation::fromJson(data.at("group"),resolve);
+            require(group && group->setIdentifier(data.at("group").at("identifier")) &&
+                    group->hasMember(next) && group->hasMember(other) &&
+                    home.retainSingular(group) && garden.formation().addRelation(edge),
+                    "Cannot retain independent membership fixture");
+            auto* chosen=phase=="checked-role-object-11" ? next : other;
+            auto* alternate=chosen==next ? other : next;
+            require(edge->b()==chosen,"Wrong decoded work");
+            const auto* witness=session.laws.find("room-solid-recheck-object-5");
+            require(witness,"Missing role recheck");
+            for (int trial=0;trial<3;++trial) {
+                bool fired=false;
+                auto token=session.bus.subscribe<Law::AppliedEvent>([&](const Law::AppliedEvent& e) {
+                    if (fired || e.law!=witness || e.result!=Law::ApplicationResult::Applied) return;
+                    fired=true;
+                    if (trial==1) edge->bind(&garden,alternate);
+                    else {
+                        auto* departed=trial==0 ? chosen : alternate;
+                        require(group->releaseMember(departed),"No direct membership");
+                        group->addMember(departed);
+                    }
+                });
+                click(1180,626);
+                session.bus.unsubscribe(token);
+                require(fired,"Missed role interruption");
+                if (trial==1) edge->bind(&garden,chosen);
+                selected(trial==2 ? 7 : 6,trial!=2);
+                if (trial!=2) require(read(view,"field.expr")==before,"Published on stale role");
+            }
+            return;
+        }
         if (phase=="checked-change" || phase=="checked-late") {
             const bool recheck=session.recipe.contains("recheckedSearch");
             selected(6,false);

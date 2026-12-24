@@ -1,3 +1,4 @@
+#include "ZonesOfEarth/AuthorsOfLaw/RoleMembership.hpp"
 #include "Relation/Formation/MembershipWatch.hpp"
 #include "ZonesOfEarth/Zone/Zone.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/GroupedReadSet.hpp"
@@ -804,7 +805,63 @@ static void testNamedContinuity() {
     assert(!moved.uninterrupted());
 }
 
+static void testRoleMembership() {
+    auto origin=std::make_shared<Zone>("workshop","default");
+    auto holder=std::make_shared<Zone>("gallery","default");
+    auto work=std::make_shared<Object>("work"),other=std::make_shared<Object>("other");
+    work->setObjectID("one");
+    other->setObjectID("two");
+    origin->addObject(work);
+    origin->addObject(other);
+    auto group=std::make_shared<Formation>();
+    assert(group->setIdentifier("admitted") && holder->retainSingular(group));
+    group->addMember(work.get());
+    group->addMember(other.get());
+    auto role=std::make_shared<Relation>("featured",*origin,*work,true);
+    auto& graph=origin->formation();
+    auto capture=[&](MembershipWatch& watch) {
+        return watchRoleMembership(watch,origin,"featured",holder,"admitted");
+    };
+    MembershipWatch watch;
+    auto missing=capture(watch);
+    assert(graph.addRelation(role));
+    assert(!missing());
+    assert(!watchRoleMembership(watch,origin,"featured",origin,"admitted")());
+    auto valid=capture(watch);
+    assert(valid() && watch.uninterrupted());
+    assert(group->releaseMember(other.get()));
+    group->addMember(other.get());
+    assert(valid() && watch.uninterrupted());
+    role->bind(origin.get(),other.get());
+    assert(!valid()); // both qualify, but the original participant changed
+    MembershipWatch second;
+    auto rerouted=capture(second);
+    assert(rerouted());
+    assert(group->releaseMember(other.get()));
+    group->addMember(other.get());
+    assert(!second.uninterrupted() && watch.uninterrupted());
+    role->directed=false;
+    assert(!capture(watch)());
+    role->directed=true;
+    auto rival=std::make_shared<Relation>("featured",*origin,*work,true);
+    assert(graph.addRelation(rival));
+    assert(!rerouted() && !capture(watch)());
+    assert(graph.removeRelation(rival));
+    assert(capture(watch)());
+    auto before=capture(watch);
+    holder->clearStoredSingulars();
+    auto replacement=std::make_shared<Formation>();
+    assert(replacement->setIdentifier("admitted"));
+    replacement->addMember(other.get());
+    assert(holder->retainSingular(replacement));
+    assert(!before() && capture(watch)());
+    auto pending=std::make_shared<Relation>("featured",origin->getIdentifier(),"unknown",true);
+    assert(!graph.addRelation(pending));
+    assert(!capture(watch)());
+}
+
 int main() {
+    testRoleMembership();
     testNamedContinuity();
     testSourceRosterContinuity();
     testMixedAlternatives();
