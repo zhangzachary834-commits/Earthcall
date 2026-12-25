@@ -8,6 +8,7 @@ never opened. FOLDER, if given, receives the pictures as raw 1280x720 RGBA.
 
 Claude Code / Claude Opus 5.6 / 2026-12-24.
 """
+import array
 import json
 import math
 from pathlib import Path
@@ -66,6 +67,11 @@ class Hand:
         self.run.wait()
 
     def read(self, name): return self.ask(f"read {ink.INK}.{name}")
+    def loudest(self, file):
+        self.ask(f"sounds {file}")
+        air = array.array("f", Path(file).read_bytes())
+        return max(max(air), -min(air))
+
     def number(self, name): return float(self.read(name)["v"])
 
     def check(self, said, true, note=""):
@@ -102,7 +108,14 @@ def main(program, keep=None):
         red["authoredProperties"]["face"] = p.field((p.vec(1, 0, 0), None))
         hang = ink.law("hang-red-card", "Reddened", ink.this("Reddened"), [dict(kind=12, path=ink.SCREEN, propertyName="output.colorPath",
                        operand=dict(t="string", v="@Reddened.red-card.face"))], event="zone-entered")
-        for name, thing in (("zones/Elsewhere/zone", ink.zone("Elsewhere", [], [], [])), ("laws/hang-red-card/law", hang),
+        timed = ink.data_object("timed-card", {})
+        timed["authoredProperties"].update(face=p.field((p.vec(1, 0, 0), None)), when=dict(t="double", v=5.0))
+        timely = ink.law("hang-timed-card", "Timed", ink.this("Timed"), [dict(kind=12, path=ink.SCREEN, propertyName="output." + k, operand=dict(t="string", v="@Timed.timed-card." + v))
+                         for k, v in (("timePath", "when"), ("colorPath", "face"))], event="zone-entered")
+        clear = ink.law("hang-timeless-card", "Timeless", ink.this("Timeless"), [dict(kind=14, path=ink.SCREEN, propertyName="output.timePath"), dict(
+                        kind=12, path=ink.SCREEN, propertyName="output.colorPath", operand=dict(t="string", v="@Timed.timed-card.face"))], event="zone-entered")
+        for name, thing in (("zones/Timeless/zone", ink.zone("Timeless", [], ["hang-timeless-card"], [])), ("laws/hang-timeless-card/law", clear), ("zones/Timed/zone", ink.zone("Timed", [timed], ["hang-timed-card"], [])), ("laws/hang-timed-card/law", timely),
+                            ("zones/Elsewhere/zone", ink.zone("Elsewhere", [], [], [])), ("laws/hang-red-card/law", hang),
                             ("zones/Reddened/zone", ink.zone("Reddened", [red], ["hang-red-card"], []))):
             (Path(data)/name).parent.mkdir()
             (Path(data)/f"{name}.json").write_text(json.dumps(thing))
@@ -119,6 +132,8 @@ def main(program, keep=None):
         hand.frame(0, times=60)
         hand.check("time flows a second a second", abs(hand.number("clock") - t - 1) < 1e-6)
 
+        hand.check("a blank page is silent", hand.ask("heard") == [])
+
         # A held, moving pointer becomes ink where the pointer went.
         hand.ask("cost")
         hand.stroke([(.5, .3), (1.0, .3)])
@@ -131,6 +146,9 @@ def main(program, keep=None):
         hand.check("they cover the stroke from end to end", abs(covered - (ends[1] - ends[0])) < .06*(ends[1] - ends[0]), f"{covered:.1f} of {ends[1] - ends[0]:.1f} grains")
         hand.check("they lie on it", all(abs(m["hy"]*p.place(0, .3*H, W, H, 0)[1] + m["h0"]) < 1e-3 for m in made))
         hand.check("in the chosen ink", all(abs(a - b) < 1e-6 for a, b in zip(laid[0][0], p.INKS["blue"])))
+        notes = hand.ask("heard")
+        hand.check("each mark is heard as it is made, a level stroke on one note", len(notes) == len(made) and {round(x[1], 3) for x in notes} == {round(p.pitch(made[0]), 3)}, f"{[round(x[1]) for x in notes]} Hz")
+        hand.check("from nowhere in particular", not any(x[3] for x in notes))
         print(f"      Laws while drawing: {cost[0]:.1f} ms a frame, {cost[1]:.1f} at worst")
 
         # Inks, brushes; a bend.
@@ -170,7 +188,35 @@ def main(program, keep=None):
         shot("4-before")
         early = (Path(keep or data)/"4-before.rgba").read_bytes()[-W*H*4:]
         hand.check("before anything was drawn the page is clean", all(abs(early[i] - clean[i]) <= 1 for y in range(9, 620, 7) for x in range(90, W, 7) for i in [(y*W + x)*4]))
+        # The painting is its own score: run from its beginning it sounds again, and run backwards, backwards.
+        score = sorted(((m["born"], p.pitch(m), p.loudness(m)) for _, ms in hand.marks() for m in ms))
+        hand.ask("heard")
+        hand.press(p.PACE_AT[1], p.TIME_AT)
+        hand.ask("cost")
+        while hand.number("clock") < t + 2*ink.EAR:         # until the last mark has been heard out
+            hand.frame(0, times=10)
+        cost, notes = hand.ask("cost"), hand.ask("heard")
+        same = lambda heard, wanted: len(heard) == len(wanted) and all(abs(a[1] - b[1]) < .01 and abs(a[2] - b[2]) < 1e-3 for a, b in zip(heard, wanted))
+        hand.check("run again, the painting is heard again, note for note", same(notes, score), f"{len(notes)} notes: {' '.join(str(round(x[1])) for x in notes)}")
+        start = notes[0][0] - score[0][0]
+        hand.check("in its own time", all(-1e-6 <= a[0] - start - b[0] <= .04 or abs(a[0] - start - b[0]) <= .04 for a, b in zip(notes, score)))
+        print(f"      Laws while it plays: {cost[0]:.1f} ms a frame, {cost[1]:.1f} at worst")
+        hand.press(p.PACE_AT[-2], p.TIME_AT)
+        while hand.number("clock") > 1:
+            hand.frame(0, times=10)
+        hand.check("run backwards, the tune is backwards", same(hand.ask("heard"), score[::-1]))
+        hand.press(track(60), p.TIME_AT)
+        hand.check("a leap over it is silent", hand.ask("heard") == [])
+        hand.press(track(1.02), p.TIME_AT)
+        hand.press(p.LEFT/2, p.SOUND_AT)
+        hand.press(p.PACE_AT[1], p.TIME_AT)
+        hand.frame(0, times=300)
+        hand.check("the note button silences it", hand.ask("heard") == [] and hand.number("sound") == 0)
+        shot("5-quiet")
+        hand.press(p.LEFT/2, p.SOUND_AT)
+        still()
         hand.press(track(t), p.TIME_AT)
+        hand.ask("heard")
 
         # The wheel: a still hand on turning paper draws a circle, and the picture does not jump when it stops.
         hand.press(p.PACE_AT[1], p.TIME_AT)
@@ -209,6 +255,8 @@ def main(program, keep=None):
         hand.check("still wet", again.read("canvas") != kept["canvas"])
         again.close()
         hand.press(p.LEFT/2, p.PAGE_AT)
+        peak = hand.loudest(Path(keep or data)/"sounds.f32")
+        hand.check("eight inks at once do not overload the ear", .1 < peak < .9, f"{peak:.2f} of 1")
         hand.check("a fresh page asks first", count() > 60 and hand.number("asked") == 1)
         hand.press(p.LEFT/2, p.INK_AT["ink"])
         hand.check("and pressing anything else declines it", count() > 60 and hand.number("asked") == 0)
@@ -232,10 +280,33 @@ def main(program, keep=None):
         hand.frame(0, times=3)
         hand.check("and time waited for the hand to return", hand.ask(output + "colorPath")["v"] == ink.PICTURE and hand.number("clock") - t < .1)
 
+        # A refusal: the Screen keeps the last Zone's picture whole, its time too, and a later visit succeeds.
+        for left, name in (("Reddened", "a picture that had the clock already"), ("Timed", "a picture with its own time"), ("Timeless", "a picture without a time")):
+            hand.tell(f"go {left}")
+            hand.frame(0, times=5)
+            was = [hand.ask(output + k) for k in ("colorPath", "timePath")]
+            hand.tell("deny output.colorPath")
+            hand.tell(f"go {ink.ZONE}")
+            hand.frame(0, times=5)
+            now = [hand.ask(output + k) for k in ("colorPath", "timePath")]
+            seen = shot(f"9-refused-{left}")
+            hand.check(f"refused the Screen, it leaves {name} as it was", now[0] == was[0] and (now == was or was[1] is None and now[1]["v"] == f"@{ink.ZONE}.{ink.INK}.screen.still")
+                       and seen is True and (Path(keep or data)/f"9-refused-{left}.rgba").read_bytes()[-W*H*4:][:3] == b"\xff\0\0", now[1]["v"])
+            hand.tell("allow")
+            hand.tell("go Elsewhere")
+            hand.frame(0, times=5)
+            hand.tell(f"go {ink.ZONE}")
+            hand.frame(0, times=5)
+            now = [hand.ask(output + k) for k in ("colorPath", "timePath")]
+            hand.check("and admitted, it takes both", [x["v"] for x in now] == [ink.PICTURE, ink.CLOCK] and shot("9-admitted") is True)
+
         hand.close()
         log.seek(0)
         gone = f"colorPath does not resolve: {ink.PICTURE}"  # said once on leaving: the view has gone with its Law
-        wrong = [x.strip() for x in log if ("error" in x.lower() or "refused" in x.lower()) and gone not in x]
+        log = log.readlines()
+        denied = f"bindTogether failed on {ink.ZONE} for path @screen-channel.output.colorPath (Access Denied)"
+        hand.check("a refusal is said, and not over and over", 1 <= sum(denied in x for x in log) <= 3)
+        wrong = [x.strip() for x in log if ("error" in x.lower() or "refused" in x.lower()) and gone not in x and denied not in x]
         hand.check("no Law was refused anything", not wrong, "; ".join(sorted(set(wrong))[:3])[:400])
         print(f"All {hand.checks} checks passed.")
 

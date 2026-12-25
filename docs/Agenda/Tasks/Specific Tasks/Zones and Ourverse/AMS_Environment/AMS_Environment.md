@@ -6,7 +6,7 @@
 
 **Constraint (Zach, 2026-12-24), for the first version:** "WITHOUT A SINGLE LINE OF NEW PRODUCTION CPP".
 
-**First version:** the Zone **Universal Art Math Simulation** is in the data home. [What it is, what was measured, its limits and the seven gaps found](../../../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rungs-1-and-2-result--2026-12-24-the-zone-exists). It awaits [Zach's own look](../../../For%20Zach/Person%20Verification%20List.md#universal-art-math-simulation-first-version).
+**First version:** the Zone **Universal Art Math Simulation** is in the data home. [What it is, what was measured, its limits and the seven gaps found](../../../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rungs-1-and-2-result--2026-12-24-the-zone-exists). Zach, 2026-12-24: "I TRIED IT AND IT WORKS LIKE U SAID". **It now has sound:** [a painting is its own score](../../../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rung-3-result--2026-12-24-the-ink-sings). The sound awaits [Zach's own ear](../../../For%20Zach/Person%20Verification%20List.md#universal-art-math-simulation-first-version).
 
 **Current rung:** [Living Ink plan](../../../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md). Freehand strokes are exact heat-kernel terms written by authored Laws into a direct-Screen `VectorField`; ink diffuses in closed form over authored time.
 
@@ -19,9 +19,9 @@
 
 ## Next, for whoever continues
 
-1. Read the result section linked above first, then Zach's verdict in the verification list. Feel comes before features.
-2. **To change the Zone once it is installed, patch it.** Zach's paintings live in its `zone.json`. `living_ink.py install` refuses to run a second time for that reason; do not work around it by deleting the Zone.
-3. **Sound (rung 3)** is the missing leg of Zach's vision. Try the existing audio action from the `living-ink-lay-*` Laws before assuming a channel gap.
+1. Read both result sections linked above first, then Zach's verdict in the verification list. Feel comes before features.
+2. **To change the Zone once it is installed, patch it.** Zach's paintings live in its `zone.json`. `living_ink.py install` refuses to run a second time for that reason; do not work around it by deleting the Zone. `living_ink_sound.py` shows how to patch it. Note finding 10: the canvas may be saved in two places.
+3. **Hang a painting elsewhere.** Astra's weak views and painting pins could show a Living Ink canvas in the Garden Room while it goes on spreading. The canvas is one Property and its clock another, so both must be borrowed.
 4. **Other physics (rung 4)** is a different authored term in `mark()` in `living_ink_picture.py`: drift shifts the centre, a ring makes a wave.
 5. More marks need gaps 1 and 3 closed in general, for every field. Do not trim this Zone alone to buy frame rate.
 

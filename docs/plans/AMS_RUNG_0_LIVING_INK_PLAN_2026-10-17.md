@@ -92,7 +92,7 @@ Zach asked for "THE FIRST VERSION" and then set a stricter bound than the one of
 - Laws, with a copy of Zach's own Zones and Laws loaded: 0.3 ms a frame while only time flows, 13 ms while drawing (40 ms at worst), and one frame of about 350 ms on arriving.
 - **Not measured:** the frame rate in the live app, and how drawing feels. Those are in the [Person Verification List](../Agenda/Tasks/For%20Zach/Person%20Verification%20List.md#universal-art-math-simulation-first-version).
 
-**Limits.** The page holds 96 marks in 12 pools of 8, one ink to a pool. Past that, the oldest pool is forgotten. The page opens with six self-drawing arms that hold half the pools until they are forgotten or a fresh page is taken. There is no sound yet (rung 3).
+**Limits.** The page holds 96 marks in 12 pools of 8, one ink to a pool. Past that, the oldest pool is forgotten. The page opens with six self-drawing arms that hold half the pools until they are forgotten or a fresh page is taken. Sound came next, below.
 
 ### Gaps in the general architecture, found and not patched
 
@@ -107,6 +107,33 @@ Each was worked around in data. None was filled with C++. They matter to anyone 
 7. What one Law publishes, another hears a frame later.
 
 *Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T14:05-08:00.*
+
+## Rung 3 result — 2026-12-24 (the ink sings)
+
+Zach tried the first version ("I TRIED IT AND IT WORKS LIKE U SAID"), asked for the next pass directly in default, and then asked to "FIGURE OUT WAYS YOU CAN INTEGRATE ASTRAS GENERALIZABLE FRAMEWORKS". Still no production C++.
+
+**A painting is its own score.** Each mark sounds when the clock passes the moment it was made. Its height on the paper is the note, on a five-note scale over three octaves; its ink is the voice; its brush is the loudness. So ink is heard as it is laid, a page run again is heard again, and one run backwards is heard backwards. No sound is recorded. The six voices are authored waveforms in the Zone's data, and a note button on the desk silences them. This is Claude's reading of Zach's "music woven in on the level of Laws"; whether it is the right one is his to say.
+
+| File | What it is |
+|---|---|
+| [`scripts/living_ink_sound.py`](../../scripts/living_ink_sound.py) | gives an installed Living Ink its sound, editing the save as it stands |
+
+**Built on Astra's work.** `bind_together`, from [her transfer helpers](../../scripts/law_transfers.py), is used as it stands in five places: the Screen's clock and picture on arriving; a mark's birth, note, loudness and tip, and only then its ink; where the next mark begins; a new pool's voice; and the voice taken before a note is played. The patch reads and writes saves with her `garden_continuity` loader. Not used: her button layouts, which place rectangles in whole pixels where this desk has circles in fractions of the window.
+
+**Measured (M5, offscreen, no loudspeaker).**
+
+- The walk: 46 of 46 checks. A replay gave every note at the pitch, loudness and time worked out from the marks in plain Python, and the reverse on running back.
+- Laws: 0.2 ms a frame idle, 0.6 ms while a painting plays, 13.5 ms while drawing, against 12.6 for the first version. A note takes about 2 ms to make.
+- The patch, on a painting saved by the engine: 59 marks kept and given 59 notes; the only pixels that differ are the note button's.
+- **Not measured:** how it sounds through a loudspeaker.
+
+**Found on the way.**
+
+8. "Grant property" (`ActionNode` kind 12) on a slot that already exists replaces its value without asking `TransferPolicy`; "remove property" (14) should be checked for the same. The first version bound the Screen this way, and so took it even when a rule refused. It now asks.
+9. A Law that names one number in a field reads the whole field. 96 Laws each asking a mark's birth cost 450 ms a frame, so births, notes and loudness are also kept as plain numbers beside the canvas. The `lay` Laws write both, and nothing else may write either.
+10. Once a weak view has borrowed a Property, the engine saves that Property twice: under `authoredProperties` and under `propertyCellBindings`. On opening it believes the second. A patch that edits only the first is silently ignored.
+
+*Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:05-08:00.*
 
 ## Limits stated up front
 

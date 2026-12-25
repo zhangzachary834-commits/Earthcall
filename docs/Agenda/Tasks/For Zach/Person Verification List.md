@@ -10,20 +10,19 @@
 
 ## Universal Art Math Simulation, first version
 
-Use the build in your checkout's `build/` folder or reinstall the app: the Earthcall in Applications is from 2 November and is missing two things this Zone needs. In short: (1) it opens, (2) ink feels good under your hand, (3) time and the wheel do what they say, (4) it is fast enough, (5) it keeps your painting and leaves cleanly.
+You tried the first version and said "I TRIED IT AND IT WORKS LIKE U SAID" (2026-12-24). **What is new is sound.** In short: (1) the ink sings as you draw, (2) the painting plays itself back, (3) it sounds good, (4) drawing still keeps up.
 
-**To get in:** F8, then Zones, then double-click **Universal Art Math Simulation**. Press Esc once to close the window. If the pointer vanishes, press Esc again.
+**To get in:** use the build in your checkout's `build/` folder, or reinstall the app: the Earthcall in Applications is from 2 November and is too old. F8, then Zones, then double-click **Universal Art Math Simulation**. Press Esc once to close the window.
 
-- [ ] After a pause of a few seconds the first time, a cream page opens with a dark strip on the left and another below. Six coloured arms draw themselves and slowly spread.
-- [ ] Hold the button and draw. The ink follows your hand, curves stay smooth, and lines soften as they soak in. Yellow over blue turns green.
-- [ ] Left strip, from the top: fresh page (press twice), six inks, three brushes, the wheel. With the wheel turning, hold still and the page draws a circle under you.
-- [ ] Bottom strip: backward, stop, forward, and a line to drag. Dragging it left takes the painting back to before you began; dragging it right spreads it out.
-- [ ] Drawing keeps up with a quick hand. This is the check most likely to fail: the Laws alone take about 13 ms a frame while you draw, and 40 ms at worst.
-- [ ] M, then Save Active Zone; quit and reopen. The painting is there, still wet.
-- [ ] Go to another Zone and come back. The page does not follow you, and time waited.
-- [ ] Say whether the six opening arms, the inks and the strips look the way you want. They are my choices, not yours.
+- [ ] Turn your sound on and draw. Each piece of a stroke plays a note: high on the page is high, low is low. Curves climb and fall; a level line stays on one note.
+- [ ] Try the six inks. Each has its own voice, and a broad brush is louder than a fine one.
+- [ ] Drag the timeline to its start and press play. The painting draws itself and plays its own tune. Press backward: the tune runs backwards.
+- [ ] The note in the bottom left corner turns sound off and on.
+- [ ] Say whether it is beautiful, or too much. The scale, the voices and what makes a note are my choices, not yours.
+- [ ] Drawing still keeps up with a quick hand. In tests the Laws take about 13 ms a frame while you draw, one more than before.
+- [ ] Anything from the first version you have not tried: the wheel, a fresh page (press twice), M then Save Active Zone and reopening, leaving for another Zone and coming back.
 
-A page holds 96 marks. After that the oldest ink disappears to make room; that is a known limit. There is no sound yet. [What was built and measured](../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rungs-1-and-2-result--2026-12-24-the-zone-exists). Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T14:05-08:00.
+A page holds 96 marks. After that the oldest ink, and its notes, disappear to make room. [What was built and measured](../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rung-3-result--2026-12-24-the-ink-sings). Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:05-08:00.
 
 ## Surfaces without the Blinn-Phong highlight
 

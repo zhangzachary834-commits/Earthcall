@@ -3,10 +3,14 @@
 //   screen_hand DATA ZONE WIDTH HEIGHT
 //     hand U V DOWN     one frame of 1/60 s with the pointer at U, V (0..1)
 //     read PATH         print a property as JSON                 cost     mean and worst Law time of the frames since
+//     heard             the notes since last asked: [time, hertz, loudness]      sounds FILE   all of them, mixed, 48 kHz float
+//     deny NAME | allow   refuse every write to a Screen property of this name, or none
 //     shot FILE         append the raw RGBA picture to FILE      save | go ZONE
 // Claude Code / Claude Opus 5.6 / 2026-12-24
 #include "support/test_harness.hpp"
 #include "Singularity/Screen/ScreenChannel.hpp"
+#include "Singularity/Audio/AudioChannel.hpp"
+#include "Singularity/Audio/AudioSystem.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ActiveZones.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/MathBinding.hpp"
 #include "ConstructedBeing/Singular/Property/PropertyValueJson.hpp"
@@ -38,6 +42,23 @@ int main(int argc, char** argv) try {
     double now = 0, total = 0, worst = 0;
     int frames = 0;
     bool was = false;
+    // In place of the loudspeaker: the engine's own reading and rendering of an authored voice, kept instead of played.
+    nlohmann::json heard = nlohmann::json::array();
+    std::vector<float> air;
+    registerAudioSinkChecked([&](Singular& subject, double hertz, double loud, const std::string& timbre, std::string& reason) {
+        OntoMath::Piecewise form; std::string variable; double reference = 1, seconds = 0;
+        if (!Singularity::Audio::AudioChannel::resolveAuthoredForm(subject, timbre, form, variable, reference, seconds, reason)) {
+            std::cerr << "refused a sound: " << reason << std::endl; return false;
+        }
+        Core::Audio::SoundingReport report;
+        const auto wave = Core::Audio::renderForm(form, variable, seconds, 48000, {}, &report, hertz / reference);
+        if (wave.empty() || report.undefinedSamples || report.clampedSamples) { std::cerr << "refused a sound: " << report.refusal << std::endl; return false; }
+        const size_t from = size_t(now * 48000);
+        if (air.size() < from + wave.size()) air.resize(from + wave.size());
+        for (size_t i = 0; i < wave.size(); ++i) air[from + i] += float(loud) * wave[i];
+        heard.push_back({now, hertz, loud, dynamic_cast<Object*>(&subject) != nullptr});
+        return true;
+    });
     enter(argv[2]);
     std::string line;
     while (std::getline(std::cin, line)) {
@@ -75,9 +96,23 @@ int main(int argc, char** argv) try {
             require(target.readPixels(pixels.data(), w, h), "readback");
             std::ofstream(word, std::ios::binary | std::ios::app).write(reinterpret_cast<const char*>(pixels.data()), std::streamsize(pixels.size()));
             std::cout << "@@ " << (drawn ? "true" : "false") << std::endl;
+        } else if (verb == "heard") {
+            std::cout << "@@ " << heard.dump() << std::endl;
+            heard = nlohmann::json::array();
+        } else if (verb == "sounds") {
+            in >> word;
+            std::ofstream(word, std::ios::binary).write(reinterpret_cast<const char*>(air.data()), std::streamsize(air.size() * 4));
+            std::cout << "@@ " << air.size() << std::endl;
         } else if (verb == "save") {
             const bool saved = engine.zones.persistActiveZone();          // it speaks too, so ask before answering
             std::cout << "@@ " << (saved ? "true" : "false") << std::endl;
+        } else if (verb == "deny") {
+            in >> word;
+            PolicyRule no;
+            no.allow = false; no.op = AccessOp::Write; no.targetBearer = screen; no.pathPattern = word;
+            TransferPolicy::instance().addPolicyRule(no);
+        } else if (verb == "allow") {
+            TransferPolicy::instance().clearPolicyRules();
         } else if (verb == "go") {
             in >> word;
             enter(word);

@@ -210,6 +210,7 @@ WIDTH_AT = [0.645, 0.700, 0.770]
 PAGE_AT, WHEEL_AT = 0.085, 0.870
 TIME_AT = 1 - BELOW/2                                   # down; the two below are across, in frame heights
 PACE_AT = {-2: 0.16, 0: 0.215, 1: 0.27}                 # backwards, still, forwards
+SOUND_AT = TIME_AT                                      # its button is in the corner where the strips meet
 TRACK = (0.345, 0.07)                                   # the timeline's start, and its end from the right
 HALF_LIFE = 60.0                                        # seconds at the timeline's middle
 
@@ -217,7 +218,7 @@ HALF_LIFE = 60.0                                        # seconds at the timelin
 def seen(ink): return tuple(p*(1 + i*1.15/SOAK)**-SOAK for p, i in zip(PAPER, ink))
 
 
-def desk(ink_at, width_at, pace_at, warn=SOME, spin=SOME, lean=SOME):
+def desk(ink_at, width_at, pace_at, warn=SOME, spin=SOME, lean=SOME, sound=1.0):
     """The two strips where inks, brushes and time are chosen. Returns [(node, region)], [places].
 
     Each strip is the desk's colour plus, for each shape, how much of the pixel it covers times how far its
@@ -242,6 +243,10 @@ def desk(ink_at, width_at, pace_at, warn=SOME, spin=SOME, lean=SOME):
     left += [lay(ring(mid, WHEEL_AT, 0.0235), RIM), lay(where(sub(spokes, 0.0012), turn=terms((spin, "spin", {"t": 1}), (lean, "lean", {})),
                                                              c=wave(1, "turn"), s=wave(0, "turn")), RIM)]
 
+    # Sound is a note, ringed while it is on.
+    left += [lay(disc(mid - 0.004, SOUND_AT + 0.0075, 0.0062), RIM), lay(box(mid + 0.0014, SOUND_AT - 0.003, 0.0011, 0.0110), RIM),
+             times(lay(ring(mid, SOUND_AT, 0.0235), RIM), held(sound, "sound"))]
+
     def arrow(x, way):                                      # a triangle: three half planes
         ahead, aside = times(way, sub(var("X"), x)), size(sub(var("Y"), TIME_AT))
         return larger(sub(-0.0085, ahead), add(times(0.87, aside), sub(times(0.5, ahead), 0.0055)))
@@ -258,9 +263,9 @@ def desk(ink_at, width_at, pace_at, warn=SOME, spin=SOME, lean=SOME):
     return list(zip((node for node, _ in made), (sub(X, LEFT), sub(1 - BELOW, Y)))), [places for _, places in made]
 
 
-def canvas(pools=(), ink="blue", width=1, pace=1, warn=SOME, spin=SOME, lean=SOME):
+def canvas(pools=(), ink="blue", width=1, pace=1, warn=SOME, spin=SOME, lean=SOME, sound=1.0):
     """Everything shown, and the path of every number a Law may write in it."""
-    strips, (left, under) = desk(INK_AT[ink], WIDTH_AT[width], PACE_AT[pace], warn, spin, lean)
+    strips, (left, under) = desk(INK_AT[ink], WIDTH_AT[width], PACE_AT[pace], warn, spin, lean, sound)
     node, places = page(pools, spin, lean)
     root_of = "astDefinition.pieces.{}.mathNode".format
     out = {k: root_of(0) + p for k, p in left.items() if k not in ("spin", "lean")}
@@ -302,3 +307,33 @@ def drawn(ax, ay, bx, by, t, width):
     v = dict(sx=c, sy=s, s0=-(c*mx + s*my), hx=s, hy=-c, h0=c*my - s*mx, l0=t - (REACH*gap)**2 - width**2, w0=t - width**2,
              born=t - 1/DAWN, mass=gap*width/math.sqrt(math.pi) + DOT*width**2)
     return {k: x + SOME for k, x in v.items()}
+
+
+# ---- what the ink sounds like ------------------------------------------------------------------------
+
+# Each ink's voice is a sum of dying sines: (how many times the note's own frequency, how loud). The leaf's are
+# those of a struck bar, and the violet's two nearly agree, so they beat. The first is always the note itself.
+VOICES = dict(ink=((1, .62), (2, .16)), blue=((1, .56), (2, .06), (3, .16)), rose=((1, .44), (2, .22), (3, .12)),
+              sun=((1, .56), (4, .22)), leaf=((1, .54), (2.756, .20), (5.404, .06)), violet=((1, .38), (1.008, .38)))
+LOWEST, OCTAVES, RINGS, DIES = 110.0, 3, 0.9, 5.5       # hertz; a note's seconds; how fast the lowest fades, a second
+
+
+def voice(name):
+    """An ink's waveform as the engine keeps one: mathematics, written out as text."""
+    import json
+    tones = [dict(c=c, factors={}, trans=[dict(kind=2, var="t", scale=-DIES*k**.5), dict(kind=0, var="t", scale=math.tau*LOWEST*k)])
+             for k, c in VOICES[name]]
+    return json.dumps(dict(input="t", pieces=[dict(mathNode=dict(op=0, scalarForm=dict(terms=tones)))]))
+
+
+def pitch(m):
+    """The note of a mark: how high its middle is on the paper, in steps of a five-note scale."""
+    down = -(m["s0"]*m["sy"] + m["h0"]*m["hy"])*GRAIN
+    step = math.floor(max(0, min(5*OCTAVES, 5*OCTAVES*(.5 - down/(1 - BELOW)))))
+    return LOWEST*2**(math.floor(12*step/5)/12)
+
+
+SOFT, FULL = .12, .07                                   # how loud the finest brush could be, and more for each GRAIN of width
+
+
+def loudness(m): return SOFT + FULL*math.sqrt(m["born"] + 1/DAWN - m["w0"])
