@@ -61,13 +61,16 @@ std::optional<glm::mat4> authoredScaledProduct(const glm::mat4& viewProj,
 // Rasterization discovers a surface interaction; Material OntoMath decides how
 // incident radiance becomes reflected RGB. The response module is compiled by
 // the SAME emitter/validator used by the implicit-surface path.
-std::string meshWgsl(const sdfwgsl::SurfaceResponseProgram& response) {
+std::string meshWgsl(
+    const sdfwgsl::SurfaceResponseProgram& response,
+    const sdfwgsl::RadianceSourceProgram* sourceProgram) {
+    const bool hasSourceSet = sourceProgram != nullptr;
     std::string wgsl = R"WGSL(
 struct U {
     viewProj:     mat4x4<f32>,
     lightPos:     vec4<f32>,
     eyePos:       vec4<f32>,
-    lightControl: vec4<f32>, // x = lighting enabled
+    lightControl: vec4<f32>, // x = lighting enabled, y = derived visibility requested
 };
 struct Instance {
     model:     mat4x4<f32>,
@@ -76,15 +79,30 @@ struct Instance {
     response:  vec4<u32>, // x = this receiver's first float in P
 };
 struct Params { v: array<f32> };
+struct RadianceSourceData {
+    position: vec4<f32>,
+    legacyEnvironment: vec4<f32>,
+    directIncidentRadiance: vec4<f32>,
+    legacyDiffuseIncident: vec4<f32>,
+    legacySpecularIncident: vec4<f32>,
+    time: vec4<f32>,
+    control: vec4<f32>,
+};
 
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var albedoTex: texture_2d<f32>;
 @group(0) @binding(2) var albedoSamp: sampler;
 @group(0) @binding(3) var<storage, read> P: Params;
+@group(0) @binding(4) var<storage, read> RS: array<RadianceSourceData>;
 @group(1) @binding(0) var<storage, read> instances: array<Instance>;
 )WGSL";
 
     wgsl += response.wgsl;
+    if (sourceProgram) {
+        wgsl += sourceProgram->wgsl;
+        if (sourceProgram->callsNoise) sdfwgsl::defineNoiseFunctions(wgsl);
+    }
+
     wgsl += std::string("\nconst HAS_AUTHORED_MATERIAL_RESPONSE: bool = ") +
             (response.hasDirectResponse ? "true;\n" : "false;\n");
     wgsl += std::string(
@@ -92,9 +110,29 @@ struct Params { v: array<f32> };
             (response.hasEnvironmentResponse ? "true;\n" : "false;\n");
     wgsl += std::string("const MATERIAL_RESPONSE_READS_WI: bool = ") +
             (response.directReadsWi ? "true;\n" : "false;\n");
+    wgsl += std::string("const HAS_AUTHORED_SOURCE_SET: bool = ") +
+            (hasSourceSet ? "true;\n" : "false;\n");
+    if (!hasSourceSet) {
+        wgsl += "const SOURCE_DIRECTION_EPS: f32 = " +
+                std::to_string(static_cast<float>(OntoMath::kDirectionEpsilon)) +
+                ";\n";
+    }
 
     wgsl += R"WGSL(
-const SOURCE_DIRECTION_EPS: f32 = 1e-6;
+struct VisibilityDecision {
+    known: f32,
+    value: f32,
+};
+
+fn meshPathVisibility() -> VisibilityDecision {
+    // Mesh currently owns no exact ray query even for its local tessellation.
+    // Disabled is exact compatibility V=1; every requested scope is Unknown
+    // until a shared scene/path provider is admitted.
+    if (u.lightControl.y < 0.5) {
+        return VisibilityDecision(1.0, 1.0);
+    }
+    return VisibilityDecision(0.0, 0.0);
+}
 
 struct VSOut {
     @builtin(position) clip: vec4<f32>,
@@ -131,41 +169,80 @@ fn fs_main(in: VSOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f
     let texel = textureSample(albedoTex, albedoSamp, in.uv);
     let surfaceColor = in.baseColor.rgb * texel.rgb;
 
-    // First mesh-unification rung: preserve the historical mesh transport
-    // contract exactly. The old mesh shader ignored authored source chroma/rho
-    // and effectively supplied white incident envelopes. Receiver mathematics
-    // is now authored; source-transport unification is a separate next rung.
-    let environmentRadiance = vec3<f32>(1.0);
-    let incidentRadiance = vec3<f32>(1.0);
-    let legacyDiffuseIncident = vec3<f32>(1.0);
-    let legacySpecularIncident = vec3<f32>(1.0);
-
     var environmentTerm = vec3<f32>(0.0);
+    var directTerm = vec3<f32>(0.0);
+)WGSL";
+
+    if (hasSourceSet) {
+        wgsl += "    var environmentRadiance = vec3<f32>(0.0);\n";
+        wgsl += "    let pathVisibility = meshPathVisibility();\n";
+        for (std::size_t i = 0; i < sourceProgram->angularReadsOmega.size(); ++i) {
+            const std::string index = std::to_string(i);
+            wgsl += "    {\n";
+            wgsl += "        let sourcePacket = sourceSample_" + index +
+                    "(in.worldPos);\n";
+            wgsl += "        if (sourcePacket.enabled > 0.5) {\n";
+            wgsl += "            environmentRadiance += "
+                    "sourcePacket.environmentRadiance;\n";
+            wgsl += "            if (pathVisibility.known > 0.5 && "
+                    "HAS_AUTHORED_MATERIAL_RESPONSE) {\n";
+            wgsl += "                let responseDefined = "
+                    "sourcePacket.directionDefined > 0.5 || "
+                    "!MATERIAL_RESPONSE_READS_WI;\n";
+            wgsl += "                if (responseDefined) {\n";
+            wgsl += "                    let receiverResponse = "
+                    "materialResponseEval(in.localPos, N, sourcePacket.responseWi, "
+                    "V, surfaceColor, sourcePacket.incidentRadiance, "
+                    "sourcePacket.legacyDiffuseIncident, "
+                    "sourcePacket.legacySpecularIncident);\n";
+            wgsl += "                    if (any(receiverResponse != vec3<f32>(0.0))) {\n";
+            wgsl += "                        directTerm += receiverResponse * "
+                    "sourceShaped_" + index + "(sourcePacket) * pathVisibility.value;\n";
+            wgsl += "                    }\n";
+            wgsl += "                }\n";
+            wgsl += "            }\n";
+            wgsl += "        }\n";
+            wgsl += "    }\n";
+        }
+        wgsl += R"WGSL(
+    if (HAS_AUTHORED_MATERIAL_ENVIRONMENT_RESPONSE) {
+        environmentTerm = materialEnvironmentResponseEval(
+            in.localPos, N, V, surfaceColor, environmentRadiance);
+    }
+)WGSL";
+    } else {
+        // Explicit zero-set compatibility lane. This preserves the historical
+        // ordinary-mesh incident contract without pretending it is authored
+        // source-set transport.
+        wgsl += R"WGSL(
+    let environmentRadiance = vec3<f32>(1.0);
     if (HAS_AUTHORED_MATERIAL_ENVIRONMENT_RESPONSE) {
         environmentTerm = materialEnvironmentResponseEval(
             in.localPos, N, V, surfaceColor, environmentRadiance);
     }
 
-    var directTerm = vec3<f32>(0.0);
     if (HAS_AUTHORED_MATERIAL_RESPONSE) {
         let sourceDelta = in.worldPos - u.lightPos.xyz;
         let sourceDistance = length(sourceDelta);
         var responseWi = vec3<f32>(0.0);
         var responseDefined = true;
         if (sourceDistance > SOURCE_DIRECTION_EPS) {
-            // canonical direct transport convention: source -> receiver
             responseWi = sourceDelta / sourceDistance;
         } else if (MATERIAL_RESPONSE_READS_WI) {
             responseDefined = false;
         }
-        if (responseDefined) {
+        let pathVisibility = meshPathVisibility();
+        if (responseDefined && pathVisibility.known > 0.5) {
             directTerm = materialResponseEval(
                 in.localPos, N, responseWi, V, surfaceColor,
-                incidentRadiance, legacyDiffuseIncident,
-                legacySpecularIncident);
+                vec3<f32>(1.0), vec3<f32>(1.0), vec3<f32>(1.0)) *
+                pathVisibility.value;
         }
     }
+)WGSL";
+    }
 
+    wgsl += R"WGSL(
     let litRgb = environmentTerm + directTerm;
     let rgb = mix(surfaceColor, litRgb, u.lightControl.x);
     return vec4<f32>(rgb, in.baseColor.a * texel.a);
@@ -182,6 +259,58 @@ struct MeshUniforms {
     glm::vec4 eyePos;
     glm::vec4 lightControl;
 };
+
+glm::vec3 legacyDirectIncidentRadiance(const glm::vec3& ambientRadiance,
+                                       const glm::vec3& diffuseRadiance,
+                                       const glm::vec3& specularRadiance,
+                                       const glm::vec4& coefficients) {
+    constexpr float eps = 1e-8f;
+    if (std::fabs(coefficients.z) > eps) {
+        return diffuseRadiance / coefficients.z;
+    }
+    if (std::fabs(coefficients.w) > eps) {
+        return specularRadiance / coefficients.w;
+    }
+    if (std::fabs(coefficients.y) > eps) {
+        return ambientRadiance / coefficients.y;
+    }
+    return glm::vec3(0.0f);
+}
+
+struct RadianceSourceGpuData {
+    glm::vec4 position;
+    glm::vec4 legacyEnvironment;
+    glm::vec4 directIncidentRadiance;
+    glm::vec4 legacyDiffuseIncident;
+    glm::vec4 legacySpecularIncident;
+    glm::vec4 time;
+    glm::vec4 control;
+};
+
+RadianceSourceGpuData lowerRadianceSourceGpuData(
+    const Rendering::RadianceSourceBinding& source) {
+    RadianceSourceGpuData data{};
+    data.position = glm::vec4(source.position, 1.0f);
+    data.legacyEnvironment = glm::vec4(
+        source.ambientRadiance / 0.2f,
+        (source.coefficients.x * source.coefficients.y) / 0.2f);
+    data.directIncidentRadiance = glm::vec4(
+        legacyDirectIncidentRadiance(
+            source.ambientRadiance, source.diffuseRadiance,
+            source.specularRadiance, source.coefficients),
+        source.coefficients.x);
+    data.legacyDiffuseIncident = glm::vec4(
+        source.diffuseRadiance / 0.8f,
+        (source.coefficients.x * source.coefficients.z) / 0.8f);
+    data.legacySpecularIncident = glm::vec4(
+        source.specularRadiance,
+        source.coefficients.x * source.coefficients.w);
+    data.time = glm::vec4(static_cast<float>(source.temporalCoordinate),
+                          static_cast<float>(source.temporalDelta), 0.0f, 0.0f);
+    data.control =
+        glm::vec4(source.enabled ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f);
+    return data;
+}
 
 // Unlit flat-colour shader for the selection overlay + wireframe.
 const char* kFlatWGSL = R"(
@@ -308,7 +437,7 @@ bool WebGpuRenderer::init(const wgpu::Device& gpu, WGPUTextureFormat colorFormat
 
     // Mesh pipeline layout is fixed execution machinery; the fragment
     // mathematics is generated lazily per authored Material response structure.
-    WGPUBindGroupLayoutEntry bglEntries[4] = {};
+    WGPUBindGroupLayoutEntry bglEntries[5] = {};
     bglEntries[0].binding = 0;
     bglEntries[0].visibility = WGPUShaderStage_Vertex | WGPUShaderStage_Fragment;
     bglEntries[0].buffer.type = WGPUBufferBindingType_Uniform;
@@ -323,8 +452,11 @@ bool WebGpuRenderer::init(const wgpu::Device& gpu, WGPUTextureFormat colorFormat
     bglEntries[3].binding = 3;
     bglEntries[3].visibility = WGPUShaderStage_Fragment;
     bglEntries[3].buffer.type = WGPUBufferBindingType_ReadOnlyStorage;
+    bglEntries[4].binding = 4;
+    bglEntries[4].visibility = WGPUShaderStage_Fragment;
+    bglEntries[4].buffer.type = WGPUBufferBindingType_ReadOnlyStorage;
     WGPUBindGroupLayoutDescriptor bglDesc = {};
-    bglDesc.entryCount = 4;
+    bglDesc.entryCount = 5;
     bglDesc.entries = bglEntries;
     _bgl = wgpuDeviceCreateBindGroupLayout(_device, &bglDesc);
 
@@ -550,6 +682,145 @@ void WebGpuRenderer::releasePersistentRadianceSources() {
     _persistentRadianceSources.capacityBytes = 0;
     _persistentRadianceSources.mirror.clear();
     _persistentRadianceSourceVramBytes = 0;
+}
+
+WebGpuRenderer::RadianceSourceBufferView
+WebGpuRenderer::prepareRadianceSourceBuffer() {
+    RadianceSourceBufferView out;
+    if (radianceSources().empty()) return out;
+
+    std::vector<RadianceSourceGpuData> gpuSources;
+    gpuSources.reserve(radianceSources().size());
+    for (const auto& source : radianceSources()) {
+        gpuSources.push_back(lowerRadianceSourceGpuData(source));
+    }
+
+    const uint64_t bytes =
+        static_cast<uint64_t>(gpuSources.size() * sizeof(RadianceSourceGpuData));
+    uint64_t capacity = 256;
+    while (capacity < bytes) capacity *= 2;
+
+    if (!_persistentRadianceSources.buffer ||
+        _persistentRadianceSources.capacityBytes < bytes) {
+        WGPUBufferDescriptor bd = {};
+        bd.usage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst;
+        bd.size = capacity;
+        WGPUBuffer grown = wgpuDeviceCreateBuffer(_device, &bd);
+        if (grown) {
+            if (_persistentRadianceSources.buffer) {
+                wgpuBufferRelease(_persistentRadianceSources.buffer);
+            }
+            _persistentRadianceSources.buffer = grown;
+            _persistentRadianceSources.capacityBytes = capacity;
+            _persistentRadianceSources.mirror.clear();
+            _persistentRadianceSourceVramBytes = static_cast<size_t>(capacity);
+        }
+    }
+
+    const auto* raw =
+        reinterpret_cast<const unsigned char*>(gpuSources.data());
+    const std::vector<unsigned char> bytesNow(raw, raw + bytes);
+    if (_persistentRadianceSources.buffer &&
+        _persistentRadianceSources.capacityBytes >= bytes) {
+        if (_persistentRadianceSources.mirror != bytesNow) {
+            wgpuQueueWriteBuffer(_queue, _persistentRadianceSources.buffer, 0,
+                                 gpuSources.data(), bytes);
+            _persistentRadianceSources.mirror = bytesNow;
+        }
+        out.buffer = _persistentRadianceSources.buffer;
+        out.size = bytes;
+        return out;
+    }
+
+    auto fallback = bufferPool().suballocateStorage(gpuSources.data(), bytes);
+    out.buffer = fallback.buffer;
+    out.offset = fallback.offset;
+    out.size = fallback.size;
+    return out;
+}
+
+
+bool WebGpuRenderer::refreshRadianceSourceLayout() {
+    if (radianceSources().empty()) {
+        _radianceSourcesLayoutRevision = radianceSourcesRevision();
+        _radianceSourcesLayoutStructure.clear();
+        _radianceSourcesLayoutOk = true;
+        _radianceSourcesLayoutError.clear();
+        return true;
+    }
+    if (_radianceSourcesLayoutRevision == radianceSourcesRevision()) {
+        return _radianceSourcesLayoutOk;
+    }
+
+    std::string structure =
+        "sources:" + std::to_string(radianceSources().size()) + "\n";
+    bool ok = true;
+    std::string error;
+
+    for (std::size_t i = 0; i < radianceSources().size(); ++i) {
+        const auto& source = radianceSources()[i];
+        const auto rho =
+            sdfwgsl::inspectScalarExpression(source.radianceExpr, true);
+        const auto chi =
+            sdfwgsl::inspectVectorExpression(source.chromaExpr, true);
+        const auto alpha =
+            sdfwgsl::inspectAngularExpression(source.angularExpr);
+
+        structure += "source[" + std::to_string(i) + "]\n";
+        structure += "rho:" + rho.structure + "\n";
+        structure += "chi:" + chi.structure + "\n";
+        structure += "alpha:" + alpha.structure +
+                     (alpha.readsOmega ? ":omega\n" : ":no-omega\n");
+
+        if (!rho.ok && ok) {
+            ok = false;
+            error = "source[" + std::to_string(i) +
+                    "] radiance: " + rho.error;
+        }
+        if (!chi.ok && ok) {
+            ok = false;
+            error = "source[" + std::to_string(i) +
+                    "] chroma: " + chi.error;
+        }
+        if (!alpha.ok && ok) {
+            ok = false;
+            error = "source[" + std::to_string(i) +
+                    "] angular: " + alpha.error;
+        }
+    }
+
+    const bool structureChanged =
+        _radianceSourcesLayoutRevision == 0xffffffffffffffffULL ||
+        structure != _radianceSourcesLayoutStructure ||
+        ok != _radianceSourcesLayoutOk;
+    if (structureChanged) ++_radianceSourcesStructureRevision;
+
+    _radianceSourcesLayoutRevision = radianceSourcesRevision();
+    _radianceSourcesLayoutStructure = std::move(structure);
+    _radianceSourcesLayoutOk = ok;
+    _radianceSourcesLayoutError = std::move(error);
+    return ok;
+}
+
+const sdfwgsl::RadianceSourceProgram* WebGpuRenderer::meshRadianceSourceProgram() {
+    if (!refreshRadianceSourceLayout()) return nullptr;
+    if (!_meshSourceProgram.ok ||
+        _meshSourceStructureRevision != _radianceSourcesStructureRevision) {
+        _meshSourceProgram = sdfwgsl::compileRadianceSourceModule(radianceSources(), "0u");
+        _meshSourceStructureRevision = _radianceSourcesStructureRevision;
+        _meshSourceValueRevision = radianceSourcesRevision();
+    } else if (_meshSourceValueRevision != radianceSourcesRevision()) {
+        auto values = sdfwgsl::collectRadianceSourceParams(radianceSources());
+        _meshSourceProgram.params = std::move(values.values);
+        _meshSourceProgram.ok = values.ok;
+        _meshSourceProgram.error = std::move(values.error);
+        _meshSourceValueRevision = radianceSourcesRevision();
+    }
+    if (!_meshSourceProgram.ok) {
+        _radianceSourcesLayoutError = _meshSourceProgram.error;
+        return nullptr;
+    }
+    return &_meshSourceProgram;
 }
 
 void WebGpuRenderer::reloadShaders() {
@@ -1156,10 +1427,31 @@ void WebGpuRenderer::drawMesh(const geom::TessMesh& mesh, const RenderMaterial& 
         return;
     }
 
+    const sdfwgsl::RadianceSourceProgram* sourceProgram = nullptr;
+    if (!radianceSources().empty()) {
+        sourceProgram = meshRadianceSourceProgram();
+        if (!sourceProgram) {
+            auto& stats = mutableFrameStats();
+            if (stats.meshLastProgramRefusal != _radianceSourcesLayoutError) {
+                std::fprintf(stderr,
+                             "[WebGpuRenderer] mesh radiance sources refused: %s\n",
+                             _radianceSourcesLayoutError.c_str());
+            }
+            stats.meshProgramRefusals++;
+            stats.meshLastProgramRefusal = _radianceSourcesLayoutError;
+            return;
+        }
+    }
+    const uint64_t sourceStructure =
+        sourceProgram ? _radianceSourcesStructureRevision : 0;
+
     // Consecutive surfaces usually share one Material, so the last answer is reused when
-    // the equations, their revisions and the exact bound values are all the same.
+    // the equations, their revisions, the light structure and the exact bound values are
+    // all the same.
     MeshResponseUse& use = _lastMeshResponse;
-    if (!use.pipeline || use.direct != mat.responseExpr ||
+    if (!use.pipeline || use.sourceSet != (sourceProgram != nullptr) ||
+        use.sourceSetStructureRevision != sourceStructure ||
+        use.direct != mat.responseExpr ||
         use.environment != mat.environmentResponseExpr ||
         use.directRevision != mat.responseRevision ||
         use.environmentRevision != mat.environmentResponseRevision ||
@@ -1188,6 +1480,8 @@ void WebGpuRenderer::drawMesh(const geom::TessMesh& mesh, const RenderMaterial& 
         responseKey.directRevision = mat.responseRevision;
         responseKey.environment = mat.environmentResponseExpr;
         responseKey.environmentRevision = mat.environmentResponseRevision;
+        responseKey.sourceSet = sourceProgram != nullptr;
+        responseKey.sourceSetStructureRevision = sourceStructure;
         responseKey.bindingTypes = std::move(bindingTypes);
 
         auto memoIt = _meshResponsePrograms.find(responseKey);
@@ -1204,7 +1498,7 @@ void WebGpuRenderer::drawMesh(const geom::TessMesh& mesh, const RenderMaterial& 
                              memo.program.error.c_str());
                 return;
             }
-            const std::string wgsl = meshWgsl(memo.program);
+            const std::string wgsl = meshWgsl(memo.program, sourceProgram);
             memo.pipeline = meshPipeline(wgsl);
             if (!memo.pipeline || !memo.pipeline->pipe) {
                 mutableFrameStats().meshProgramRefusals++;
@@ -1249,6 +1543,8 @@ void WebGpuRenderer::drawMesh(const geom::TessMesh& mesh, const RenderMaterial& 
         use.directRevision = mat.responseRevision;
         use.environmentRevision = mat.environmentResponseRevision;
         use.bindingIdentity = mat.responseBindingIdentity;
+        use.sourceSet = sourceProgram != nullptr;
+        use.sourceSetStructureRevision = sourceStructure;
         use.pipeline = responseMemo.pipeline;
         const std::vector<float>& params = paramsIt->second;
         use.paramIdentity.assign(reinterpret_cast<const char*>(params.data()),
@@ -1330,8 +1626,22 @@ void WebGpuRenderer::flushMeshDraws() {
     constexpr size_t pageBytes = 256 * 1024;
     _meshRecords.clear();
     _meshPageInstances.clear();
-    _meshPageParams.clear();
+    // Every page opens with the light sources' values, which the source program reads
+    // from offset 0; the receivers' own values follow. A changed light therefore never
+    // disturbs a Material's cached values or its batching.
+    static const std::vector<float> kNoSourceParams;
+    const std::vector<float>& sourceParams =
+        radianceSources().empty() ? kNoSourceParams : _meshSourceProgram.params;
+    _meshPageParams = sourceParams;
     std::unordered_map<std::string_view, uint32_t> paramOffsets;
+
+    RadianceSourceBufferView sourceView = prepareRadianceSourceBuffer();
+    if (!sourceView.buffer) {
+        // The binding exists in every mesh pipeline; without sources nothing reads it.
+        const RadianceSourceGpuData inertSource{};
+        const auto inert = bufferPool().suballocateStorage(&inertSource, sizeof(inertSource));
+        sourceView = {inert.buffer, inert.offset, inert.size};
+    }
 
     // Nothing in this block varies per Material any more: receiver values travel
     // in each batch's own response parameters.
@@ -1340,7 +1650,8 @@ void WebGpuRenderer::flushMeshDraws() {
     commonUniform.lightPos = glm::vec4(lightPos(), 1.0f);
     commonUniform.eyePos = glm::vec4(_eyePos, 1.0f);
     commonUniform.lightControl =
-        glm::vec4(lightingEnabled() ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f);
+        glm::vec4(lightingEnabled() ? 1.0f : 0.0f,
+                  radianceVisibilityEnabled() ? 1.0f : 0.0f, 0.0f, 0.0f);
 
     const auto flushPage = [&]() {
         if (_meshRecords.empty()) return;
@@ -1396,7 +1707,7 @@ void WebGpuRenderer::flushMeshDraws() {
 
             WGPUBindGroup& group0 = group0s[key.albedoView];
             if (!group0) {
-                WGPUBindGroupEntry bge[4] = {};
+                WGPUBindGroupEntry bge[5] = {};
                 bge[0].binding = 0;
                 bge[0].buffer = uniformAlloc.buffer;
                 bge[0].offset = uniformAlloc.offset;
@@ -1409,9 +1720,13 @@ void WebGpuRenderer::flushMeshDraws() {
                 bge[3].buffer = paramAlloc.buffer;
                 bge[3].offset = paramAlloc.offset;
                 bge[3].size = paramAlloc.size;
+                bge[4].binding = 4;
+                bge[4].buffer = sourceView.buffer;
+                bge[4].offset = sourceView.offset;
+                bge[4].size = sourceView.size;
                 WGPUBindGroupDescriptor bgDesc = {};
                 bgDesc.layout = _bgl;
-                bgDesc.entryCount = 4;
+                bgDesc.entryCount = 5;
                 bgDesc.entries = bge;
                 group0 = wgpuDeviceCreateBindGroup(_device, &bgDesc);
                 _frameBindGroups.push_back(group0);
@@ -1426,10 +1741,13 @@ void WebGpuRenderer::flushMeshDraws() {
                                       record.instanceCount, 0, record.firstInstance);
             mutableFrameStats().drawCalls++;
             mutableFrameStats().meshDrawCalls++;
+            if (radianceVisibilityEnabled()) {
+                mutableFrameStats().meshVisibilityUnknownDirectSkips++;
+            }
         }
         _meshRecords.clear();
         _meshPageInstances.clear();
-        _meshPageParams.clear();
+        _meshPageParams = sourceParams;
         paramOffsets.clear();
     };
 
@@ -1480,30 +1798,6 @@ void WebGpuRenderer::flushMeshDraws() {
 
 namespace {
 
-glm::vec3 legacyDirectIncidentRadiance(const glm::vec3& ambientRadiance,
-                                       const glm::vec3& diffuseRadiance,
-                                       const glm::vec3& specularRadiance,
-                                       const glm::vec4& coefficients) {
-    // AuthorableLight projects every historical channel from one
-    // color*intensity source, so division by any nonzero coefficient recovers the
-    // canonical incident RGB exactly. The older raw Renderer::setLight API can
-    // provide mutually inconsistent lobe colours; then canonical incident RGB is
-    // mathematically underdetermined and this is only a best-effort projection.
-    // Exact old-BP parity does NOT depend on this guess: the two legacy RGB lobe
-    // envelopes are preserved independently below for material.default.
-    constexpr float eps = 1e-8f;
-    if (std::fabs(coefficients.z) > eps) {
-        return diffuseRadiance / coefficients.z;
-    }
-    if (std::fabs(coefficients.w) > eps) {
-        return specularRadiance / coefficients.w;
-    }
-    if (std::fabs(coefficients.y) > eps) {
-        return ambientRadiance / coefficients.y;
-    }
-    return glm::vec3(0.0f);
-}
-
 // Uniform block for the raymarcher; must match struct RU in the generated WGSL.
 struct SdfGlobalUniforms {
     glm::mat4 viewProj;
@@ -1528,17 +1822,6 @@ struct SdfGlobalUniforms {
     glm::vec4 volumeTime;   // x/y = admitted participating-medium coordinate/delta
 };
 
-struct RadianceSourceGpuData {
-    glm::vec4 position;
-    // xyz = constant legacy environment envelope; w = chroma environment scale.
-    // Direct rho/alpha/visibility transport must never read this field.
-    glm::vec4 legacyEnvironment;
-    glm::vec4 directIncidentRadiance;
-    glm::vec4 legacyDiffuseIncident;
-    glm::vec4 legacySpecularIncident;
-    glm::vec4 time;
-    glm::vec4 control;
-};
 
 struct VolumeGlobalUniforms {
     glm::mat4 viewProj;
@@ -1894,8 +2177,8 @@ void WebGpuRenderer::drawImplicit(const geom::SdfNode& field, const glm::vec3& e
     // that rule for a COLLECTION: source membership/count and emitted AST shape
     // are shader structure; source positions, colors, enablement, temporal
     // coordinates and numeric AST coefficients are values.
-    const bool multiSource = radianceSources().size() > 1;
-    const auto* sourceSet = multiSource ? &radianceSources() : nullptr;
+    const bool hasSourceSet = !radianceSources().empty();
+    const auto* sourceSet = hasSourceSet ? &radianceSources() : nullptr;
 
     // Explicit drawImplicit(..., FieldNode*) is the bounded/native V0 witness
     // seam. Production Zone media are projected separately and are NOT consumed
@@ -2044,50 +2327,10 @@ void WebGpuRenderer::drawImplicit(const geom::SdfNode& field, const glm::vec3& e
     const std::string environmentResponseStructure =
         environmentResponseLayout.structure;
 
-    if (multiSource) {
-        if (_radianceSourcesLayoutRevision != radianceSourcesRevision()) {
-            std::string structure = "sources:" + std::to_string(radianceSources().size()) + "\n";
-            bool ok = true;
-            std::string error;
-
-            for (std::size_t i = 0; i < radianceSources().size(); ++i) {
-                const auto& source = radianceSources()[i];
-                const auto rho = sdfwgsl::inspectScalarExpression(source.radianceExpr, true);
-                const auto chi = sdfwgsl::inspectVectorExpression(source.chromaExpr, true);
-                const auto alpha = sdfwgsl::inspectAngularExpression(source.angularExpr);
-
-                structure += "source[" + std::to_string(i) + "]\n";
-                structure += "rho:" + rho.structure + "\n";
-                structure += "chi:" + chi.structure + "\n";
-                structure += "alpha:" + alpha.structure +
-                             (alpha.readsOmega ? ":omega\n" : ":no-omega\n");
-
-                if (!rho.ok && ok) {
-                    ok = false;
-                    error = "source[" + std::to_string(i) + "] radiance: " + rho.error;
-                }
-                if (!chi.ok && ok) {
-                    ok = false;
-                    error = "source[" + std::to_string(i) + "] chroma: " + chi.error;
-                }
-                if (!alpha.ok && ok) {
-                    ok = false;
-                    error = "source[" + std::to_string(i) + "] angular: " + alpha.error;
-                }
-            }
-
-            const bool structureChanged =
-                _radianceSourcesLayoutRevision == 0xffffffffffffffffULL ||
-                structure != _radianceSourcesLayoutStructure ||
-                ok != _radianceSourcesLayoutOk;
-            if (structureChanged) ++_radianceSourcesStructureRevision;
-            _radianceSourcesLayoutRevision = radianceSourcesRevision();
-            _radianceSourcesLayoutStructure = std::move(structure);
-            _radianceSourcesLayoutOk = ok;
-            _radianceSourcesLayoutError = std::move(error);
-        }
+    if (hasSourceSet) {
+        (void)refreshRadianceSourceLayout();
     } else {
-        // Exact Rungs 3-6 layout inspection.
+        // Exact zero-set compatibility layout inspection.
         if (_radianceLayoutRevision != radianceRevision() ||
             _radianceLayoutExprPtr != radianceExpr()) {
             sdfwgsl::ScalarExpressionLayout nextLayout =
@@ -2177,7 +2420,7 @@ void WebGpuRenderer::drawImplicit(const geom::SdfNode& field, const glm::vec3& e
         return;
     }
 
-    if (multiSource) {
+    if (hasSourceSet) {
         if (!_radianceSourcesLayoutOk) {
             recordProgramRefusal(_radianceSourcesLayoutError);
             return;
@@ -2199,8 +2442,8 @@ void WebGpuRenderer::drawImplicit(const geom::SdfNode& field, const glm::vec3& e
 
     if (memoId != 0 && memo) {
         const bool sourceStructureMatches =
-            memo->multiSource == multiSource &&
-            (multiSource
+            memo->sourceSet == hasSourceSet &&
+            (hasSourceSet
                 ? memo->sourceSetStructureRevision == _radianceSourcesStructureRevision
                 : (memo->radianceStructureRevision == _radianceStructureRevision &&
                    memo->chromaStructureRevision == _chromaStructureRevision &&
@@ -2247,7 +2490,7 @@ void WebGpuRenderer::drawImplicit(const geom::SdfNode& field, const glm::vec3& e
             memo->colorExprPtr == mat.colorExpr.get()) {
             needsCompile = false;
 
-            const bool sourceValuesChanged = multiSource
+            const bool sourceValuesChanged = hasSourceSet
                 ? memo->sourceSetRevision != radianceSourcesRevision()
                 : (memo->radianceRevision != radianceRevision() ||
                    memo->chromaRevision != radianceChromaRevision() ||
@@ -2347,7 +2590,7 @@ void WebGpuRenderer::drawImplicit(const geom::SdfNode& field, const glm::vec3& e
             memo->revision = memoRevision;
             memo->parameterRevision = memoParameterRevision;
             memo->colorRevision = mat.colorRevision;
-            memo->multiSource = multiSource;
+            memo->sourceSet = hasSourceSet;
             memo->radianceRevision = radianceRevision();
             memo->radianceStructureRevision = _radianceStructureRevision;
             memo->chromaRevision = radianceChromaRevision();
@@ -2640,7 +2883,7 @@ void WebGpuRenderer::drawImplicit(const geom::SdfNode& field, const glm::vec3& e
         instSig = instSig * 1099511628211ULL ^ static_cast<uint64_t>(mat.colorRevision);
         instSig = instSig * 1099511628211ULL ^ static_cast<uint64_t>(mat.responseRevision);
         instSig = instSig * 1099511628211ULL ^ static_cast<uint64_t>(mat.environmentResponseRevision);
-        if (multiSource) {
+        if (hasSourceSet) {
             instSig = instSig * 1099511628211ULL ^ static_cast<uint64_t>(radianceSourcesRevision());
         } else {
             instSig = instSig * 1099511628211ULL ^ static_cast<uint64_t>(radianceRevision());
@@ -2777,82 +3020,13 @@ void WebGpuRenderer::flushSdfDraws() {
         return;
     }
     
-    // Rung 7 source records are shared across every SDF pipeline in the frame.
-    // Upload only when their byte representation changes; source time and
-    // placement are values, not reasons to rebuild WGSL.
-    WGPUBuffer sourceBuffer = nullptr;
-    uint64_t sourceOffset = 0;
-    uint64_t sourceBindingSize = 0;
-
-    if (radianceSources().size() > 1) {
-        std::vector<RadianceSourceGpuData> gpuSources;
-        gpuSources.reserve(radianceSources().size());
-        for (const auto& source : radianceSources()) {
-            RadianceSourceGpuData data{};
-            data.position = glm::vec4(source.position, 1.0f);
-            data.legacyEnvironment = glm::vec4(
-                source.ambientRadiance / 0.2f,
-                (source.coefficients.x * source.coefficients.y) / 0.2f);
-            data.directIncidentRadiance = glm::vec4(
-                legacyDirectIncidentRadiance(
-                    source.ambientRadiance, source.diffuseRadiance,
-                    source.specularRadiance, source.coefficients),
-                source.coefficients.x);
-            data.legacyDiffuseIncident = glm::vec4(
-                source.diffuseRadiance / 0.8f,
-                (source.coefficients.x * source.coefficients.z) / 0.8f);
-            data.legacySpecularIncident = glm::vec4(
-                source.specularRadiance,
-                source.coefficients.x * source.coefficients.w);
-            data.time = glm::vec4(static_cast<float>(source.temporalCoordinate),
-                                  static_cast<float>(source.temporalDelta), 0.0f, 0.0f);
-            data.control =
-                glm::vec4(source.enabled ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f);
-            gpuSources.push_back(data);
-        }
-
-        const uint64_t bytes =
-            static_cast<uint64_t>(gpuSources.size() * sizeof(RadianceSourceGpuData));
-        uint64_t capacity = 256;
-        while (capacity < bytes) capacity *= 2;
-
-        if (!_persistentRadianceSources.buffer ||
-            _persistentRadianceSources.capacityBytes < bytes) {
-            WGPUBufferDescriptor bd = {};
-            bd.usage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst;
-            bd.size = capacity;
-            WGPUBuffer grown = wgpuDeviceCreateBuffer(_device, &bd);
-            if (grown) {
-                if (_persistentRadianceSources.buffer) {
-                    wgpuBufferRelease(_persistentRadianceSources.buffer);
-                }
-                _persistentRadianceSources.buffer = grown;
-                _persistentRadianceSources.capacityBytes = capacity;
-                _persistentRadianceSources.mirror.clear();
-                _persistentRadianceSourceVramBytes = static_cast<size_t>(capacity);
-            }
-        }
-
-        const auto* raw =
-            reinterpret_cast<const unsigned char*>(gpuSources.data());
-        const std::vector<unsigned char> bytesNow(raw, raw + bytes);
-        if (_persistentRadianceSources.buffer &&
-            _persistentRadianceSources.capacityBytes >= bytes) {
-            if (_persistentRadianceSources.mirror != bytesNow) {
-                wgpuQueueWriteBuffer(_queue, _persistentRadianceSources.buffer, 0,
-                                     gpuSources.data(), bytes);
-                _persistentRadianceSources.mirror = bytesNow;
-            }
-            sourceBuffer = _persistentRadianceSources.buffer;
-            sourceBindingSize = bytes;
-        } else {
-            auto fallback =
-                bufferPool().suballocateStorage(gpuSources.data(), bytes);
-            sourceBuffer = fallback.buffer;
-            sourceOffset = fallback.offset;
-            sourceBindingSize = fallback.size;
-        }
-    }
+    // Source records are world truth shared by mesh and SDF consumers. The
+    // helper owns persistent residency and exact-byte refresh; representation
+    // paths only bind the returned view.
+    const RadianceSourceBufferView sourceView = prepareRadianceSourceBuffer();
+    WGPUBuffer sourceBuffer = sourceView.buffer;
+    const uint64_t sourceOffset = sourceView.offset;
+    const uint64_t sourceBindingSize = sourceView.size;
 
     // Global uniforms for SDFs
     SdfGlobalUniforms u;

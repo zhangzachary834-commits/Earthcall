@@ -16,6 +16,7 @@
 #include "ConstructedBeing/Singular/Object/Geometry/Sdf.hpp"
 #include "ConstructedBeing/Singular/Object/Object.hpp"
 #include "Singularity/OntoMath/Field.hpp"
+#include "Singularity/Screen/RadianceSource.hpp"
 #include "Singularity/Screen/ScreenChannel.hpp"
 #include "Singularity/Screen/WebGPU/SdfWgsl.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
@@ -227,6 +228,25 @@ int main() {
     std::tie(worst, judged) = compare(pixels, patches, &kCube, cubePoint);
     std::printf("    mesh region: worst channel error %d over %d pixels, %d colours\n", worst, judged, distinct(pixels));
     check(worst == 0 && judged > 1000, "a noisy mesh region matches the CPU's mathematics");
+
+    // A light whose colour is noise, falling on the same cube. The light sits at the
+    // origin, so its own coordinates are the cube's and the CPU answer is the grain.
+    Rendering::RadianceSourceBinding cloudyLight;
+    cloudyLight.producerId = "test.cloudy-light";
+    cloudyLight.position = glm::vec3(0);
+    cloudyLight.coefficients = glm::vec4(1, 0, 1, 0);
+    cloudyLight.chromaExpr = &grain;
+    cloudyLight.chromaRevision = 1;
+    renderer.setRadianceSources({cloudyLight}, 1);
+    const Piecewise mirror = whole(named(OntoMath::kIncidentRadianceVar));
+    pixels = surface(cube, mirror, dark);
+    std::tie(worst, judged) = compare(pixels, grain, nullptr, cubePoint);
+    std::printf("    mesh under a noisy light: worst channel error %d over %d pixels, %d colours\n", worst, judged, distinct(pixels));
+    check(worst <= 2 && judged > 1000 && distinct(pixels) > 50, "a noisy light on a mesh matches the CPU's mathematics");
+    // The Material and the light both call noise; the shader may define it only once.
+    pixels = surface(cube, mirror, grain);
+    check(distinct(pixels) > 50, "a noisy Material under a noisy light draws");
+    renderer.setRadianceSources({}, 0);
 
     Object ball;
     ball.setFieldShape(geom::SdfNode::leaf(geom::SdfPrim::Sphere, glm::vec3(.55f)), glm::vec3(1));

@@ -550,6 +550,44 @@ int main() {
 
         std::vector<Rendering::RadianceSourceBinding> sources{s0, s1};
 
+        // One authored source is not a special compiler anymore. It uses the
+        // same RS[0] source-set lowering and persistent-storage contract as N.
+        std::vector<Rendering::RadianceSourceBinding> oneSource{s0};
+        const auto oneSet =
+            sdfwgsl::compile(sphere, nullptr, nullptr, nullptr, nullptr, nullptr, &oneSource);
+        const auto sourceModuleA =
+            sdfwgsl::compileRadianceSourceModule(oneSource, "7u");
+        const auto sourceParamsA =
+            sdfwgsl::collectRadianceSourceParams(oneSource);
+        check(oneSet.ok && sourceModuleA.ok && sourceParamsA.ok &&
+                  oneSet.wgsl.find(
+                      "@group(0) @binding(2) var<storage, read> RS") !=
+                      std::string::npos &&
+                  oneSet.wgsl.find("fn lightRadiance_0") != std::string::npos &&
+                  oneSet.wgsl.find("fn lightRadiance(p: vec3<f32>)") ==
+                      std::string::npos,
+              "one authored source uses the same source-set compiler as many");
+        check(sourceModuleA.wgsl.find("fn lightRadiance_0") != std::string::npos &&
+                  sourceModuleA.wgsl.find("P.v[7u + 0]") != std::string::npos &&
+                  sameFloats(sourceModuleA.params, sourceParamsA.values),
+              "standalone source module shares production lowering and caller-selected param base");
+
+        rho0Node->scalarForm.terms[0].coefficient = 0.6;
+        const auto sourceModuleB =
+            sdfwgsl::compileRadianceSourceModule(oneSource, "7u");
+        const auto sourceParamsB =
+            sdfwgsl::collectRadianceSourceParams(oneSource);
+        const auto oneSetValueEdited =
+            sdfwgsl::compile(sphere, nullptr, nullptr, nullptr, nullptr, nullptr, &oneSource);
+        check(sourceModuleB.ok && sourceParamsB.ok && oneSetValueEdited.ok &&
+                  sourceModuleA.wgsl == sourceModuleB.wgsl &&
+                  sourceModuleA.params != sourceModuleB.params &&
+                  sameFloats(sourceModuleB.params, sourceParamsB.values) &&
+                  oneSet.wgsl == oneSetValueEdited.wgsl &&
+                  oneSet.params != oneSetValueEdited.params,
+              "one-source numeric rho edit preserves source and SDF WGSL structure");
+        rho0Node->scalarForm.terms[0].coefficient = 1.0;
+
         const auto before =
             sdfwgsl::compile(sphere, nullptr, nullptr, nullptr, nullptr, nullptr, &sources);
         check(before.ok, "two-source WGSL compilation succeeds");
@@ -1491,32 +1529,36 @@ int main() {
               multiSource.wgsl.find("specShape") == std::string::npos &&
               multiSource.wgsl.find("inst.shading") == std::string::npos,
               "multi-source visibility feeds Material response with no renderer-owned lobe math");
+        const auto packet0 =
+            multiSource.wgsl.find("fn sourceSample_0");
+        const auto packet1 =
+            multiSource.wgsl.find("fn sourceSample_1");
+        const auto packetUse =
+            multiSource.wgsl.find("let sourcePacket = sourceSample_0");
         const auto environmentUse =
-            multiSource.wgsl.find("environmentRadiance +=");
-        const auto directBoundary =
-            multiSource.wgsl.find("Direct source transport begins here");
-        check(environmentUse != std::string::npos &&
-                  directBoundary != std::string::npos &&
-                  environmentUse < directBoundary &&
+            multiSource.wgsl.find(
+                "environmentRadiance += sourcePacket.environmentRadiance",
+                packetUse);
+        const auto pathBoundary =
+            multiSource.wgsl.find("Path transport begins here", packetUse);
+        const auto visibilityUse =
+            multiSource.wgsl.find(
+                "sourceVisibility(pf, nf, source.position.xyz)", packetUse);
+        check(packet0 != std::string::npos &&
+                  packet1 != std::string::npos &&
+                  packetUse != std::string::npos &&
+                  environmentUse != std::string::npos &&
+                  pathBoundary != std::string::npos &&
+                  visibilityUse != std::string::npos &&
+                  packet0 < packet1 && packet1 < packetUse &&
+                  packetUse < environmentUse &&
+                  environmentUse < pathBoundary &&
+                  pathBoundary < visibilityUse &&
                   multiSource.wgsl.find("ambientTerm") == std::string::npos,
-              "environment incident radiance is accumulated before direct-path visibility");
+              "source packets are composed before derived Path visibility and receiver evaluation");
         check(multiSource.wgsl.find("lightChroma(sourceDelta)") ==
                   std::string::npos,
-              "multi-source splice removes the one-source chroma/environment prelude");
-        const auto env0 =
-            multiSource.wgsl.find("source.legacyEnvironment");
-        const auto direct0 =
-            multiSource.wgsl.find("Direct source transport begins here", env0);
-        const auto env1 =
-            multiSource.wgsl.find("source.legacyEnvironment", direct0);
-        const auto direct1 =
-            multiSource.wgsl.find("Direct source transport begins here", env1);
-        check(env0 != std::string::npos &&
-                  direct0 != std::string::npos &&
-                  env1 != std::string::npos &&
-                  direct1 != std::string::npos &&
-                  env0 < direct0 && direct0 < env1 && env1 < direct1,
-              "each multi-source environment read precedes that source's direct transport block");
+              "source-set compiler never falls back to the zero-set chroma function");
     }
 
     // ---------------------------------------------------------------------

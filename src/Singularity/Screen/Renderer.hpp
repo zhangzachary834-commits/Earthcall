@@ -52,6 +52,10 @@ public:
         uint32_t meshProgramRefusals = 0;
         std::string meshLastProgramRefusal;
         size_t meshParameterBytesUploaded = 0;
+        // Meshes do not yet own a representation-independent scene visibility
+        // query. When authored visibility is requested, direct source-set
+        // transport is skipped rather than silently substituting V=1.
+        uint32_t meshVisibilityUnknownDirectSkips = 0;
         uint32_t sdfDrawCalls = 0;
         uint32_t trianglesDrawn = 0;
         size_t   vramAllocatedBytes = 0;
@@ -251,10 +255,10 @@ public:
     double volumeDensityTemporalCoordinate() const { return _volumeDensityTemporalCoordinate; }
     double volumeDensityTemporalDelta() const { return _volumeDensityTemporalDelta; }
 
-    // Rung 7: when a Zone owns two or more radiant FieldNodes, Screen projects
-    // them together instead of forcing one source AST to enumerate the world.
-    // One-source worlds intentionally keep using the historical scalar setters
-    // above, making the one-element sum an exact compatibility path.
+    // Rung 7: Screen projects the ordered admitted radiant FieldNode set
+    // independently of source count. One authored source is the one-element sum
+    // and therefore uses the same source-set compiler/runtime buffer as N sources.
+    // Historical scalar setters above remain an explicit zero-set compatibility lane.
     void setRadianceSources(std::vector<Rendering::RadianceSourceBinding> sources,
                             uint64_t revision) {
         _radianceSources = std::move(sources);
@@ -312,7 +316,8 @@ public:
     // V=1 an exact compatibility mode and lets transport change at runtime
     // without regenerating source WGSL or mutating any source AST. The default
     // remains false until Screen can truthfully query the complete scene, not
-    // merely the SDF geometry owned by the currently executing pipeline.
+    // merely the SDF geometry owned by the currently executing pipeline. A mesh
+    // cannot answer at all yet, so asking makes it skip direct light, not guess.
     void setRadianceVisibilityEnabled(bool on) { _radianceVisibilityEnabled = on; }
     bool radianceVisibilityEnabled() const { return _radianceVisibilityEnabled; }
 

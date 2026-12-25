@@ -5932,6 +5932,188 @@ AngularExpressionLayout inspectAngularExpression(const OntoMath::Piecewise* expr
 }
 
 
+namespace {
+
+std::vector<bool> emitRadianceSourceFunctions(
+    const std::vector<Rendering::RadianceSourceBinding>& sources,
+    Emit& e,
+    std::string& wgsl) {
+    std::vector<bool> angularReadsOmega;
+    angularReadsOmega.reserve(sources.size());
+
+    wgsl += R"WGSL(
+struct RadianceSourceSample {
+    environmentRadiance: vec3<f32>,
+    incidentRadiance: vec3<f32>,
+    legacyDiffuseIncident: vec3<f32>,
+    legacySpecularIncident: vec3<f32>,
+    sourceDelta: vec3<f32>,
+    responseWi: vec3<f32>,
+    directionDefined: f32,
+    enabled: f32,
+};
+)WGSL";
+    wgsl += "const SOURCE_DIRECTION_EPS: f32 = " +
+            wgslLiteral(OntoMath::kDirectionEpsilon) + ";\n";
+
+    const std::string previousTimeExpression = e.timeExpression;
+    for (std::size_t i = 0; i < sources.size(); ++i) {
+        const auto& source = sources[i];
+        const std::string suffix = std::to_string(i);
+        e.timeExpression = "RS[" + suffix + "u].time.x";
+
+        std::string radianceBody;
+        if (source.radianceExpr && !source.radianceExpr->pieces.empty()) {
+            e.bindTime = true;
+            emitPiecewise(*source.radianceExpr, e, "p", "f32", radianceBody);
+            e.bindTime = false;
+        } else {
+            radianceBody = "    return 1.0;\n";
+        }
+        wgsl += "\nfn lightRadiance_" + suffix +
+                "(p: vec3<f32>) -> f32 {\n" + radianceBody + "}\n";
+
+        const bool hasChroma =
+            source.chromaExpr && !source.chromaExpr->pieces.empty();
+        std::string chromaBody;
+        if (hasChroma) {
+            std::string validationError;
+            if (!validateVectorPiecewise(*source.chromaExpr, true, validationError)) {
+                e.refuse("source[" + suffix + "] chroma: " + validationError);
+            } else {
+                e.bindTime = true;
+                emitPiecewise(*source.chromaExpr, e, "p", "vec3<f32>", chromaBody);
+                e.bindTime = false;
+            }
+        } else {
+            chromaBody = "    return vec3<f32>(1.0);\n";
+        }
+        wgsl += "\nfn lightChroma_" + suffix +
+                "(p: vec3<f32>) -> vec3<f32> {\n" + chromaBody + "}\n";
+
+        const bool hasAngular =
+            source.angularExpr && !source.angularExpr->pieces.empty();
+        std::string angularBody;
+        bool readsOmega = false;
+        if (hasAngular) {
+            std::string validationError;
+            if (!validateAngularPiecewise(*source.angularExpr, validationError)) {
+                e.refuse("source[" + suffix + "] angular: " + validationError);
+            } else {
+                e.bindTime = true;
+                e.bindOmega = true;
+                e.readOmega = false;
+                emitPiecewise(*source.angularExpr, e, "p", "f32", angularBody);
+                readsOmega = e.readOmega;
+                e.bindOmega = false;
+                e.bindTime = false;
+            }
+        } else {
+            angularBody = "    return 1.0;\n";
+        }
+        angularReadsOmega.push_back(readsOmega);
+        wgsl += "\nfn lightAngular_" + suffix +
+                "(p: vec3<f32>, omega: vec3<f32>) -> f32 {\n" +
+                angularBody + "}\n";
+
+        // The geometry-independent source packet carries what a receiver's
+        // response reads. rho*alpha is a second function because it only scales
+        // that response: a caller asks for it once the response is nonzero.
+        // Visibility is deliberately in neither: Path owns V.
+        wgsl += "\nfn sourceSample_" + suffix +
+                "(receiverWorld: vec3<f32>) -> RadianceSourceSample {\n";
+        wgsl += "    let source = RS[" + suffix + "u];\n";
+        wgsl += "    if (source.control.x <= 0.5) {\n";
+        wgsl += "        return RadianceSourceSample("
+                "vec3<f32>(0.0), vec3<f32>(0.0), vec3<f32>(0.0), "
+                "vec3<f32>(0.0), vec3<f32>(0.0), vec3<f32>(0.0), 0.0, 0.0);\n";
+        wgsl += "    }\n";
+        wgsl += "    let sourceDelta = receiverWorld - source.position.xyz;\n";
+        wgsl += "    let sourceDistance = length(sourceDelta);\n";
+        wgsl += "    let sourceChroma = lightChroma_" + suffix +
+                "(sourceDelta);\n";
+        if (hasChroma) {
+            wgsl += "    let environmentRadiance = sourceChroma * "
+                    "vec3<f32>(source.legacyEnvironment.w);\n";
+            wgsl += "    let incidentRadiance = sourceChroma * "
+                    "vec3<f32>(source.directIncidentRadiance.w);\n";
+            wgsl += "    let legacyDiffuseIncident = sourceChroma * "
+                    "vec3<f32>(source.legacyDiffuseIncident.w);\n";
+            wgsl += "    let legacySpecularIncident = sourceChroma * "
+                    "vec3<f32>(source.legacySpecularIncident.w);\n";
+        } else {
+            wgsl += "    let environmentRadiance = source.legacyEnvironment.rgb;\n";
+            wgsl += "    let incidentRadiance = source.directIncidentRadiance.rgb;\n";
+            wgsl += "    let legacyDiffuseIncident = source.legacyDiffuseIncident.rgb;\n";
+            wgsl += "    let legacySpecularIncident = source.legacySpecularIncident.rgb;\n";
+        }
+        wgsl += "    var responseWi = vec3<f32>(0.0);\n";
+        wgsl += "    var directionDefined = 0.0;\n";
+        wgsl += "    if (sourceDistance > SOURCE_DIRECTION_EPS) {\n";
+        wgsl += "        responseWi = sourceDelta / sourceDistance;\n";
+        wgsl += "        directionDefined = 1.0;\n";
+        wgsl += "    }\n";
+        wgsl += "    return RadianceSourceSample("
+                "environmentRadiance, incidentRadiance, legacyDiffuseIncident, "
+                "legacySpecularIncident, sourceDelta, responseWi, "
+                "directionDefined, source.control.x);\n";
+        wgsl += "}\n";
+
+        wgsl += "\nfn sourceShaped_" + suffix +
+                "(packet: RadianceSourceSample) -> f32 {\n";
+        wgsl += "    let radialRadiance = max(lightRadiance_" + suffix +
+                "(packet.sourceDelta), 0.0);\n";
+        wgsl += "    var angularRadiance = 1.0;\n";
+        if (hasAngular) {
+            if (readsOmega) {
+                // omega is undefined at the source singularity: contribute zero
+                // there rather than invent an axis.
+                wgsl += "    if (packet.directionDefined > 0.5) {\n";
+                wgsl += "        angularRadiance = max(lightAngular_" + suffix +
+                        "(packet.sourceDelta, packet.responseWi), 0.0);\n";
+                wgsl += "    } else { angularRadiance = 0.0; }\n";
+            } else {
+                wgsl += "    angularRadiance = max(lightAngular_" + suffix +
+                        "(packet.sourceDelta, vec3<f32>(0.0)), 0.0);\n";
+            }
+        }
+        wgsl += "    return radialRadiance * angularRadiance;\n";
+        wgsl += "}\n";
+    }
+    e.timeExpression = previousTimeExpression;
+    return angularReadsOmega;
+}
+
+} // namespace
+
+RadianceSourceProgram compileRadianceSourceModule(
+    const std::vector<Rendering::RadianceSourceBinding>& sources,
+    const std::string& parameterOffset) {
+    RadianceSourceProgram out;
+    Emit e;
+    e.parameterOffset = parameterOffset;
+    out.angularReadsOmega = emitRadianceSourceFunctions(sources, e, out.wgsl);
+    out.params = std::move(e.params);
+    out.callsNoise = e.callsNoise;
+    out.ok = !e.refused;
+    out.error = e.refusal;
+    if (!out.ok) out.wgsl = "// REFUSED: " + out.error + "\n";
+    return out;
+}
+
+void defineNoiseFunctions(std::string& wgsl) {
+    if (wgsl.find("fn cnoise3(") == std::string::npos) wgsl += kPerlinNoiseFunctions;
+}
+
+ParameterBlock collectRadianceSourceParams(
+    const std::vector<Rendering::RadianceSourceBinding>& sources) {
+    Emit e;
+    e.parameterOffset = "0u";
+    std::string throwaway;
+    (void)emitRadianceSourceFunctions(sources, e, throwaway);
+    return ParameterBlock{std::move(e.params), !e.refused, e.refusal};
+}
+
 // Architectural note — GPT-5.6 Sol ("The Sun"), 2026-09-24:
 // OntoMath's directional coordinates are shared mathematical grammar, not shared
 // semantic authority. Phi_medium(p, wi, wo, t) owns participating-medium
@@ -6365,42 +6547,15 @@ ParameterBlock collectParams(const geom::SdfNode& root,
         }
     }
 
-    const bool multiSource = radianceSources && radianceSources->size() > 1;
-    if (multiSource) {
-        for (std::size_t i = 0; i < radianceSources->size(); ++i) {
-            const auto& source = (*radianceSources)[i];
-            e.timeExpression = "RS[" + std::to_string(i) + "u].time.x";
-
-            if (source.radianceExpr && !source.radianceExpr->pieces.empty()) {
-                e.bindTime = true;
-                emitPiecewise(*source.radianceExpr, e, "p", "f32", throwaway);
-                e.bindTime = false;
-            }
-            if (source.chromaExpr && !source.chromaExpr->pieces.empty()) {
-                std::string validationError;
-                if (!validateVectorPiecewise(*source.chromaExpr, true, validationError)) {
-                    e.refuse("source[" + std::to_string(i) + "] chroma: " + validationError);
-                } else {
-                    e.bindTime = true;
-                    emitPiecewise(*source.chromaExpr, e, "p", "vec3<f32>", throwaway);
-                    e.bindTime = false;
-                }
-            }
-            if (source.angularExpr && !source.angularExpr->pieces.empty()) {
-                std::string validationError;
-                if (!validateAngularPiecewise(*source.angularExpr, validationError)) {
-                    e.refuse("source[" + std::to_string(i) + "] angular: " + validationError);
-                } else {
-                    e.bindTime = true;
-                    e.bindOmega = true;
-                    emitPiecewise(*source.angularExpr, e, "p", "f32", throwaway);
-                    e.bindOmega = false;
-                    e.bindTime = false;
-                }
-            }
-        }
-        e.timeExpression = "u.radianceTime.x";
+    const bool sourceSet = radianceSources && !radianceSources->empty();
+    if (sourceSet) {
+        // Exactly the same rho/chi/alpha lowering as the standalone source
+        // module and the SDF compile path. One source is not a different law.
+        std::string throwawaySourceWgsl;
+        (void)emitRadianceSourceFunctions(*radianceSources, e, throwawaySourceWgsl);
     } else {
+        // Explicit zero-set compatibility lane for callers that still project
+        // one historical source through the scalar setters.
         if (radianceExpr && !radianceExpr->pieces.empty()) {
             e.bindTime = true;
             emitPiecewise(*radianceExpr, e, "p", "f32", throwaway);
@@ -7704,8 +7859,8 @@ Program compile(const geom::SdfNode& root,
     prog.wgsl += "const MATERIAL_ENVIRONMENT_RESPONSE_READS_WO: bool = ";
     prog.wgsl += environmentResponseReadsWo ? "true;\n" : "false;\n";
 
-    const bool multiSource = radianceSources && radianceSources->size() > 1;
-    if (!multiSource) {
+    const bool sourceSet = radianceSources && !radianceSources->empty();
+    if (!sourceSet) {
         std::string radianceBody;
         if (radianceExpr && !radianceExpr->pieces.empty()) {
             e.bindTime = true;
@@ -7762,9 +7917,8 @@ Program compile(const geom::SdfNode& root,
         prog.wgsl += "const SOURCE_DIRECTION_EPS: f32 = " +
                      wgslLiteral(OntoMath::kDirectionEpsilon) + ";\n";
 
-        // Deliberately retain the historical marcher source verbatim in the
-        // zero/one-source case. Rung 7 is additive composition, not a rewrite
-        // of the already-proven Rungs 3-6 path.
+        // Explicit zero-set compatibility lane. Persistently admitted authored
+        // sources, including exactly one source, use the source-set compiler.
         prog.wgsl += baseMarcher;
     } else {
         prog.wgsl +=
@@ -7779,67 +7933,7 @@ Program compile(const geom::SdfNode& root,
             "};\n"
             "@group(0) @binding(2) var<storage, read> RS: array<RadianceSourceData>;\n";
 
-        std::vector<bool> angularReadsOmega;
-        angularReadsOmega.reserve(radianceSources->size());
-
-        for (std::size_t i = 0; i < radianceSources->size(); ++i) {
-            const auto& source = (*radianceSources)[i];
-            const std::string suffix = std::to_string(i);
-            e.timeExpression = "RS[" + suffix + "u].time.x";
-
-            std::string radianceBody;
-            if (source.radianceExpr && !source.radianceExpr->pieces.empty()) {
-                e.bindTime = true;
-                emitPiecewise(*source.radianceExpr, e, "p", "f32", radianceBody);
-                e.bindTime = false;
-            } else {
-                radianceBody = "    return 1.0;\n";
-            }
-            prog.wgsl += "\nfn lightRadiance_" + suffix +
-                         "(p: vec3<f32>) -> f32 {\n" + radianceBody + "}\n";
-
-            std::string chromaBody;
-            if (source.chromaExpr && !source.chromaExpr->pieces.empty()) {
-                std::string validationError;
-                if (!validateVectorPiecewise(*source.chromaExpr, true, validationError)) {
-                    e.refuse("source[" + suffix + "] chroma: " + validationError);
-                } else {
-                    e.bindTime = true;
-                    emitPiecewise(*source.chromaExpr, e, "p", "vec3<f32>", chromaBody);
-                    e.bindTime = false;
-                }
-            } else {
-                chromaBody = "    return vec3<f32>(1.0);\n";
-            }
-            prog.wgsl += "\nfn lightChroma_" + suffix +
-                         "(p: vec3<f32>) -> vec3<f32> {\n" + chromaBody + "}\n";
-
-            std::string angularBody;
-            bool readsOmega = false;
-            if (source.angularExpr && !source.angularExpr->pieces.empty()) {
-                std::string validationError;
-                if (!validateAngularPiecewise(*source.angularExpr, validationError)) {
-                    e.refuse("source[" + suffix + "] angular: " + validationError);
-                } else {
-                    e.bindTime = true;
-                    e.bindOmega = true;
-                    e.readOmega = false;
-                    emitPiecewise(*source.angularExpr, e, "p", "f32", angularBody);
-                    readsOmega = e.readOmega;
-                    e.bindOmega = false;
-                    e.bindTime = false;
-                }
-            } else {
-                angularBody = "    return 1.0;\n";
-            }
-            angularReadsOmega.push_back(readsOmega);
-            prog.wgsl += "\nfn lightAngular_" + suffix +
-                         "(p: vec3<f32>, omega: vec3<f32>) -> f32 {\n" +
-                         angularBody + "}\n";
-        }
-        e.timeExpression = "u.radianceTime.x";
-        prog.wgsl += "const SOURCE_DIRECTION_EPS: f32 = " +
-                     wgslLiteral(OntoMath::kDirectionEpsilon) + ";\n";
+        (void)emitRadianceSourceFunctions(*radianceSources, e, prog.wgsl);
 
         std::string marcher = baseMarcher;
         const std::string lightingBegin =
@@ -7857,71 +7951,32 @@ Program compile(const geom::SdfNode& root,
             sum += "    var directTerm = vec3<f32>(0.0);\n";
 
             for (std::size_t i = 0; i < radianceSources->size(); ++i) {
-                const auto& source = (*radianceSources)[i];
-                const std::string s = std::to_string(i);
+                const std::string sourceIndex = std::to_string(i);
                 sum += "    {\n";
-                sum += "        let source = RS[" + s + "u];\n";
-                sum += "        if (source.control.x > 0.5) {\n";
-                sum += "            let sourceDelta = pw - source.position.xyz;\n";
-                sum += "            let sourceDistance = length(sourceDelta);\n";
-                if (source.chromaExpr && !source.chromaExpr->pieces.empty()) {
-                    sum += "            let sourceChroma = lightChroma_" + s +
-                           "(sourceDelta);\n";
-                    sum += "            environmentRadiance += sourceChroma * "
-                           "vec3<f32>(source.legacyEnvironment.w);\n";
-                } else {
-                    sum += "            let sourceChroma = vec3<f32>(1.0);\n";
-                    sum += "            environmentRadiance += "
-                           "source.legacyEnvironment.rgb;\n";
-                }
-                sum += "            // Direct source transport begins here; legacyEnvironment "
-                       "is not read below. Receiver shape lives in Material math.\n";
-                if (source.chromaExpr && !source.chromaExpr->pieces.empty()) {
-                    sum += "            let incidentRadiance = sourceChroma * "
-                           "vec3<f32>(source.directIncidentRadiance.w);\n";
-                    sum += "            let legacyDiffuseIncident = sourceChroma * "
-                           "vec3<f32>(source.legacyDiffuseIncident.w);\n";
-                    sum += "            let legacySpecularIncident = sourceChroma * "
-                           "vec3<f32>(source.legacySpecularIncident.w);\n";
-                } else {
-                    sum += "            let incidentRadiance = "
-                           "source.directIncidentRadiance.rgb;\n";
-                    sum += "            let legacyDiffuseIncident = "
-                           "source.legacyDiffuseIncident.rgb;\n";
-                    sum += "            let legacySpecularIncident = "
-                           "source.legacySpecularIncident.rgb;\n";
-                }
+                sum += "        let source = RS[" + sourceIndex + "u];\n";
+                sum += "        let sourcePacket = sourceSample_" + sourceIndex +
+                       "(pw);\n";
+                sum += "        if (sourcePacket.enabled > 0.5) {\n";
+                sum += "            environmentRadiance += "
+                       "sourcePacket.environmentRadiance;\n";
                 sum += "            if (HAS_AUTHORED_MATERIAL_RESPONSE) {\n";
-                sum += "                var responseWi = vec3<f32>(0.0);\n";
-                sum += "                var responseDefined = true;\n";
-                sum += "                if (sourceDistance > SOURCE_DIRECTION_EPS) {\n";
-                sum += "                    responseWi = sourceDelta / sourceDistance;\n";
-                sum += "                } else if (MATERIAL_RESPONSE_READS_WI) {\n";
-                sum += "                    responseDefined = false;\n";
-                sum += "                }\n";
+                sum += "                let responseDefined = "
+                       "sourcePacket.directionDefined > 0.5 || "
+                       "!MATERIAL_RESPONSE_READS_WI;\n";
                 sum += "                if (responseDefined) {\n";
                 sum += "                    let receiverResponse = "
-                       "materialResponseEval(pf, nw, responseWi, V, surfaceColor, "
-                       "incidentRadiance, legacyDiffuseIncident, "
-                       "legacySpecularIncident);\n";
+                       "materialResponseEval(pf, nw, sourcePacket.responseWi, V, "
+                       "surfaceColor, sourcePacket.incidentRadiance, "
+                       "sourcePacket.legacyDiffuseIncident, "
+                       "sourcePacket.legacySpecularIncident);\n";
+                // Emission and visibility only scale the response, so a receiver
+                // that reflects nothing needs neither. The Material's own answer
+                // decides that; never infer it from dot(n,L).
                 sum += "                    if (any(receiverResponse != vec3<f32>(0.0))) {\n";
-                sum += "                        let radialRadiance = max(lightRadiance_" + s +
-                       "(sourceDelta), 0.0);\n";
-                sum += "                        var angularRadiance = 1.0;\n";
-
-                if (source.angularExpr && !source.angularExpr->pieces.empty()) {
-                    if (angularReadsOmega[i]) {
-                        sum += "                        if (sourceDistance > SOURCE_DIRECTION_EPS) {\n";
-                        sum += "                            angularRadiance = max(lightAngular_" + s +
-                               "(sourceDelta, sourceDelta / sourceDistance), 0.0);\n";
-                        sum += "                        } else { angularRadiance = 0.0; }\n";
-                    } else {
-                        sum += "                        angularRadiance = max(lightAngular_" + s +
-                               "(sourceDelta, vec3<f32>(0.0)), 0.0);\n";
-                    }
-                }
-
-                sum += "                        let shapedRadiance = radialRadiance * angularRadiance;\n";
+                sum += "                        let shapedRadiance = sourceShaped_" +
+                       sourceIndex + "(sourcePacket);\n";
+                sum += "                        // Path transport begins here. The source "
+                       "owns rho/chi/alpha only; V remains derived geometry.\n";
                 sum += "                        var pathVisibility = 1.0;\n";
                 sum += "                        if (shapedRadiance > 0.0) {\n";
                 sum += "                            pathVisibility = "

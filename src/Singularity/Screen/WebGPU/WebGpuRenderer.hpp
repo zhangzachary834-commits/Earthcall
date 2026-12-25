@@ -203,12 +203,16 @@ private:
         uint32_t directRevision = 0;
         std::shared_ptr<const OntoMath::Piecewise> environment;
         uint32_t environmentRevision = 0;
+        bool sourceSet = false;
+        uint64_t sourceSetStructureRevision = 0;
         std::string bindingTypes;
         bool operator<(const MeshResponseKey& o) const {
             return std::tie(direct, directRevision, environment,
-                            environmentRevision, bindingTypes)
+                            environmentRevision, sourceSet,
+                            sourceSetStructureRevision, bindingTypes)
                  < std::tie(o.direct, o.directRevision, o.environment,
-                            o.environmentRevision, o.bindingTypes);
+                            o.environmentRevision, o.sourceSet,
+                            o.sourceSetStructureRevision, o.bindingTypes);
         }
     };
     struct MeshResponseMemo {
@@ -222,11 +226,21 @@ private:
     struct MeshResponseUse {
         std::shared_ptr<OntoMath::Piecewise> direct, environment;
         uint32_t directRevision = 0, environmentRevision = 0;
+        bool sourceSet = false;
+        uint64_t sourceSetStructureRevision = 0;
         std::string bindingIdentity;
         const MeshPipeline* pipeline = nullptr;
         std::string paramIdentity;
     };
     MeshResponseUse _lastMeshResponse;
+    // The admitted radiant fields compiled for meshes: one program and one block of
+    // values for every Material. Recompiled when the sources' equation shape changes,
+    // recollected when only their numbers do. Null means refused, with the reason in
+    // _radianceSourcesLayoutError. See docs/architecture/law/DERIVED_STATE_LEDGER.md.
+    sdfwgsl::RadianceSourceProgram _meshSourceProgram;
+    uint64_t _meshSourceStructureRevision = 0xffffffffffffffffULL;
+    uint64_t _meshSourceValueRevision = 0xffffffffffffffffULL;
+    const sdfwgsl::RadianceSourceProgram* meshRadianceSourceProgram();
 
     // ---- Flat-colour pipelines (unlit: overlays, gizmos, wireframe, all 2D) ----
     // OpenGL could change blend and depth state between draws; WebGPU bakes them
@@ -339,7 +353,7 @@ private:
         uint64_t emissionRevision = 0xffffffffffffffffULL;
         std::string emissionStructure;
         bool emissionReadsOmega = false;
-        bool multiSource = false;
+        bool sourceSet = false;
         uint64_t sourceSetRevision = 0xffffffffffffffffULL;
         uint64_t sourceSetStructureRevision = 0xffffffffffffffffULL;
         const OntoMath::Piecewise* colorExprPtr = nullptr;
@@ -395,6 +409,7 @@ private:
     bool _radianceSourcesLayoutOk = true;
     std::string _radianceSourcesLayoutError;
     uint64_t _radianceSourcesStructureRevision = 0;
+    bool refreshRadianceSourceLayout();
 
     // Pipeline-local parameter storage survives frame boundaries. The frame still
     // assembles the compact contiguous parameter vector in instance order, but an
@@ -431,6 +446,13 @@ private:
     PersistentRadianceSources _persistentRadianceSources;
     size_t _persistentRadianceSourceVramBytes = 0;
     void releasePersistentRadianceSources();
+
+    struct RadianceSourceBufferView {
+        WGPUBuffer buffer = nullptr;
+        uint64_t offset = 0;
+        uint64_t size = 0;
+    };
+    RadianceSourceBufferView prepareRadianceSourceBuffer();
 
     WGPUBuffer _sdfCubeVerts = nullptr; // unit bounding cube, shared by SDF + volume proxies
     void ensureSdfCubeVerts();
