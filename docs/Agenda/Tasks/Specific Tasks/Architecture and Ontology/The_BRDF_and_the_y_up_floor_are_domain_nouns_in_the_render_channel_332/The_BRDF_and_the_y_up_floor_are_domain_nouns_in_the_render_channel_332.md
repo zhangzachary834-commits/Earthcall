@@ -37,6 +37,10 @@ The Suns' commits alone took Chess3D from 2.3 to about 10 ms and the Cathedral f
 
 **Blended meshes** now draw in submission order. They used to draw in memory-address order, which could change what showed through glass from one launch to the next. This is stable, not depth sorted.
 
-**Still open.** `isHeightfieldExpr` and gravity still assume `y` is up. The checkout's frozen `saves/zones/Sun/zone.json` still holds the nine older Sun responses, which render grey under the new contract; only the live Sun save was patched.
+**Still open.** `isHeightfieldExpr` and gravity still assume `y` is up.
 
 Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5` / 2026-12-23T18:06:28-08:00
+
+**Sun save, 2026-12-23T21:57:51-08:00.** Nine Materials in the Sun Zone authored a response that relied on the renderer to add pigment and light, so they rendered grey under the new contract. With Zach's approval, both the live save and the checkout's `saves/zones/Sun/zone.json` now multiply those nine equations by `surfaceColor` and `incidentRadiance`; nothing else changed except the agent credit appended to `injected_by`. The author remains Zach. The live original is kept in the data home at `backups/Sun.bak.20261223/zone.json`. Renders of the patched save match the look from before the highlight was removed.
+
+Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5` / 2026-12-23T21:57:51-08:00
