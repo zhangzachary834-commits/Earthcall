@@ -68,6 +68,46 @@ Everything is emitted Law data from a First Mover generator script, the same sha
 - Confirm through the real Law Line that `set <coefficient path> to <sensed path>` copies the sensed value at fire time.
 - Run a native WebGPU pixel comparison of the field against the CPU closed form. The GPU evaluates in float32; none of today's evidence is native.
 
+## Rungs 1 and 2 result — 2026-12-24 (the Zone exists)
+
+Zach asked for "THE FIRST VERSION" and then set a stricter bound than the one of 2026-10-17: "WITHOUT A SINGLE LINE OF NEW PRODUCTION CPP". None was written. The Zone is **Universal Art Math Simulation** (`UniversalArtMathSimulation`): one data being, `living-ink`, and 128 Laws, `living-ink-*`, authored under Zach's identifier and marked `injected_by`.
+
+| File | What it is |
+|---|---|
+| [`scripts/living_ink_picture.py`](../../scripts/living_ink_picture.py) | the mathematics of the ink and of the desk; writes nothing |
+| [`scripts/living_ink.py`](../../scripts/living_ink.py) | the state, the Laws, and `install`, which only adds files and refuses if any already stand there |
+| [`scripts/living_ink_check.py`](../../scripts/living_ink_check.py) | test: native pixels against the closed form in plain Python |
+| [`scripts/living_ink_walk.py`](../../scripts/living_ink_walk.py) | test: a simulated hand through the real pointer channel, Laws and Screen |
+| `scratch/probes/living_ink_pixels.cpp`, `scratch/probes/screen_hand.cpp` | test-only C++ that the two tests drive, with no window; not part of the app |
+
+**The mark.** The plan's round dabs left gaps and needed hundreds of terms. A mark is now an oval Gaussian from one bend of the hand to the next, which is also an exact solution of the heat equation: its two squared widths each grow by the same amount a second. A straight stroke takes 3 marks and a circle 13. A mark is shown from the moment it was made, so running the clock from the start replays the painting. Inks multiply the paper's light, so yellow over blue is green.
+
+**Rung 2 came with it.** Time runs forward, stops, runs backward, and goes wherever the timeline is pressed. Nothing is stored for this. A potter's wheel turns the page under the hand.
+
+**Measured (M5, offscreen).**
+
+- Native pixels against the closed form, at five moments visited out of order on a turning page: 7,500 pixels, 1,799 of them inked, worst difference 0.99 of 255 levels. This closes the native check left open by rung 0.
+- The hand's walk: 30 of 30 checks, including saving, reopening, leaving for another Zone and returning.
+- One frame at 2560×1440 with all 96 marks: 13.7 ms on the GPU. The first frame after entering also compiles the shader, 2.6 s.
+- Laws, with a copy of Zach's own Zones and Laws loaded: 0.3 ms a frame while only time flows, 13 ms while drawing (40 ms at worst), and one frame of about 350 ms on arriving.
+- **Not measured:** the frame rate in the live app, and how drawing feels. Those are in the [Person Verification List](../Agenda/Tasks/For%20Zach/Person%20Verification%20List.md#universal-art-math-simulation-first-version).
+
+**Limits.** The page holds 96 marks in 12 pools of 8, one ink to a pool. Past that, the oldest pool is forgotten. The page opens with six self-drawing arms that hold half the pools until they are forgotten or a fresh page is taken. There is no sound yet (rung 3).
+
+### Gaps in the general architecture, found and not patched
+
+Each was worked around in data. None was filled with C++. They matter to anyone painting with a `VectorField`.
+
+1. `Let` in a direct Screen form is pasted as text wherever its name is used. It is never stored, so sharing a value saves no work, and compile time grows with every use.
+2. A vector named outside a `Pow` is lowered as a scalar. The invalid shader then aborts the whole process instead of being refused.
+3. Writing one coefficient serializes and rechecks its whole field. That is most of the Law time above.
+4. A field may nest only 64 containers deep. Past that, every write to it is refused as "No Such Property", which does not name the real cause.
+5. A path cannot be chosen by a number, so "write mark number n" takes one Law for each n: 96 of the 128 Laws.
+6. A Zone's Laws are removed before they hear that it was left, so no Zone can put the Screen back by Law. The way through used here: the Screen reads the canvas through a weak view held by the arriving Law, and the view goes when that Law goes.
+7. What one Law publishes, another hears a frame later.
+
+*Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T14:05-08:00.*
+
 ## Limits stated up front
 
 - Single Person, single pointer, one composed direct-Screen field. Multi-source composition is the open [Direct Screen](../Agenda/Tasks/Specific%20Tasks/Rendering%20and%20OntoMath/Direct_Screen_Forms/Direct_Screen_Forms.md#remaining-work) work.

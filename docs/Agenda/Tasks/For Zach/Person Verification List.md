@@ -8,6 +8,22 @@
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-24 15:56 PST*
 
 
+## Universal Art Math Simulation, first version
+
+Use the build in your checkout's `build/` folder or reinstall the app: the Earthcall in Applications is from 2 November and is missing two things this Zone needs. In short: (1) it opens, (2) ink feels good under your hand, (3) time and the wheel do what they say, (4) it is fast enough, (5) it keeps your painting and leaves cleanly.
+
+**To get in:** F8, then Zones, then double-click **Universal Art Math Simulation**. Press Esc once to close the window. If the pointer vanishes, press Esc again.
+
+- [ ] After a pause of a few seconds the first time, a cream page opens with a dark strip on the left and another below. Six coloured arms draw themselves and slowly spread.
+- [ ] Hold the button and draw. The ink follows your hand, curves stay smooth, and lines soften as they soak in. Yellow over blue turns green.
+- [ ] Left strip, from the top: fresh page (press twice), six inks, three brushes, the wheel. With the wheel turning, hold still and the page draws a circle under you.
+- [ ] Bottom strip: backward, stop, forward, and a line to drag. Dragging it left takes the painting back to before you began; dragging it right spreads it out.
+- [ ] Drawing keeps up with a quick hand. This is the check most likely to fail: the Laws alone take about 13 ms a frame while you draw, and 40 ms at worst.
+- [ ] M, then Save Active Zone; quit and reopen. The painting is there, still wet.
+- [ ] Go to another Zone and come back. The page does not follow you, and time waited.
+- [ ] Say whether the six opening arms, the inks and the strips look the way you want. They are my choices, not yours.
+
+A page holds 96 marks. After that the oldest ink disappears to make room; that is a known limit. There is no sound yet. [What was built and measured](../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rungs-1-and-2-result--2026-12-24-the-zone-exists). Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T14:05-08:00.
 
 ## Surfaces without the Blinn-Phong highlight
 
