@@ -39,6 +39,7 @@ Claude Code / Claude Opus 5.6 / 2026-12-24, extending Claude Opus 5.5's plan of 
 from __future__ import annotations
 
 import math
+from typing import NamedTuple
 
 SOME = 1e-9                 # added to every number a Law writes, so that none is exactly 0
 UNBORN = 1e6                # the birth time of a mark nobody has made yet
@@ -55,6 +56,18 @@ PAPER = (0.985, 0.965, 0.915)
 DESK, RIM = (0.075, 0.085, 0.12), (0.93, 0.90, 0.83)
 LEFT, BELOW = 0.10, 0.11    # the desk's two edges, in frame heights
 MIDDLE = (1 - BELOW)/2      # the paper's centre, down from the top
+
+
+class Easel(NamedTuple):
+    """Where the paper lies in the window. The marks do not know, so one painting can stand on any easel."""
+    across: float = 0.5     # the paper's centre: this part of the window's width,
+    beside: float = LEFT/2  # and this many frame heights further right
+    down: float = MIDDLE    # in frame heights
+    zoom: float = 1.0       # its scale against the full page
+    edges: tuple | None = None      # left, top, right, bottom as parts of the window; None for all that the desk leaves
+
+
+FULL_PAGE = Easel()
 
 
 # ---- the vocabulary: existing OntoMath operations by their serialized numbers ----------------------
@@ -181,13 +194,13 @@ def pool(ink=(SOME,)*3, marks=()):
     return node, dict(places, marks=[".children.1" + p for p in paths])
 
 
-def page(pools=(), spin=SOME, lean=SOME):
+def page(pools=(), spin=SOME, lean=SOME, easel=FULL_PAGE):
     """The painting as a colour. Returns (node, places)."""
     pools = list(pools) + [pool()[0]]*(POOLS - len(pools))
     total, paths = summed([vec(1, 1, 1)] + [located(p)[0] for p in pools], 6)
-    g = 1/GRAIN
-    paper_place = times(vec(terms((g, None, {"x": 1}), (-g/2, None, {"width": 1}), (-g*LEFT/2, None, {"height": 1})),
-                            terms((g, None, {"y": 1}), (-g*MIDDLE, None, {"height": 1})), var("height")),
+    g = 1/(GRAIN*easel.zoom)
+    paper_place = times(vec(terms((g, None, {"x": 1}), (-g*easel.across, None, {"width": 1}), (-g*easel.beside, None, {"height": 1})),
+                            terms((g, None, {"y": 1}), (-g*easel.down, None, {"height": 1})), var("height")),
                         over(var("one"), var("height")))
     wheel = matrix(var("c"), var("s"), 0, times(-1, var("s")), var("c"), 0, 0, 0, 1)
     turn = lambda a, b: terms((spin, a, {"t": 1}), (lean, b, {}))
@@ -263,23 +276,39 @@ def desk(ink_at, width_at, pace_at, warn=SOME, spin=SOME, lean=SOME, sound=1.0):
     return list(zip((node for node, _ in made), (sub(X, LEFT), sub(1 - BELOW, Y)))), [places for _, places in made]
 
 
-def canvas(pools=(), ink="blue", width=1, pace=1, warn=SOME, spin=SOME, lean=SOME, sound=1.0):
+def around(easel):
+    """What is seen past the edges of a page that does not fill the desk: a lamp's light on it, and a thin gilt edge."""
+    left, top, right, bottom = easel.edges
+    out = lambda middle, half, at, whole: larger(sub(size(sub(var(at), times(middle, var(whole)))), times(half, var(whole))), 0)
+    d = over(root(add(times(var("a"), var("a")), times(var("b"), var("b")))), var("height"))
+    glow = wave(2, "d", 1.0, -7.0)
+    edge = unit(times(sub(0.0042, var("d")), var("height")))
+    lit = add(add(vec(*DESK), times(vec(.20, .145, .085), glow)), times(vec(.60, .45, .22), edge))
+    return where(lit, a=out((left + right)/2, (right - left)/2, "x", "width"), b=out((top + bottom)/2, (bottom - top)/2, "y", "height"), d=d)
+
+
+def canvas(pools=(), ink="blue", width=1, pace=1, warn=SOME, spin=SOME, lean=SOME, sound=1.0, easel=FULL_PAGE):
     """Everything shown, and the path of every number a Law may write in it."""
     strips, (left, under) = desk(INK_AT[ink], WIDTH_AT[width], PACE_AT[pace], warn, spin, lean, sound)
-    node, places = page(pools, spin, lean)
+    node, places = page(pools, spin, lean, easel)
     root_of = "astDefinition.pieces.{}.mathNode".format
     out = {k: root_of(0) + p for k, p in left.items() if k not in ("spin", "lean")}
     out.update({k: root_of(1) + p for k, p in under.items()})
     out.update(pools=[root_of(2) + p for p in places["pools"]],
                **{k: [root_of(0) + left[k], root_of(2) + places[k], root_of(2) + places[k + "2"]] for k in ("spin", "lean")})
-    return field(*strips, (node, None)), out
+    if not easel.edges:
+        return field(*strips, (node, None)), out
+    left, top, right, bottom = easel.edges
+    beyond = lambda low, high, at, whole: larger(sub(times(low, var(whole)), var(at)), sub(var(at), times(high, var(whole))))
+    return field(*strips, (node, larger(beyond(left, right, "x", "width"), beyond(top, bottom, "y", "height"))), (around(easel), None)), out
 
 
 # ---- the same mathematics in plain Python, for checking ---------------------------------------------
 
-def place(x, y, width, height, t, spin=SOME, lean=SOME):
+def place(x, y, width, height, t, spin=SOME, lean=SOME, easel=FULL_PAGE):
     """A pixel's place on the paper, in GRAINs from its centre."""
-    px, py = (x - width/2 - LEFT*height/2)/height/GRAIN, (y - MIDDLE*height)/height/GRAIN
+    grain = GRAIN*easel.zoom
+    px, py = (x - width*easel.across - easel.beside*height)/height/grain, (y - easel.down*height)/height/grain
     a = spin*t + lean
     return math.cos(a)*px + math.sin(a)*py, -math.sin(a)*px + math.cos(a)*py
 

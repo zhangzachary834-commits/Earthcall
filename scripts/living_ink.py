@@ -90,10 +90,10 @@ WHEELS = dict(t="clock", spin="spin", lean="lean")
 ACROSS = over(times(var("U"), var("w")), var("h"))      # the pointer in frame heights from the left
 
 
-def pointed(axis):
+def pointed(axis, easel):
     """The pointer's place on the paper: living_ink_picture.place, said to a Law."""
-    aside = times(sub(sub(ACROSS, over(var("w"), times(2, var("h")))), p.LEFT/2), 1/p.GRAIN)
-    down = times(sub(var("V"), p.MIDDLE), 1/p.GRAIN)
+    aside = times(sub(sub(ACROSS, over(var("w"), times(1/easel.across, var("h")))), easel.beside), 1/(p.GRAIN*easel.zoom))
+    down = times(sub(var("V"), easel.down), 1/(p.GRAIN*easel.zoom))
     c, s = wave(1, "a"), wave(0, "a")
     body = add(times(c, var("px")), times(s, var("py"))) if axis == "x" else sub(times(c, var("py")), times(s, var("px")))
     return where(body, a=add(times(var("spin"), var("t")), var("lean")), px=aside, py=down)
@@ -105,7 +105,7 @@ def distance(ax, ay, bx, by):
 
 # ---- the Laws ------------------------------------------------------------------------------------
 
-def laws(places, pen, pool):
+def laws(places, pen, pool, easel=p.FULL_PAGE):
     made = []
     shown = is_(SCREEN + ".output.colorPath", 0, PICTURE)
 
@@ -150,6 +150,9 @@ def laws(places, pen, pool):
     on_page = disc(p.LEFT/2, p.PAGE_AT, .036)
     on_track = larger(sub(p.TRACK[0] - .02, ACROSS), larger(sub(ACROSS, sub(over(var("w"), var("h")), p.TRACK[1] - .02)), sub(1 - p.BELOW, var("V"))))
     on_paper = larger(sub(p.LEFT, ACROSS), sub(var("V"), 1 - p.BELOW))
+    if easel.edges:
+        left, top, right, bottom = easel.edges
+        on_paper = larger(larger(sub(left, var("U")), sub(var("U"), right)), larger(sub(top, var("V")), sub(var("V"), bottom)))
     declare("press", every(shown, is_(POINTER + "leftDown", 0, True), is_(POINTER + "pointerLocked", 0, False)),
             reckon("touched", (p.num(0), on_paper), *((p.num(k), region) for k, region in buttons),
                    (add(PAGE, times(SURE - PAGE, var("asked"))), on_page), (p.num(TIME), on_track), p.num(-1), asked="asked", **WINDOW),
@@ -191,7 +194,7 @@ def laws(places, pen, pool):
     declare("leave-time", every(is_("sliding", 0, 1), is_(POINTER + "leftDown", 0, False)), put("sliding", 0))
 
     # The hand. held: 0 up, 1 drawing, 2 lifted with its last ink still to lay.
-    now = [reckon("nowX", pointed("x"), **WINDOW, **WHEELS), reckon("nowY", pointed("y"), **WINDOW, **WHEELS)]
+    now = [reckon("nowX", pointed("x", easel), **WINDOW, **WHEELS), reckon("nowY", pointed("y", easel), **WINDOW, **WHEELS)]
     A = dict(ax="fromX", ay="fromY", bx="nowX", by="nowY")
 
     # living_ink_picture.drawn, said to a Law: the ten numbers of a mark from A to B.
@@ -293,9 +296,14 @@ def score(pools):
     return said
 
 
-def seed(pools=None):
+def nearest(colour):
+    """The name of the ink a colour is, or is most like."""
+    return min(p.INKS, key=lambda k: sum((a - b)**2 for a, b in zip(colour, p.INKS[k])))
+
+
+def seed(pools=None, easel=p.FULL_PAGE):
     pools = opening() if pools is None else pools
-    canvas, places = p.canvas([p.pool(*x)[0] for x in pools])
+    canvas, places = p.canvas([p.pool(*x)[0] for x in pools], easel=easel)
     at = "astDefinition.pieces.0.mathNode"
     nib, pen = p.located(p.mark())
     well, pool = p.pool(p.INKS["blue"])
@@ -311,7 +319,7 @@ def seed(pools=None):
     state.update({"acoustic.referenceFrequency": p.LOWEST, "acoustic.duration": p.RINGS})
     inks = list(p.INKS)
     words = {"voice." + k: p.voice(k) for k in inks}
-    words.update({f"sung.{i}": p.voice(inks[i % len(inks)]) for i in range(p.POOLS)}, voice=p.voice("blue"))
+    words.update({f"sung.{i}": p.voice(nearest(pools[i][0]) if i < len(pools) else inks[i % len(inks)]) for i in range(p.POOLS)}, voice=p.voice("blue"))
     words.update({"screen.clock": CLOCK, "screen.picture": PICTURE})
     state["screen.still"] = 0
     words.update({"acoustic.form": p.voice("blue"), "acoustic.timeVariable": "t"})
@@ -321,7 +329,7 @@ def seed(pools=None):
                                        canvas=canvas, pen=small(nib), fresh=small(well),
                                        **{k: dict(t="string", v=v) for k, v in words.items()})
     being["authoredProperties"]["authoring.firstMover"] = value(AGENT)
-    rules = laws(places, pen, pool)
+    rules = laws(places, pen, pool, easel)
     room = zone(ZONE, [being], [r["identifier"] for r in rules], [])
     room.update(name=NAME, injected_by=AGENT)
     return room, rules

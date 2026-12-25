@@ -24,7 +24,16 @@ You tried the first version and said "I TRIED IT AND IT WORKS LIKE U SAID" (2026
 - [ ] Drawing still keeps up with a quick hand. In tests the Laws take about 13 ms a frame while you draw, one more than before.
 - [ ] Anything from the first version you have not tried: the wheel, a fresh page (press twice), M then Save Active Zone and reopening, leaving for another Zone and coming back.
 
-A page holds 96 marks. After that the oldest ink, and its notes, disappear to make room. [What was built and measured](../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rung-3-result--2026-12-24-the-ink-sings). Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:05-08:00.
+**Newest: your painting on Astra's wall.** Double-click **Run Garden Room Living Ink.command** in the checkout. It is a separate room; your Radiance room and your Living Ink Zone are not changed.
+
+- [ ] Click **Take down painting**, then **Hang live ink**. The painting from your Living Ink Zone hangs in the gilt frame and goes on spreading. After a minute it runs back to the start, faster, then forwards again.
+- [ ] Click **Living Ink** to open the studio. Draw on the easel, then **Save & Home**. The wall shows your new ink from that very moment.
+- [ ] Hang another painting. It stands still, as before.
+- [ ] Say whether a minute is right, and whether running backwards is beautiful or odd. Both are my choices, not yours.
+- [ ] Coming home takes about a second and a half here, against under a second in the Radiance room. Say if that bothers you.
+- [ ] Judge how smoothly it runs. I could not measure the live frame rate.
+
+A page holds 96 marks. After that the oldest ink, and its notes, disappear to make room. [What was built and measured](../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rung-3-result--2026-12-24-the-ink-sings). The wall: [record](../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#a-living-painting-on-another-wall--2026-12-24). Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:55-08:00.
 
 ## Surfaces without the Blinn-Phong highlight
 

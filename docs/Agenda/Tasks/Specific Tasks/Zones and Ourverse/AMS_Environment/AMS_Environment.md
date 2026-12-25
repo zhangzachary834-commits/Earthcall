@@ -21,12 +21,14 @@
 
 1. Read both result sections linked above first, then Zach's verdict in the verification list. Feel comes before features.
 2. **To change the Zone once it is installed, patch it.** Zach's paintings live in its `zone.json`. `living_ink.py install` refuses to run a second time for that reason; do not work around it by deleting the Zone. `living_ink_sound.py` shows how to patch it. Note finding 10: the canvas may be saved in two places.
-3. **Hang a painting elsewhere.** Astra's weak views and painting pins could show a Living Ink canvas in the Garden Room while it goes on spreading. The canvas is one Property and its clock another, so both must be borrowed.
+3. **A painting now hangs elsewhere:** [in Astra's Garden Room, still spreading](../../../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#a-living-painting-on-another-wall--2026-12-24). Zach has not seen it yet. To offer another work that lives in time, declare `screen-vector-v3` on it and use `garden_invite.py`; read findings 11 to 13 there first.
 4. **Other physics (rung 4)** is a different authored term in `mark()` in `living_ink_picture.py`: drift shifts the centre, a ring makes a wave.
 5. More marks need gaps 1 and 3 closed in general, for every field. Do not trim this Zone alone to buy frame rate.
 
 To test without a window, build the two probes against the engine's test harness and run `living_ink_check.py` and `living_ink_walk.py`; each says how in its first lines.
 
 *Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T14:05-08:00.*
+
+*Step 3: Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:55-08:00.*
 
 *Claude Code / Claude Opus 5.5 / session `8fa01418-49d7-4bfd-8a69-22d286eb6b8b` / 2026-10-17T19:27-07:00.*

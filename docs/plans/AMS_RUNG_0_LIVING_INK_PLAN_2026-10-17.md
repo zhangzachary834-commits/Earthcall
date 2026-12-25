@@ -135,6 +135,40 @@ Zach tried the first version ("I TRIED IT AND IT WORKS LIKE U SAID"), asked for 
 
 *Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:05-08:00.*
 
+## A living painting on another wall — 2026-12-24
+
+Zach asked for the next pass, which was to hang a Living Ink painting in Astra's Garden Room, still spreading. It hangs there now, in a new room beside hers, with no production C++. Open it with **Run Garden Room Living Ink.command**.
+
+**What happens.** The room is a copy of the Radiance room with one more workshop, the Living Ink studio. Its first page is the painting saved in Zach's Living Ink Zone. In Home, **Hang live ink** puts that painting in the gilt frame. The wall borrows the picture from the studio and keeps time of its own: it starts at the moment the painter left, runs on for a minute, runs back three times as fast to the beginning, and then forwards again.
+
+**Why the wall has its own clock.** With one shared clock, looking at the painting would age it in the studio. The maker's clock is never moved by a viewer.
+
+| File | What it is |
+|---|---|
+| [`scripts/garden_invite.py`](../../scripts/garden_invite.py) | general: adds one more workshop to a Garden Room already lived in, from the offer the workshop declares |
+| [`scripts/garden_living_ink.py`](../../scripts/garden_living_ink.py) | makes the studio and the room, and opens it |
+| [`scripts/garden_living_ink_walk.py`](../../scripts/garden_living_ink_walk.py) | 30 checks through Astra's own host, with its window hidden |
+| [`tests/zones/garden_invite_test.py`](../../tests/zones/garden_invite_test.py) | gives the inviter Tide Studio's declaration and asks for the Laws Astra's compiler writes |
+| [`scratch/probes/garden_ink_hand.hpp`](../../scratch/probes/garden_ink_hand.hpp) | **test-only C++**: a scripted hand for that host; it is in no build a Person runs |
+
+**Astra's work it stands on.** Her offers, routes, pins, weak views, checked checkpoints, host and room are used as they are. Her contract `screen-vector-v2` offers a field that stands still. `screen-vector-v3` is v2 with three more words: `offer.clock`, `offer.begins` and `offer.lingers`.
+
+**Measured (M5, offscreen).**
+
+- The walk: 30 of 30. At the same moment the wall and the easel agree in every byte. A refused loan leaves the wall bare and says so. The painting survives closing and reopening. Unlisting stops new hangings and leaves what hangs.
+- Ten of Astra's own walks, 28 phases, pass both on her plain room and on one with the studio added. Living Ink's own 46 checks still pass, and the installed Zone's output is unchanged.
+- Laws in Home: 1.5 ms a frame with the painting living, 1.1 with a still one.
+- **Coming home is slower:** 1.5 s from Tide Studio, against 0.8 s in the Radiance room, and 1.7 s from the new studio. See finding 11.
+- **Not measured:** the live frame rate.
+
+**Found on the way.**
+
+11. This host keeps its workshops loaded, Laws and all, so that Home can borrow from them. On every return Home the engine adds Laws to the Rete one at a time (`LawManager::add` under `ZoneManager::switchTo`). In a profile of trips to Tide Studio and back, that was half of the time. The studio brings 234 Laws, so it nearly doubles the trip. A general answer would keep the compiled Laws of a Zone that never left. That is engine work, so it is left for Zach.
+12. A wall cannot show another's picture at another size or place, because the Screen takes a colour expression whole. The easel and the wall therefore share one square of the window, as in Astra's workshops.
+13. A room can hold one living offer for now. A second is refused by `garden_invite.py`, not mishandled.
+
+*Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:55-08:00.*
+
 ## Limits stated up front
 
 - Single Person, single pointer, one composed direct-Screen field. Multi-source composition is the open [Direct Screen](../Agenda/Tasks/Specific%20Tasks/Rendering%20and%20OntoMath/Direct_Screen_Forms/Direct_Screen_Forms.md#remaining-work) work.

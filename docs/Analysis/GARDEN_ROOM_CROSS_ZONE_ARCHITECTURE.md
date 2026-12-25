@@ -312,7 +312,7 @@ Tide Studio     @viaZone(offer-zone-10-TideStudio-A).via.presents-A.sea
 
 The local role is identical. Each source Zone owns the meaning of that role. The v2 token length-prefixes the Zone name to distinguish provider and key even when either contains hyphens. Legacy tokens stay unchanged. A collision with an existing compiled token refuses. Renaming a provider would still need explicit continuity handling.
 
-The screen-vector-v2 declaration provides field, caption, key, Boolean availability Property, workshop label, return control and continuation. Only live continuation is supported. The First Mover still invites the workshop explicitly. The Python compiler gained a contract branch, while the C++ host and engine gained no Tide dispatch. Current layout permits three workshop doors and seven named choices, with one scoped offer per workshop. A provider supplies a vector field in the shared frame. This establishes reuse across differently named fields and controls within one medium. It does not demonstrate arbitrary presentation types or discovery of new Zones after launch.
+The screen-vector-v2 declaration provides field, caption, key, Boolean availability Property, workshop label, return control and continuation. Only live continuation is supported. A field that lives in time needs [v3](#a-third-provider-whose-work-lives-in-time). The First Mover still invites the workshop explicitly. The Python compiler gained a contract branch, while the C++ host and engine gained no Tide dispatch. Current layout permits three workshop doors and seven named choices, with one scoped offer per workshop. A provider supplies a vector field in the shared frame. This establishes reuse across differently named fields and controls within one medium. It does not demonstrate arbitrary presentation types or discovery of new Zones after launch.
 
 Availability gates the choice and acquisition request. A retained pin can attempt a fresh borrow without relisting. The [native test](../../scratch/probes/garden_room_walk.hpp#L297) denied the Tide borrow while Pixel Atelier A remained selectable, then hung Tide, unlisted it and changed the sea. Home changed and the new image matched byte for byte on reopen. After removal, the unlisted route stayed unavailable. Relisting restored it. The six Python tests include provider reordering, token collisions and unsupported declarations. These observations do not prove revocation or atomicity if eligibility changes during dispatch.
 
@@ -744,6 +744,24 @@ The two-process desktop check hit moss, then empty space, then the original whit
 
 **Evidence.** Three layout tests pass. Inserting a thirteenth slot into a disposable Radiance copy produced three columns and a six-slot prefix with the source inventory unchanged. The focused WebGPU test reported 10,371 checks and zero failures. Two fresh desktop probe processes exercised a copy of the saved Radiance room, with six viewport captures, slot and brightness checks, count restoration, folding and recall. The launcher prepared the independent edition. The full suite, custom-layout gameplay, and Zach’s visual acceptance remain open.
 
+## A third provider, whose work lives in time
+
+Zach asked Living Ink to build on Astra's general frameworks, and then for this pass. Working tree on top of `d98978b1f`; edition `garden-room-living-ink-v1`, a copy of `garden-room-radiance-v1`.
+
+**What generalized.** Living Ink is the third Zone to offer a picture, after Pixel Atelier and Tide Studio. Its own compiler, tools and Laws are unrelated to theirs. It entered through the [same declaration](#the-third-workshop-test), and Home, the host and the engine gained no Living Ink case.
+
+**What did not.** `screen-vector-v2` offers a field that stands still. A field that depends on time has no picture until someone names the moment. [`screen-vector-v3`](../../scripts/garden_invite.py) adds `offer.clock`, `offer.begins` and `offer.lingers`. Home borrows the field weakly as before, copies the clock once on hanging, and then runs a clock of its own. So the picture is shared and the time is not: the painter's edits reach the wall, and a viewer cannot age the painting. Showing the field and its clock, or returning to a still field, is one [grouped transfer](#reuse-across-workshops).
+
+**Invited after the fact.** The compiler wires offers when a room is first seeded. The new inviter adds one to a room already lived in, refuses any name already taken, and is checked against the Laws the compiler itself writes for Tide Studio.
+
+**Evidence.** The [walk](../../scripts/garden_living_ink_walk.py) passes 30 checks through the unchanged host. At one moment the wall and the easel agree in every byte. With the loan of the canvas denied, the wall stays bare and the refusal is said. The pin, the painting and the clock return after a restart. Ten existing walks (28 phases, of the committed probe) pass on a plain room and on one with the studio.
+
+**Counterexample.** The studio's Laws of arrival first listened everywhere, as they do in Living Ink's own save. This host keeps Laws of held Zones awake, so entering Tide Studio put the ink on the Screen instead of the sea. They now hear only their own Zone. Any workshop brought into this host needs the same.
+
+**Cost.** Coming home from Tide Studio took a median 1.5 s, against 0.8 s in the Radiance room (two series of ten trips each, M5, offscreen). In a profile, half the time was the engine adding Laws one at a time to the Rete. This grows with every held workshop, whether or not anything of it hangs.
+
+**Limits.** One living offer to a room. The easel and the wall must share one rectangle. Test-only C++: a [scripted hand](../../scratch/probes/garden_ink_hand.hpp). No live frame rate. **Zach decides** whether a minute, then backwards, is the right life for a hung painting. **Next falsifying test:** two living works offered to one room, and withdrawal of the canvas while its clock is running.
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -819,3 +837,5 @@ Record the edition and source revision or working-tree state, human request, cha
 - **[Reuse across workshops](#reuse-across-workshops).** Extracted shared transfer authoring and added executable recipes to the agent routing documents. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T15:37:08-08:00 PST.*
 
 - **[Editable palettes and placement](#editable-palettes-and-placement).** Added authorable groups, three editor adapters and texture regression coverage. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-24 15:57 PST*
+
+- **2026-12-24 · [A third provider, whose work lives in time](#a-third-provider-whose-work-lives-in-time).** Zach requested the next Living Ink pass. Added a contract with a clock, an inviter for rooms already lived in, and a playable edition. Living Ink now offers through the shared declaration; before, only two Zones did. *Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:55-08:00.*

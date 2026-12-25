@@ -86,9 +86,6 @@ def canvases(being):
     return [h["v"] for h in held]
 
 
-def nearest(colour): return min(p.INKS, key=lambda k: sum((a - b)**2 for a, b in zip(colour, p.INKS[k])))
-
-
 def patched(zone):
     """The Zone with its sound. What it is given is left alone."""
     zone = copy.deepcopy(zone)
@@ -109,7 +106,7 @@ def patched(zone):
         write(c, NODE.format(0), copy.deepcopy(strip))
     pools = painted(canvas, places)
     said = {k: dict(t="double", v=float(v)) for k, v in ink.score(pools).items()}
-    voice = lambda colour: dict(t="string", v=p.voice(nearest(colour)))
+    voice = lambda colour: dict(t="string", v=p.voice(ink.nearest(colour)))
     said.update({f"sung.{i}": voice(colour) for i, (colour, _) in enumerate(pools)})
     said["voice"] = voice([look(mine["fresh"]["v"], NODE.format(0) + p.pool()[1][k])*p.SOAK for k in "rgb"])
     said["ear"] = dict(t="double", v=mine["clock"]["v"] - ink.EAR)
