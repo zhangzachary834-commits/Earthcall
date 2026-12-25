@@ -21,3 +21,20 @@ def arrange(keys, bounds, *, columns, rows, gap=4, mode="flow", cells=None):
         raise ValueError("Overlapping or overflowing buttons")
     return {key: (x + cells[key] % columns * (width+gap),
                   y + cells[key] // columns * (height+gap), width, height) for key in keys}
+
+
+def insertion_layouts(keys, optional, bounds, **grid):
+    """Compile one reversible insertion. Fixed reserves the inserted cell.
+    Each entry gives (visible rank, rect) for a participating identity.
+    """
+    if optional not in keys or len(keys) < 2:
+        raise ValueError("Expected an optional button and at least one neighbor")
+    base = [key for key in keys if key != optional]
+    full = arrange(keys, bounds, **grid)
+    compact = arrange(base, bounds, **grid)
+
+    def ranked(order, rectangles):
+        return {key: (i, rectangles[key]) for i, key in enumerate(order)}
+
+    return {"inserted": ranked(keys, full), "fixed": ranked(base, full),
+            "flow": ranked(base, compact)}

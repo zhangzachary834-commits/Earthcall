@@ -2132,6 +2132,44 @@ static void run(Session& session,const std::string& phase) {
         capture(phase=="canvas-return" ? "returned-painting" : "recovered-painting");
         return;
     }
+    if (phase=="layout-write" || phase=="layout-read") {
+        click(176,80);
+        auto prop=[](const std::string& id,const std::string& path) {
+            return read(*Session::target(id),path);
+        };
+        const std::string extra="palette-pixelatelier-extra-moss", neighbor="atelier-ink-1";
+        auto at=[&](const std::string& id,int x,int y) {
+            require(std::get<float>(prop(id,"x2D"))==x && std::get<float>(prop(id,"y2D"))==y,
+                    id+" placement");
+        };
+        if (phase=="layout-write") {
+            at(neighbor,98,282);
+            click(125,45);
+            at(extra,98,282); at(neighbor,22,331);
+            click(120,300);
+            require(prop("atelier-chip","color")==prop(extra,"swatchColor"),"Inserted button takes click");
+            click(125,694);
+            click(55,45);
+            at(neighbor,22,331);
+            require(std::get<float>(prop(extra,"x2D"))<0,"Optional button withdrawn");
+            click(120,300);
+            require(prop("atelier-chip","color")==prop(extra,"swatchColor"),"Vacancy does not select neighbor");
+        } else {
+            at(neighbor,22,331);
+            click(55,694);
+            at(neighbor,98,282);
+            click(120,300);
+            require(prop("atelier-chip","color")==prop(neighbor,"swatchColor"),"Moved button takes click");
+            click(125,45); click(155,253);
+            at("atelier-ink-11",22,576);
+            click(55,45);
+            at("atelier-ink-11",98,527);
+        }
+        capture(phase);
+        click(1140,610);
+        require(&mgr.active()==&home,"Layout saved");
+        return;
+    }
     if (phase=="palette-write" || phase=="palette-read") {
         const bool write=phase=="palette-write";
         auto exercise=[&](std::string id, std::string first, std::string last, int x, int y, int setX, int setY,

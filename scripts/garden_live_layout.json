@@ -1,0 +1,13 @@
+{
+  "PixelAtelier": {
+    "columns": 2, "rows": 7, "visible": 12,
+    "optional": "palette-pixelatelier-extra-moss",
+    "colors": {"palette-pixelatelier-extra-moss": "008833"},
+    "order": [
+      "atelier-ink-0", "palette-pixelatelier-extra-moss", "atelier-ink-1",
+      "atelier-ink-2", "atelier-ink-3", "atelier-ink-4", "atelier-ink-5",
+      "atelier-ink-6", "atelier-ink-7", "atelier-ink-8", "atelier-ink-9",
+      "atelier-ink-10", "atelier-ink-11"
+    ]
+  }
+}

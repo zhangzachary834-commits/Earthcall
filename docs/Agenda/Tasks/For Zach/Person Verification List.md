@@ -2,6 +2,8 @@
 
 ## Garden Room Palette
 
+- [ ] Open **Run Garden Room Reflow.command**, enter Pixel Atelier and press Insert. Try Fixed then Remove, save and return. The gap should remain. Press Flow to move the white swatch into that gap and check that it paints white. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-24 19:34 PST*
+
 - [ ] Open **Run Garden Room Palette.command**. In Pixel Atelier and Ink Studio, choose a hue and brightness, press **Set slot**, then pick a swatch. Try painting with it. Try **Cancel change** and check the color stays. Hide and restore the last slot with minus and plus. Save, reopen and judge color, spacing and legibility.
 - [ ] In Shape Garden, open **Show palette**, use a custom ink on a sculpture, fold with **Hide palette** and check that both the sculpture view and four old shortcuts still work.
 

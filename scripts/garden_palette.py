@@ -11,7 +11,7 @@ from pathlib import Path
 import garden_canvas
 import garden_continuity as room
 from author_basic_material_color_picker import chromatic_law, material, object_2d, rgba_texture
-from author_button_layout import arrange
+from author_button_layout import arrange, insertion_layouts
 from garden_canvas import compare, number
 from home_exhibition_trial import AUTHOR, all_of, cell, eq, identity, law, put, value
 
@@ -89,6 +89,13 @@ def install(root, zone, layout):
     colors = config.pop("colors", {})
     if type(visible) is not int or not 1 <= visible <= len(keys) or set(colors)-set(keys):
         raise ValueError("Invalid palette count or unknown swatch")
+    optional = config.pop("optional", None)
+    variants = None
+    if optional is not None:
+        if zone != PIXEL or optional in original or config.get("mode", "flow") != "flow":
+            raise ValueError("Live insertion needs an extra Pixel Atelier slot in a flow grid")
+        variants = insertion_layouts(keys, optional, BAYS[zone], **config)
+        visible = min(visible, len(keys)-1)
     positions = arrange(keys, BAYS[zone], **config)
     for key in (k for k in keys if k not in original):
         if not key.startswith(prefix+"extra-") or not key[len(prefix+"extra-"):].isalnum() or key not in colors or key in by_id:
@@ -100,8 +107,21 @@ def install(root, zone, layout):
                  hue=number(0), saturation=number(1), value=number(1), selectedColor=value((1., 0., 0.)))
     if zone == SHAPE:
         props["expanded"] = value(False)
+    if variants:
+        props.update(inserted=value(False), fixed=value(False))
     teal = (.08, .38, .42)
     add(panel, (cx, cy, 86, 30), teal, "Set slot", props)
+    if variants:
+        for field, top, labels in (("inserted", 30, ("Remove", "Insert")),
+                                   ("fixed", 678, ("Flow", "Fixed"))):
+            for state, label in enumerate(labels):
+                name = label.lower()
+                button = prefix+name
+                add(button, (x+76*state, top, 70, 30), teal, label)
+                declare(name, button, [eq(p+field, not bool(state))],
+                        [put(p+field, bool(state)), put(p+"armed", False), put(p+"displayName", "Set slot")])
+        declare("limit", panel, [eq("inserted", False), compare("shown", 4, len(keys)-1)],
+                [dict(kind=0, path="shown", operand=number(len(keys)-1))], True)
     # Pixel Atelier represents its eraser with an out-of-gamut brush.
     arm = [compare(current+".r", 3, 1)] if zone == PIXEL else []
     declare("arm", panel, arm, [cell("sample", current, "copy"), put("armed", True),
@@ -117,6 +137,8 @@ def install(root, zone, layout):
                                       ("more", 1, compare(p+"shown", 2, len(keys)), 120)):
         key = prefix+sign
         add(key, (cx+offset, cy, 26, 30), teal, "-" if step < 0 else "+")
+        if variants and step > 0:
+            bound = all_of(bound, dict(kind=4, children=[eq(p+"inserted", True), compare(p+"shown", 2, len(keys)-1)]))
         declare(sign, key, [bound], [dict(kind=1, path=p+"shown", operand=number(step))])
 
     if zone != INK:
@@ -157,7 +179,10 @@ def install(root, zone, layout):
     for i, (key, rect) in enumerate(positions.items()):
         obj = by_id.get(key) or next(o for o in objects if o["objectID"] == key)
         left, top, width, height = rect
-        obj.update(x2D=left if i < visible and zone != SHAPE else -400, y2D=top, materialId="", zOrder2D=58)
+        rank = i
+        if variants:
+            rank, (left, top, width, height) = variants["flow"].get(key, (len(keys), rect))
+        obj.update(x2D=left if rank < visible and zone != SHAPE else -400, y2D=top, materialId="", zOrder2D=58)
         obj["shapeParams"][-2:] = [width, height]
         if "shape" in obj:
             obj["shape"]["params"].update(width2D=width, height2D=height)
@@ -178,12 +203,27 @@ def install(root, zone, layout):
         obj["materialId"] = paint
         doc["materials"].append(dict(material(paint, color=obj["faceColors"][0]),
                                      authors=[AUTHOR], injected_by=AGENT))
-        available = compare(p+"shown", 4, i)
-        if zone == SHAPE:
-            available = all_of(available, eq(p+"expanded", True))
-        for show, location in ((True, left), (False, -400)):
-            test = available if show else dict(kind=5, children=[available])
-            declare(f"{i}-{show}", key, [test, compare("x2D", 1, location)], [move(location)], True)
+        if variants:
+            for mode, members in variants.items():
+                tests = [eq(p+"inserted", mode == "inserted")]
+                if mode != "inserted":
+                    tests.append(eq(p+"fixed", mode == "fixed"))
+                if key not in members:
+                    declare(f"{i}-{mode}-absent", key, tests+[compare("x2D", 1, -400)], [move(-400)], True)
+                    continue
+                order, (xx, yy, _, _) = members[key]
+                displaced = dict(kind=4, children=[compare("x2D", 1, xx), compare("y2D", 1, yy)])
+                declare(f"{i}-{mode}-place", key, tests+[compare(p+"shown", 4, order), displaced],
+                        [move(xx), dict(kind=0, path="y2D", operand=dict(t="float", v=yy))], True)
+                declare(f"{i}-{mode}-hide", key, tests+[compare(p+"shown", 3, order), compare("x2D", 1, -400)],
+                        [move(-400)], True)
+        else:
+            available = compare(p+"shown", 4, i)
+            if zone == SHAPE:
+                available = all_of(available, eq(p+"expanded", True))
+            for show, location in ((True, left), (False, -400)):
+                test = available if show else dict(kind=5, children=[available])
+                declare(f"{i}-{show}", key, [test, compare("x2D", 1, location)], [move(location)], True)
         if zone != INK or key not in original:
             declare(f"use-{i}", key, [eq(p+"armed", False)], apply("@"+key+".swatchColor"))
         declare(f"write-{i}", key, [eq(p+"armed", True)],
