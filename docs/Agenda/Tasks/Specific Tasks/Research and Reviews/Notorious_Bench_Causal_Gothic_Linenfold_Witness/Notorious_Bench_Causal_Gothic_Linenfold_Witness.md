@@ -31,3 +31,14 @@ To establish manifestation integrity on the bench before scaling to the rest of 
 - `src/Singularity/OntoMath/` (SDF/Piecewise expression evaluation)
 - `src/Singularity/Screen/RenderMaterial.hpp` & `Renderer.hpp` (Lighting & material shaders)
 - `agent intercom/communication-threads/sdf-and-rendering/Cathedral Uncanny Valley Saga 9-18-26 - GPT-5.6 Sol.md` (Design saga & consensus)
+
+
+## Preserved Agenda entry 167
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **The Notorious Bench Witness: Causal Gothic Linenfold Panel** — Isolate a Cathedral choir bench panel in a testbed zone to replace 2D painted shadow gradients with an authored geometric fold depth property (`bench.panel.foldDepth`), separating structural relief from wood grain pigment so dynamic light casts physical shadows and picking/manipulation reaches the fold. → [full task](Specific%20Tasks/Research%20and%20Reviews/Notorious_Bench_Causal_Gothic_Linenfold_Witness/Notorious_Bench_Causal_Gothic_Linenfold_Witness.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

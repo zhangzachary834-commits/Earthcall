@@ -5,7 +5,6 @@
 #include "Singularity/Core/EventBus.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 
 #include <ctime>
 #include <string>
@@ -85,7 +84,7 @@ bool needsTarget(const Law& prototype) {
 bool instantiate(const ECA::Event& event) {
     if (event.type != kInvokeEvent) return false;
 
-    LawManager* laws = Physics::getLawManager();
+    LawManager* laws = LawManager::live();
     if (!laws) return false;
 
     Singular* request = nullptr;

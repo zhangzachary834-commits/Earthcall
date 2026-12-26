@@ -46,12 +46,12 @@ public:
     static Material fromJson(const nlohmann::json& j);
 
     // Authorable appearance (public data, addressable via PropertyPath). The
-    // defaults reproduce the previous global ShadingSystem constants exactly, so
-    // an object drawn with the default material looks identical to before.
+    // defaults are the previous global ShadingSystem constants; material.default's
+    // responses read ambient and diffuse, and nothing built in reads the other two.
     glm::vec3 baseColor{1.0f, 1.0f, 1.0f}; // albedo tint; multiplies any face texture
     float opacity   = 1.0f;                // 1 = opaque
-    float shininess = 32.0f;               // Blinn-Phong specular exponent (was global)
-    float specular  = 1.0f;                // specular strength     (was light specular)
+    float shininess = 32.0f;               // no built-in effect; a responseExpr may Bind it
+    float specular  = 1.0f;                // no built-in effect; a responseExpr may Bind it
     float ambient   = 0.2f;                // ambient coefficient   (was light ambient)
     float diffuse   = 0.8f;                // diffuse coefficient   (was light diffuse)
 
@@ -64,11 +64,19 @@ public:
     // It deliberately does not reuse volume phase or source-radiance ownership.
     std::shared_ptr<OntoMath::Piecewise> responseExpr;
 
+    // Independent receiver law for directionless/environment incident radiance.
+    // This is not folded into direct response because environmentRadiance has no
+    // wi/source/visibility semantics. Absence means this Material contributes no
+    // authored environment reflection.
+    std::shared_ptr<OntoMath::Piecewise> environmentResponseExpr;
+
     // Historical revision remains the color-expression content revision.
     uint32_t getRevision() const { return _revision; }
     void bumpRevision() { ++_revision; }
     uint32_t getResponseRevision() const { return _responseRevision; }
     void bumpResponseRevision() { ++_responseRevision; }
+    uint32_t getEnvironmentResponseRevision() const { return _environmentResponseRevision; }
+    void bumpEnvironmentResponseRevision() { ++_environmentResponseRevision; }
 
     int textureResolution = 64;
     int textureWidth = 64;
@@ -87,6 +95,9 @@ private:
     std::string _name = "default";
     uint32_t _revision = 0;
     uint32_t _responseRevision = 0;
+    mutable uint64_t _syncedFaceRevisionHash = 0;
+    mutable bool _facesSynced = false;
+    uint32_t _environmentResponseRevision = 0;
     void buildProperties() override;
 
 public:
@@ -95,4 +106,7 @@ public:
     
     // Initialise or reinitialise textures after geometry type set/changed
     void initFaceTextures(int numFaces, int defaultWidth = -1, int defaultHeight = -1);
+
+    // Upload or deduplicate GPU texture handles across identical faces
+    void syncAllFaceTextures();
 };

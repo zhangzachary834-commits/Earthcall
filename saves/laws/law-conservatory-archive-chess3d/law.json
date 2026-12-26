@@ -1,0 +1,317 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-conservatory-archive-chess3d",
+  "injected_by": "Antigravity / Gemini Helium / session e1346ea7-7d86-4945-8831-01e3e33dd09a / 2026-12-23 Chess Conservatory authoring",
+  "law": {
+    "id": "law-conservatory-archive-chess3d",
+    "name": "archive-chess3d-folio-atomically",
+    "enabled": true,
+    "activation": 0,
+    "scope": 1,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 8,
+      "otherId": "folio.chess3d"
+    },
+    "actionModel": {
+      "kind": 5,
+      "afterWrite": [
+        {
+          "kind": 5,
+          "bindTogether": [
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.turn",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@state.chess3d.turn",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.selectionActive",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@state.chess3d.selectionActive",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.selectedX",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@state.chess3d.selectedX",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.selectedY",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@state.chess3d.selectedY",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.selectedZ",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@state.chess3d.selectedZ",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.moveCount",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@state.chess3d.moveCount",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.gameOver",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@state.chess3d.gameOver",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.sourceZone",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@exhibit.chess3d.sourceZone",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.boardRank",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@exhibit.chess3d.boardRank",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.boardFiles",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@exhibit.chess3d.boardFiles",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.boardLevels",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@exhibit.chess3d.boardLevels",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess3d.epistemicDisclosure",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@exhibit.chess3d.epistemicDisclosure",
+                  "mode": "copy"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": 5,
+          "children": [
+            {
+              "kind": 1,
+              "path": "@folio.chess3d.folioRevision",
+              "operand": {
+                "t": "int",
+                "v": 1
+              }
+            },
+            {
+              "kind": 0,
+              "path": "@folio.chess3d.hasSnapshot",
+              "operand": {
+                "t": "bool",
+                "v": true
+              }
+            },
+            {
+              "kind": 10,
+              "eventType": "folio-archived",
+              "publishSubject": "folio.chess3d"
+            }
+          ]
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "archive-chess3d-folio"
+  ]
+}

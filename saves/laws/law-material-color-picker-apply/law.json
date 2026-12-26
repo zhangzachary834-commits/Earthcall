@@ -3,7 +3,7 @@
     "Zach"
   ],
   "identifier": "law-material-color-picker-apply",
-  "injected_by": "Gemini Spark, session 2026-09-14-02-45",
+  "injected_by": "Antigravity / Gemini Helium, session 2d5c1371-3a61-42a8-a353-152d8a2614a0",
   "law": {
     "actionModel": {
       "kind": 5,
@@ -112,7 +112,26 @@
             ]
           },
           "bindings": {
-            "c": "@material-color-picker.selectedColor"
+            "c": "@material-color-picker.selectedColor",
+            "t": "@event.subject.inkModeTrigger"
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@basic-pixel-canvas.paintColor",
+          "function": {
+            "input": "c",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "c"
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "c": "@event.subject.eraserColor"
           }
         },
         {
@@ -131,6 +150,24 @@
           },
           "bindings": {
             "c": "@material-color-picker.selectedColor"
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@material.material-brush-preview.baseColor",
+          "function": {
+            "input": "c",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "c"
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "c": "@basic-pixel-canvas.paintColor"
           }
         },
         {
@@ -167,6 +204,590 @@
           },
           "bindings": {
             "c": "@material-color-picker.selectedColor"
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@swatch-tone-light.swatchColor",
+          "function": {
+            "input": "r",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 2,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.45,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.55,
+                            "factors": {
+                              "r": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.45,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.55,
+                            "factors": {
+                              "g": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.45,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.55,
+                            "factors": {
+                              "b": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "r": "@material-color-picker.selectedColor.r",
+            "g": "@material-color-picker.selectedColor.g",
+            "b": "@material-color-picker.selectedColor.b",
+            "t": "@event.subject.harmonySyncTrigger"
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@material.swatch-tone-light-material.baseColor",
+          "function": {
+            "input": "r",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 2,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.45,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.55,
+                            "factors": {
+                              "r": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.45,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.55,
+                            "factors": {
+                              "g": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.45,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.55,
+                            "factors": {
+                              "b": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "r": "@material-color-picker.selectedColor.r",
+            "g": "@material-color-picker.selectedColor.g",
+            "b": "@material-color-picker.selectedColor.b",
+            "t": "@event.subject.harmonySyncTrigger"
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@swatch-tone-mid.swatchColor",
+          "function": {
+            "input": "r",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 2,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.78,
+                            "factors": {
+                              "r": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.78,
+                            "factors": {
+                              "g": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.78,
+                            "factors": {
+                              "b": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "r": "@material-color-picker.selectedColor.r",
+            "g": "@material-color-picker.selectedColor.g",
+            "b": "@material-color-picker.selectedColor.b",
+            "t": "@event.subject.harmonySyncTrigger"
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@material.swatch-tone-mid-material.baseColor",
+          "function": {
+            "input": "r",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 2,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.78,
+                            "factors": {
+                              "r": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.78,
+                            "factors": {
+                              "g": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.78,
+                            "factors": {
+                              "b": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "r": "@material-color-picker.selectedColor.r",
+            "g": "@material-color-picker.selectedColor.g",
+            "b": "@material-color-picker.selectedColor.b",
+            "t": "@event.subject.harmonySyncTrigger"
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@swatch-tone-dark.swatchColor",
+          "function": {
+            "input": "r",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 2,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.4,
+                            "factors": {
+                              "r": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.4,
+                            "factors": {
+                              "g": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.4,
+                            "factors": {
+                              "b": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "r": "@material-color-picker.selectedColor.r",
+            "g": "@material-color-picker.selectedColor.g",
+            "b": "@material-color-picker.selectedColor.b",
+            "t": "@event.subject.harmonySyncTrigger"
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@material.swatch-tone-dark-material.baseColor",
+          "function": {
+            "input": "r",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 2,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.4,
+                            "factors": {
+                              "r": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.4,
+                            "factors": {
+                              "g": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": 0.4,
+                            "factors": {
+                              "b": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "r": "@material-color-picker.selectedColor.r",
+            "g": "@material-color-picker.selectedColor.g",
+            "b": "@material-color-picker.selectedColor.b",
+            "t": "@event.subject.harmonySyncTrigger"
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@swatch-tone-accent.swatchColor",
+          "function": {
+            "input": "r",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 2,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": -1.0,
+                            "factors": {
+                              "r": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": -1.0,
+                            "factors": {
+                              "g": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": -1.0,
+                            "factors": {
+                              "b": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "r": "@material-color-picker.selectedColor.r",
+            "g": "@material-color-picker.selectedColor.g",
+            "b": "@material-color-picker.selectedColor.b",
+            "t": "@event.subject.harmonySyncTrigger"
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@material.swatch-tone-accent-material.baseColor",
+          "function": {
+            "input": "r",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 2,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": -1.0,
+                            "factors": {
+                              "r": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": -1.0,
+                            "factors": {
+                              "g": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {}
+                          },
+                          {
+                            "c": -1.0,
+                            "factors": {
+                              "b": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "r": "@material-color-picker.selectedColor.r",
+            "g": "@material-color-picker.selectedColor.g",
+            "b": "@material-color-picker.selectedColor.b",
+            "t": "@event.subject.harmonySyncTrigger"
           }
         }
       ]

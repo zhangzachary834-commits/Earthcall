@@ -1,11 +1,16 @@
-#include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
-#include "ZonesOfEarth/Physics/DefaultPhysicsLaws.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
+#include "support/test_harness.hpp"
 #include "ConstructedBeing/Singular/Object/Object.hpp"
+#include "ConstructedBeing/Singular/Property/PropertyPath.hpp"
+#include "Singularity/Input/Locomotion/LocomotionChannel.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 
+#include <GLFW/glfw3.h>
+#include <cmath>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <memory>
-#include <vector>
+#include <string>
 
 namespace {
 
@@ -20,63 +25,156 @@ void check(bool ok, const std::string& what) {
     std::printf("  ok: %s\n", what.c_str());
 }
 
+bool readBoolProp(Singular& s, const char* path, bool fallback) {
+    PropertyValue v;
+    if (PropertyPath::parse(path).getValue(s, v) != PropertyPath::PathResult::Ok) return fallback;
+    if (const bool* b = std::get_if<bool>(&v)) return *b;
+    return fallback;
+}
+
 } // namespace
 
 int main() {
-    std::printf("Running physics toggle test...\n");
+    std::printf("Running LocomotionChannel vessel settings & save-load test...\n");
 
-    LawManager lm;
-    Physics::setLawManager(&lm);
-    for (const auto& law : Physics::createDefaultPhysicsLaws()) {
-        lm.add(law);
+    if (!glfwInit()) {
+        std::printf("  SKIP: glfwInit unavailable in this environment\n");
+        return 0;
+    }
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+    GLFWwindow* window = glfwCreateWindow(64, 64, "physics_toggle_test", nullptr, nullptr);
+    if (!window) {
+        glfwTerminate();
+        std::printf("  SKIP: headless GLFW window unavailable\n");
+        return 0;
     }
 
-    Law* gravityLaw = lm.find("physics-gravity");
-    Law* collisionLaw = lm.find("physics-collision");
+    // 1. PropertyPath read/write + step() semantics on LocomotionChannel.
+    {
+        TestSupport::BootedEngineHarness harness("Tester", "humanoid", false);
+        Singularity::Input::LocomotionChannel::syncRegister(harness.lawManager);
+        auto* loco = Singularity::Input::LocomotionChannel::find(harness.lawManager);
+        check(loco != nullptr, "LocomotionChannel registered");
 
-    check(gravityLaw != nullptr, "physics-gravity law found in LawManager");
-    check(collisionLaw != nullptr, "physics-collision law found in LawManager");
+        if (loco) {
+            check(!readBoolProp(*loco, "flying", true), "flying defaults to false");
+            check(readBoolProp(*loco, "gravityEnabled", false), "gravityEnabled defaults to true");
+            check(readBoolProp(*loco, "collisionEnabled", false), "collisionEnabled defaults to true");
 
-    check(Physics::isGravityEnabled(&lm), "gravity is enabled by default");
-    check(Physics::isCollisionEnabled(&lm), "collision is enabled by default");
+            const float eyeH = harness.player.getBody().getEyeHeight();
+            harness.player.position() = glm::vec3(0.0f, 5.0f, 0.0f);
+            harness.camera.pos = harness.player.position() + glm::vec3(0.0f, eyeH, 0.0f);
 
-    // Test disabling gravity
-    gravityLaw->setEnabled(false);
-    check(!Physics::isGravityEnabled(&lm), "gravity helper returns false after disabling physics-gravity");
+            // flying == true must NOT be overwritten by step(), and must suppress gravity.
+            check(PropertyPath::parse("flying").setValue(*loco, PropertyValue(true)) == PropertyPath::PathResult::Ok,
+                  "PropertyPath writes flying := true");
+            loco->step(harness.player, harness.camera, window, harness.zones, 0.1f, false);
+            check(loco->flying && readBoolProp(*loco, "flying", false),
+                  "step() preserves flying == true instead of overwriting it");
+            check(std::abs(harness.player.position().y - 5.0f) < 1e-4f,
+                  "flying == true holds vertical position without gravity");
 
-    // Test re-enabling gravity
-    gravityLaw->setEnabled(true);
-    check(Physics::isGravityEnabled(&lm), "gravity helper returns true after re-enabling physics-gravity");
+            // gravityEnabled == false with flying == false holds altitude.
+            check(PropertyPath::parse("flying").setValue(*loco, PropertyValue(false)) == PropertyPath::PathResult::Ok,
+                  "PropertyPath writes flying := false");
+            check(PropertyPath::parse("gravityEnabled").setValue(*loco, PropertyValue(false)) == PropertyPath::PathResult::Ok,
+                  "PropertyPath writes gravityEnabled := false");
+            loco->step(harness.player, harness.camera, window, harness.zones, 0.1f, false);
+            check(std::abs(harness.player.velocity().y) < 1e-5f,
+                  "gravityEnabled == false keeps velocity.y == 0");
+            check(std::abs(harness.player.position().y - 5.0f) < 1e-4f,
+                  "gravityEnabled == false prevents falling");
 
-    // Test disabling collision
-    collisionLaw->setEnabled(false);
-    check(!Physics::isCollisionEnabled(&lm), "collision helper returns false after disabling physics-collision");
+            // gravityEnabled == true pulls player downward.
+            check(PropertyPath::parse("gravityEnabled").setValue(*loco, PropertyValue(true)) == PropertyPath::PathResult::Ok,
+                  "PropertyPath writes gravityEnabled := true");
+            loco->step(harness.player, harness.camera, window, harness.zones, 0.1f, false);
+            check(harness.player.velocity().y < 0.0f && harness.player.position().y < 5.0f,
+                  "gravityEnabled == true accelerates player downward");
 
-    // Test physics simulation behavior with disabled gravity
-    Physics::resetRigidBodies();
-    auto cube = std::make_shared<Object>("test-cube");
-    cube->setTransform(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 10.0f, 0.0f)));
-    std::vector<std::shared_ptr<Object>> objects = { cube };
+            // collisionEnabled == false allows falling below y=0 ground plane (noclip).
+            harness.player.position() = glm::vec3(0.0f, 0.01f, 0.0f);
+            harness.camera.pos = harness.player.position() + glm::vec3(0.0f, eyeH, 0.0f);
+            harness.player.velocity().y = -5.0f;
+            check(PropertyPath::parse("collisionEnabled").setValue(*loco, PropertyValue(false)) == PropertyPath::PathResult::Ok,
+                  "PropertyPath writes collisionEnabled := false");
+            loco->step(harness.player, harness.camera, window, harness.zones, 0.1f, false);
+            check(harness.player.position().y < 0.0f,
+                  "collisionEnabled == false allows passing below y=0 ground");
+        }
+    }
 
-    gravityLaw->setEnabled(false);
-    Physics::updateBodies(objects, 0.1f, 9.81f, 0.1f, 0.0f);
-    glm::vec3 posDisabled = glm::vec3(cube->getTransform()[3]);
-    check(std::abs(posDisabled.y - 10.0f) < 1e-4f, "object position Y unchanged when physics-gravity disabled");
+    // 2. Real sky/app world saves preserve flying == true on load.
+    {
+        for (const char* rel : {"saves/worlds/far_lands.json", "saves/worlds/chess_app.json"}) {
+            const std::string path = TestSupport::resolveRealWorldPath(rel);
+            if (!std::filesystem::exists(path)) continue;
+            TestSupport::RealSaveTreeGuard guard(path);
+            TestSupport::BootedEngineHarness harness("Tester", "humanoid", true);
+            Singularity::Input::LocomotionChannel::syncRegister(harness.lawManager);
+            harness.loadWorld(path);
+            auto* loco = Singularity::Input::LocomotionChannel::find(harness.lawManager);
+            check(loco && loco->flying, std::string(rel) + " loads flying == true onto LocomotionChannel");
+        }
+    }
 
-    gravityLaw->setEnabled(true);
-    Physics::updateBodies(objects, 0.1f, 9.81f, 0.1f, 0.0f);
-    glm::vec3 posEnabled = glm::vec3(cube->getTransform()[3]);
-    check(posEnabled.y < 10.0f, "object position Y fell when physics-gravity enabled");
+    // 3. Legacy firstMoverEnabled physics-gravity / physics-collision migration + save roundtrip.
+    {
+        const std::filesystem::path tmpRoot =
+            std::filesystem::temp_directory_path() / "earthcall_locomotion_legacy_test_root";
+        std::error_code ec;
+        std::filesystem::remove_all(tmpRoot, ec);
+        std::filesystem::create_directories(tmpRoot / "worlds", ec);
+        const std::string prevRoot = SaveSystem::saveRoot();
+        SaveSystem::setSaveRoot(tmpRoot.string());
 
-    // Test collision enforcement helper with collision disabled vs enabled
-    auto obstacle = std::make_shared<Object>("obstacle");
-    obstacle->setTransform(glm::scale(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 0.0f)), glm::vec3(2.0f)));
-    std::vector<std::shared_ptr<Object>> obstacleList = { obstacle };
+        const std::filesystem::path tmpPath = tmpRoot / "worlds" / "legacy_test.json";
+        nlohmann::json legacyWorld = {
+            {"flying", true},
+            {"activeZone", "default"},
+            {"zones", nlohmann::json::array({
+                {{"id", "default"}, {"name", "Default"}, {"objects", nlohmann::json::array()}}
+            })},
+            {"cameraPos", {0.0, 2.0, 5.0}},
+            {"cameraFront", {0.0, 0.0, -1.0}},
+            {"cameraUp", {0.0, 1.0, 0.0}},
+            {"yaw", -90.0},
+            {"pitch", 0.0},
+            {"authoredLaws", {
+                {"laws", nlohmann::json::array()},
+                {"triggers", nlohmann::json::object()},
+                {"firstMoverEnabled", {
+                    {"physics-gravity", false},
+                    {"physics-collision", false}
+                }}
+            }}
+        };
+        {
+            std::ofstream out(tmpPath);
+            out << legacyWorld.dump(2);
+        }
 
-    collisionLaw->setEnabled(false);
-    glm::vec3 posPenetrating(0.0f, 0.0f, 0.0f);
-    Physics::enforceCollisions(posPenetrating, obstacleList);
-    check(glm::length(posPenetrating) < 1e-5f, "enforceCollisions does no correction when physics-collision disabled");
+        {
+            TestSupport::BootedEngineHarness harness("Tester", "humanoid", false);
+            Singularity::Input::LocomotionChannel::syncRegister(harness.lawManager);
+            harness.loadWorld(tmpPath.string());
+            auto* loco = Singularity::Input::LocomotionChannel::find(harness.lawManager);
+            check(loco != nullptr, "LocomotionChannel present after legacy load");
+            if (loco) {
+                check(loco->flying == true, "legacy world flying == true restored");
+                check(loco->gravityEnabled == false, "legacy firstMoverEnabled.physics-gravity mirrored to gravityEnabled");
+                check(loco->collisionEnabled == false, "legacy firstMoverEnabled.physics-collision mirrored to collisionEnabled");
+
+                const nlohmann::json saved = harness.zones.buildSaveJson(harness.ctx);
+                check(saved.value("flying", false) == true, "buildSaveJson persists LocomotionChannel::flying");
+            }
+        }
+        SaveSystem::setSaveRoot(prevRoot);
+        std::filesystem::remove_all(tmpRoot, ec);
+    }
+
+    glfwDestroyWindow(window);
+    glfwTerminate();
 
     std::printf(g_failures == 0 ? "physics_toggle_test: ALL OK\n"
                                 : "physics_toggle_test: FAILURES\n");

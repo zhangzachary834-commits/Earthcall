@@ -1,3 +1,4 @@
+#include "GroupedReadSet.hpp"
 #include "ConditionModel.hpp"
 
 #include "ConstructedBeing/Singular/Object/Geometry/SdfJson.hpp"
@@ -9,13 +10,153 @@
 #include "Person/Person.hpp"
 #include "Relation/Relation.hpp"
 #include "Universe.hpp"
-#include "ZonesOfEarth/Physics/CollisionDispatcher.hpp"
+#include "ConstructedBeing/Singular/Object/Geometry/SpatialWitness.hpp"
 #include "ZonesOfEarth/Zone/Zone.hpp"
 #include "../../ConstructedBeing/Singular/Lexeme/Lexeme.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
+
+// Only the existing Related predicate chooses a witness. Remember the
+// successful edge within this dispatch, without owning it or changing its
+// lifetime. A provider with no Formation ownership cannot prove continuity.
+void GroupedReadSet::observeRelated(const Singular& subject,const Relation& edge) {
+    if (!recording()) return;
+    auto& witnesses=active->proofs[&subject].edges;
+    auto prior=witnesses.find(&edge);
+    if (prior!=witnesses.end()) {
+        if (!prior->second()) prior->second=[]{return false;};
+        return;
+    }
+    for (auto* zone:Universe::instance().zones()) {
+        if (!zone) continue;
+        const auto& edges=zone->formation().relations().getAll();
+        auto it=std::find_if(edges.begin(),edges.end(),[&](const auto& r){return r.get()==&edge;});
+        if (it==edges.end()) continue;
+        witnesses.emplace(&edge,[zone,original=std::weak_ptr<Relation>(*it),
+            a=edge.a(),b=edge.b(),aid=edge.aId(),bid=edge.bId(),
+            type=edge.type,directed=edge.directed] {
+            const auto& zones=Universe::instance().zones();
+            if (std::find(zones.begin(),zones.end(),zone)==zones.end()) return false;
+            auto live=original.lock();
+            if (!live) return false;
+            const auto& members=zone->formation().relations().getAll();
+            return std::find(members.begin(),members.end(),live)!=members.end() &&
+                live->type==type && live->directed==directed &&
+                live->a()==a && live->b()==b && live->aId()==aid && live->bId()==bid;
+        });
+        return;
+    }
+    witnesses.emplace(&edge,[]{return false;});
+}
+
+// Use exactly the same direction, wildcard and saved-endpoint rules on
+// the indexed fast path and on the full graph at publication.
+static bool matchesRelation(const Singular& subject,const std::string& type,
+                            const std::string& other,const std::vector<Relation*>& edges,bool record) {
+    const Singular* self = &subject;
+    // The subject's stable identifier, computed only if some edge
+    // actually needs it — most edges are bound, and for those the
+    // pointer answers without building a string.
+    std::string selfId;
+    bool haveSelfId = false;
+    const auto isSelf = [&](const Singular* endpoint, const std::string& keptId) {
+        // BOUND: the pointer is exact and free.
+        if (endpoint) return endpoint == self;
+        // UNBOUND OR FORGOTTEN: the endpoint has no pointer but
+        // KEEPS its identifier (Relation::Endpoint::id() returns
+        // savedId; forget() keeps it; loadFromJson keeps unbound
+        // edges "for a later bind"). Stable Identifiers is a
+        // non-negotiable: that name IS the being.
+        //
+        // Comparing pointers alone was a regression (Formation Rete
+        // rung 4, 2026-09-10): a null pointer never equals a live
+        // subject, so every edge whose endpoint was unbound — or
+        // forgotten when a being was freed and then recreated under
+        // the same name by a Zone reload — silently stopped
+        // matching. Guarded by related_identity_endpoint_test.
+        if (keptId.empty()) return false;
+        if (!haveSelfId) { selfId = subject.getIdentifier(); haveSelfId = true; }
+        return !selfId.empty() && keptId == selfId;
+    };
+
+    for (const Relation* rel : edges) {
+        if (!rel) continue;
+        if (!type.empty() && rel->type != type) continue;
+
+        // aId()/bId() are only built when the pointer is absent,
+        // which is when they are needed; a bound endpoint never pays
+        // for a string here.
+        const bool isSource = isSelf(rel->a(), rel->a() ? std::string() : rel->aId());
+        const bool isTarget = isSelf(rel->b(), rel->b() ? std::string() : rel->bId());
+        // Direction is honored exactly as before: a directed
+        // relation holds only OF its source.
+        if (rel->directed ? !isSource : (!isSource && !isTarget)) continue;
+
+        if (other.empty()) {
+            if (record && GroupedReadSet::recording()) GroupedReadSet::observeRelated(subject,*rel);
+            return true;
+        }
+
+        // The far end, by the same rule: bound -> its identifier;
+        // unbound -> the identifier it kept.
+        const std::string farId = isSource ? rel->bId() : rel->aId();
+        if (!farId.empty() && farId == other) {
+            if (record && GroupedReadSet::recording()) GroupedReadSet::observeRelated(subject,*rel);
+            return true;
+        }
+    }
+    return false;
+}
+
+void GroupedReadSet::observeAbsence(const Singular& subject,const std::string& type,std::string other) {
+    auto& evidence=active->proofs[&subject].missing;
+    auto& world=Universe::instance();
+    if (other=="@event.subject" || other=="@event.object") {
+        auto* participant=other=="@event.subject" ? world.applicationEventSubject() : world.applicationEventObject();
+        if (!world.hasApplicationEvent() || !participant || (other=participant->getIdentifier()).empty()) {
+            evidence.unresolved=true;
+            return;
+        }
+    }
+    // An unavailable graph is not evidence of absence. Retain only zone
+    // identities, never the event or a pointer to a missing edge.
+    if (world.zones().empty()) evidence.unresolved=true;
+    for (auto* zone:world.zones())
+        if (std::find(evidence.zones.begin(),evidence.zones.end(),zone)==evidence.zones.end())
+            evidence.zones.push_back(zone);
+    evidence.queries.emplace(type,std::move(other));
+}
+
+bool GroupedReadSet::stillAbsent(const Singular& subject,const Absences& evidence) {
+    if (evidence.unresolved || evidence.queries.empty()) return false;
+    auto& world=Universe::instance();
+    // Include provider-only indexed candidates and scan the live graph too:
+    // an in-place retarget may not have invalidated the endpoint index.
+    std::vector<Relation*> edges;
+    world.relationsInvolving(subject,edges);
+    const auto all=world.relations();
+    for (const auto* prior:evidence.zones)
+        if (std::find(world.zones().begin(),world.zones().end(),prior)==world.zones().end()) return false;
+    for (const auto& [type,other]:evidence.queries)
+        if (matchesRelation(subject,type,other,all,false) ||
+            matchesRelation(subject,type,other,edges,false)) return false;
+    return true;
+}
+
+static bool branchFormula(const ConditionNode& n,std::vector<std::string>& paths) {
+    using K=ConditionNode::Kind;
+    if (n.kind==K::Related) return true;
+    if (n.kind==K::Compare) {
+        paths.push_back(n.path.toString());
+        if (!n.operandPath.empty()) paths.push_back(n.operandPath.toString());
+        return true;
+    }
+    if (n.kind==K::Not) return n.children.size()==1 && n.children.front().kind==K::Related;
+    return (n.kind==K::All || n.kind==K::Any) && !n.children.empty() &&
+           std::all_of(n.children.begin(),n.children.end(),[&](const auto& child){return branchFormula(child,paths);});
+}
 
 namespace {
 
@@ -229,10 +370,10 @@ bool ConditionNode::matchesKind(const Singular& being, BeingKind kind) {
 ECA::ConditionPredicate ConditionNode::compile() const {
     switch (kind) {
         case Kind::Compare: {
-            const PropertyPath lhsPath = path;
+            const PropertyPath::CompiledPath lhsPath = path.compile();
             const Op o = op;
             const PropertyValue rhsLiteral = operand;
-            const PropertyPath rhsPath = operandPath;
+            const PropertyPath::CompiledPath rhsPath = operandPath.compile();
             const double tol = tolerance;
             const PropertyValue vlo = lo, vhi = hi;
             const std::string desc = this->describe();
@@ -248,8 +389,9 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                     }
                     return false;
                 }
+                GroupedReadSet::observe(lhsPath.path,lhs,&target);
                 PropertyValue rhs = rhsLiteral;
-                if (!rhsPath.empty() && !lawGetValue(t, rhsPath, rhs)) {
+                if (!rhsPath.path.empty() && !lawGetValue(t, rhsPath, rhs)) {
                     if (ECA::LawAuditLogger::instance().wouldLog("CONDITION")) {
                         ECA::LawAuditLogger::instance().log("CONDITION", "Condition Evaluated [FAIL - RHS Property Not Found]: " + desc, {
                             {"targetId", t.getIdentifier()}, {"result", false}
@@ -257,6 +399,7 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                     }
                     return false;
                 }
+                if (!rhsPath.path.empty()) GroupedReadSet::observe(rhsPath.path,rhs,&target);
 
                 double a = 0.0, b = 0.0;
                 const bool numeric =
@@ -296,7 +439,8 @@ ECA::ConditionPredicate ConditionNode::compile() const {
         }
         case Kind::InRegion: {
             const geom::SdfNode r = region;   // deep copy — the law owns its criterion
-            const PropertyPath pr = probe.empty() ? PropertyPath::parse("position") : probe;
+            const PropertyPath::CompiledPath pr =
+                (probe.empty() ? PropertyPath::parse("position") : probe).compile();
             return [r, pr](const ECA::Event&, const Singular& target) {
                 PropertyValue v;
                 if (!lawGetValue(const_cast<Singular&>(target), pr, v)) return false;
@@ -347,32 +491,6 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                 // named. That also DEREFERENCES FEWER FAR ENDS than before: a
                 // relation may outlive its endpoints (rung 0), and the old
                 // path touched every far end in the world on every evaluation.
-                const Singular* self = &subject;
-                // The subject's stable identifier, computed only if some edge
-                // actually needs it — most edges are bound, and for those the
-                // pointer answers without building a string.
-                std::string selfId;
-                bool haveSelfId = false;
-                const auto isSelf = [&](const Singular* endpoint, const std::string& keptId) {
-                    // BOUND: the pointer is exact and free.
-                    if (endpoint) return endpoint == self;
-                    // UNBOUND OR FORGOTTEN: the endpoint has no pointer but
-                    // KEEPS its identifier (Relation::Endpoint::id() returns
-                    // savedId; forget() keeps it; loadFromJson keeps unbound
-                    // edges "for a later bind"). Stable Identifiers is a
-                    // non-negotiable: that name IS the being.
-                    //
-                    // Comparing pointers alone was a regression (Formation Rete
-                    // rung 4, 2026-09-10): a null pointer never equals a live
-                    // subject, so every edge whose endpoint was unbound — or
-                    // forgotten when a being was freed and then recreated under
-                    // the same name by a Zone reload — silently stopped
-                    // matching. Guarded by related_identity_endpoint_test.
-                    if (keptId.empty()) return false;
-                    if (!haveSelfId) { selfId = subject.getIdentifier(); haveSelfId = true; }
-                    return !selfId.empty() && keptId == selfId;
-                };
-
                 // CANDIDATES: from the endpoint index when the world has one
                 // (EngineInit installs it), otherwise every relation. The loop
                 // below re-checks which end the subject is, the type, direction
@@ -383,27 +501,7 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                 if (!Universe::instance().relationsInvolving(subject, edges)) {
                     edges = Universe::instance().relations();
                 }
-                for (const Relation* rel : edges) {
-                    if (!rel) continue;
-                    if (!type.empty() && rel->type != type) continue;
-
-                    // aId()/bId() are only built when the pointer is absent,
-                    // which is when they are needed; a bound endpoint never pays
-                    // for a string here.
-                    const bool isSource = isSelf(rel->a(), rel->a() ? std::string() : rel->aId());
-                    const bool isTarget = isSelf(rel->b(), rel->b() ? std::string() : rel->bId());
-                    // Direction is honored exactly as before: a directed
-                    // relation holds only OF its source.
-                    if (rel->directed ? !isSource : (!isSource && !isTarget)) continue;
-
-                    if (other.empty()) return true;
-
-                    // The far end, by the same rule: bound -> its identifier;
-                    // unbound -> the identifier it kept.
-                    const std::string farId = isSource ? rel->bId() : rel->aId();
-                    if (!farId.empty() && farId == other) return true;
-                }
-                return false;
+                return matchesRelation(subject,type,other,edges,true);
             };
         }
         case Kind::Overlaps: {
@@ -418,7 +516,7 @@ ECA::ConditionPredicate ConditionNode::compile() const {
                 const auto* a = dynamic_cast<const Object*>(&subject);
                 const auto* b = dynamic_cast<const Object*>(resolved);
                 if (!a || !b) return false;
-                return Physics::dispatchCollision(*a, *b).hit;
+                return geom::evaluateOverlapWitness(*a, *b).overlaps;
             };
         }
         case Kind::Zone: {
@@ -454,15 +552,29 @@ ECA::ConditionPredicate ConditionNode::compile() const {
             for (const auto& c : children) compiled.push_back(c.compile());
             const Kind k = kind;
             const std::string desc = this->describe();
-            return [compiled, k, desc](const ECA::Event& e, const Singular& target) {
+            const bool negativeEdge=k==Kind::Not && children.size()==1 && children[0].kind==Kind::Related;
+            const auto absence=negativeEdge ? std::make_optional(std::make_pair(children[0].relationType,children[0].otherId))
+                                            : std::nullopt;
+            std::vector<bool> graphOnly;
+            std::vector<std::string> paths;
+            if (k==Kind::Any) for (const auto& child:children) {
+                const auto before=paths.size();
+                if (!branchFormula(child,paths)) { graphOnly.clear(); break; }
+                graphOnly.push_back(paths.size()==before);
+            }
+            return [compiled, k, desc, absence, graphOnly=std::move(graphOnly), paths=std::move(paths)](const ECA::Event& e, const Singular& target) {
                 bool res = false;
                 if (k == Kind::Not) {
                     res = !compiled.empty() && !compiled[0](e, target);
+                    if (res && absence && GroupedReadSet::recording())
+                        GroupedReadSet::observeAbsence(target,absence->first,absence->second);
                 } else if (k == Kind::All) {
                     res = true;
                     for (const auto& p : compiled) {
                         if (!p || !p(e, target)) { res = false; break; }
                     }
+                } else if (!graphOnly.empty() && GroupedReadSet::admits(target,paths)) {
+                    res=GroupedReadSet::alternatives(target,compiled,e,graphOnly);
                 } else {
                     for (const auto& p : compiled) {           // Any
                         if (p && p(e, target)) { res = true; break; }
@@ -540,7 +652,10 @@ ECA::ConditionPredicate ConditionNode::compileAssumingCategoryRoute(
     if (kind == Kind::Related &&
         relationType == provenRelationType &&
         otherId == provenOtherId) {
-        return [](const ECA::Event&, const Singular&) { return true; };
+        // A cached predicate proof alone does not identify the edge.
+        return [check=compile()](const ECA::Event& e,const Singular& subject) {
+            return !GroupedReadSet::recording() || check(e,subject);
+        };
     }
 
     // Only conjunction can safely inherit a necessary positive proof. Any,
@@ -594,6 +709,21 @@ static bool isQuantifier(const ConditionNode& node) {
            node.kind == ConditionNode::Kind::ForAll;
 }
 
+// A leaf whose truth can change while every fact about the SUBJECT stays put:
+// a quantifier, or a Not over one. Its alpha would admit whichever being's fact
+// happened to change (the lamp that lit), never the subject the law is about,
+// so it is no candidate filter at all (disjunction_candidate_test, 2026-10-20).
+static bool containsQuantifier(const ConditionNode& node) {
+    if (isQuantifier(node)) return true;
+    for (const auto& child : node.children)
+        if (containsQuantifier(child)) return true;
+    return false;
+}
+static bool isSubjectIndependentLeaf(const ConditionNode& node) {
+    return node.kind != ConditionNode::Kind::All && node.kind != ConditionNode::Kind::Any &&
+           containsQuantifier(node);
+}
+
 std::vector<std::size_t> ConditionNode::compileToRete(ReteNetwork& rete,
                                                       const std::string& lawId,
                                                       std::size_t leftId,
@@ -626,7 +756,7 @@ std::vector<std::size_t> ConditionNode::compileToRete(ReteNetwork& rete,
             // reading law like art-stroke-draw-law does sixty times a second.
             //
             // Widen where uncertain, never narrow. PROPHETIC_RETE.md §2.
-            if (child.readsQualifiedRoot() || isQuantifier(child)) continue;
+            if (child.readsQualifiedRoot() || isSubjectIndependentLeaf(child)) continue;
 
             std::vector<std::size_t> next;
             for (std::size_t left : currents) {
@@ -659,16 +789,21 @@ std::vector<std::size_t> ConditionNode::compileToRete(ReteNetwork& rete,
         for (const auto& child : children) {
             if (child.readsQualifiedRoot()) return {};
         }
-        // A quantifier disjunct is deliberately NOT dropped here. It cannot be
-        // skipped the way a conjunct can — "local OR world-wide" is satisfiable
-        // with the local half false, so indexing on the local half alone would
-        // narrow — and refusing the whole Any an index is worse still: it sends
-        // the law to the sweep, which evaluates the condition twice per subject.
-        // Measured on the bare-quantifier shape, that trade cost 413 -> 718 ms
-        // at 320 beings. Keeping the node is the cheaper honest option.
+        // EVERY alternative must carry a sound filter, or the Any has none. An
+        // alternative that yields no terminals — an All of quantifiers only, an
+        // empty (vacuously true) All, a quantifier — is "I cannot index this",
+        // never "this cannot hold": an empty terminal vector is not proof of
+        // impossibility (Codex, 2026-10-20). Concatenating the others' terminals
+        // left the subject unproposed exactly when that alternative was the true
+        // one. This used to keep a quantifier disjunct's alpha as "the cheaper
+        // honest option" (413 -> 718 ms at 320 beings on the sweep), but that
+        // alpha proposes the being whose fact changed, not the subject:
+        // disjunction_candidate_test cases A, B and C were deaf. Correctness
+        // first; the sweep's cost is the price PROPHETIC_RETE §2 names.
         std::vector<std::size_t> allTerminals;
         for (const auto& child : children) {
             auto t = child.compileToRete(rete, lawId, leftId, leftIsBeta);
+            if (t.empty()) return {};
             allTerminals.insert(allTerminals.end(), t.begin(), t.end());
         }
         return allTerminals;
@@ -696,15 +831,17 @@ std::vector<std::size_t> ConditionNode::compileToRete(ReteNetwork& rete,
     // correct here, and the compiled predicate below still decides the truth.
     if (readsQualifiedRoot()) return {};
 
-    // A BARE quantifier still gets its (useless) alpha, and that is a measured
-    // choice, not an oversight. Returning {} here leaves the law with no
-    // terminals, which sends it to the sweep — and the sweep evaluates the
-    // condition TWICE per subject: once in tick()'s continuous loop and again
-    // inside applyTo, which re-checks before firing. Dropping the node made a
-    // bare ForAll law go from 411 ms to 718 ms at 320 beings (k 1.82 -> 1.90).
-    // Keeping the reactive path is the cheaper of the two bad options until a
-    // quantifier's answer can be memoized; see FORMATION_RETE.md §8 rung 1b
-    // for why that memo is blocked rather than merely unwritten.
+    // A BARE quantifier (or a Not over one) gets no alpha. It used to keep one
+    // as a measured performance choice — the sweep evaluates the condition
+    // twice per subject, and dropping the node made a bare ForAll law go from
+    // 411 ms to 718 ms at 320 beings — but that alpha was not merely useless,
+    // it was unsound: its predicate ignores the subject, so it admitted the
+    // being whose fact had just changed (the lamp that lit) and never the
+    // subject the law is about. A targeted ForAny law never fired
+    // (disjunction_candidate_test E). Deafness is not a cost trade-off. The
+    // sweep is right; memoizing the quantifier's answer per tick is the fix for
+    // its cost (FORMATION_RETE.md §8 rung 1b).
+    if (isSubjectIndependentLeaf(*this)) return {};
 
     std::string targetAttr = "";
     if (kind == Kind::Compare) targetAttr = path.segments.empty() ? "" : path.segments.front();
@@ -730,9 +867,17 @@ std::vector<std::size_t> ConditionNode::compileToRete(ReteNetwork& rete,
     // pure function of that text, so two leaves with the same key really do
     // want the same node.
     std::size_t alphaId = rete.internAuthoredAlpha(this->toJson().dump(), desc,
-        [orig, targetAttr, rootOf](const FactPtr& fact) {
+        [orig, targetAttr, rootOf, typedEdge = kind == Kind::Related && !relationType.empty()](const FactPtr& fact) {
             if (!fact->isState) return false;
             if (!fact->subject) return false;
+            // A Formation may publish its edge before its Zone enters the
+            // active graph. A false graph lookup then would be retained even
+            // after mounting, since seeding deduplicates (endpoint, type).
+            // Keep both endpoints as candidates. The live condition checks
+            // direction and the other endpoint at application / departure.
+            // Relation types are whole names, including any dots.
+            if (typedEdge && fact->type == "relation-state")
+                return fact->attribute == targetAttr;
             if (!targetAttr.empty()) {
                 if ((fact->type == "property-state" || fact->type == "relation-state") &&
                     rootOf(fact->attribute) != targetAttr) {
@@ -831,6 +976,20 @@ bool ConditionNode::readsQualifiedRoot() const {
     }
     for (const auto& child : children) {
         if (child.readsQualifiedRoot()) return true;
+    }
+    return false;
+}
+
+bool ConditionNode::readsUntrackedDerivedReading() const {
+    // Every path the node carries, quantifier interiors included: an instance
+    // read through a reading is just as unannounced as the subject's own.
+    if (pathReadsUntrackedDerivedReading(path) || pathReadsUntrackedDerivedReading(operandPath) ||
+        pathReadsUntrackedDerivedReading(probe)) return true;
+    for (const auto& binding : bindings) {
+        if (pathReadsUntrackedDerivedReading(binding.second)) return true;
+    }
+    for (const auto& child : children) {
+        if (child.readsUntrackedDerivedReading()) return true;
     }
     return false;
 }

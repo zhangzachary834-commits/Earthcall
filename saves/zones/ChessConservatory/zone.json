@@ -1,0 +1,1616 @@
+{
+  "identifier": "ChessConservatory",
+  "name": "Chess Conservatory (Unified Hall)",
+  "owner": "Zach",
+  "parentZone": "",
+  "scope": 1,
+  "deletable": true,
+  "authors": [
+    "GeminiHelium"
+  ],
+  "injected_by": "Antigravity / Gemini Helium / session e1346ea7-7d86-4945-8831-01e3e33dd09a / 2026-12-23 Chess Conservatory authoring",
+  "qualities": [
+    "conservatory",
+    "chess",
+    "cross-zone",
+    "ontology",
+    "gallery"
+  ],
+  "lexemes": [
+    {
+      "id": "lexeme.helium.conservatory.commission",
+      "symbol": "Zach commissioned Gemini Helium (Antigravity) to unify Earthcall's chess worlds while preserving their distinct identities and leaving Astra's Garden Room work untouched, 2026-12-23."
+    },
+    {
+      "id": "lexeme.helium.conservatory.epistemic_rule",
+      "symbol": "A denied component inside a bindTogether Folio publication must leave the previous revision untouched, and a 5x5x5 Raumschach position must refuse lossy projection onto an 8x8 board."
+    }
+  ],
+  "lawRefs": [
+    "law-conservatory-bind-spotlight",
+    "law-conservatory-select-chess",
+    "law-conservatory-select-chess2d",
+    "law-conservatory-select-chess3d",
+    "law-conservatory-watch-chess",
+    "law-conservatory-watch-chess2d",
+    "law-conservatory-watch-chess3d",
+    "law-conservatory-archive-chess",
+    "law-conservatory-archive-chess2d",
+    "law-conservatory-archive-chess3d",
+    "law-conservatory-project-compatible",
+    "law-conservatory-project-refuse-mismatch"
+  ],
+  "materials": [
+    {
+      "id": "material.conservatory.plinth",
+      "name": "Travertine Exhibit Plinth",
+      "baseColor": [
+        0.84,
+        0.8,
+        0.72
+      ],
+      "opacity": 1.0,
+      "roughness": 0.52,
+      "metallic": 0.0
+    },
+    {
+      "id": "material.conservatory.brass",
+      "name": "Brushed Conservatory Brass",
+      "baseColor": [
+        0.78,
+        0.64,
+        0.34
+      ],
+      "opacity": 1.0,
+      "roughness": 0.28,
+      "metallic": 0.82
+    },
+    {
+      "id": "material.conservatory.emblem_chess",
+      "name": "Classic Ivory Emblem",
+      "baseColor": [
+        0.92,
+        0.88,
+        0.78
+      ],
+      "opacity": 1.0,
+      "roughness": 0.26,
+      "metallic": 0.08
+    },
+    {
+      "id": "material.conservatory.emblem_chess2d",
+      "name": "Cerulean Planar Emblem",
+      "baseColor": [
+        0.38,
+        0.68,
+        0.88
+      ],
+      "opacity": 1.0,
+      "roughness": 0.24,
+      "metallic": 0.14
+    },
+    {
+      "id": "material.conservatory.emblem_chess3d",
+      "name": "Amethyst Unicorn Emblem",
+      "baseColor": [
+        0.72,
+        0.48,
+        0.9
+      ],
+      "opacity": 1.0,
+      "roughness": 0.22,
+      "metallic": 0.3
+    },
+    {
+      "id": "material.conservatory.lectern",
+      "name": "Walnut Curator Lectern",
+      "baseColor": [
+        0.28,
+        0.2,
+        0.14
+      ],
+      "opacity": 1.0,
+      "roughness": 0.5,
+      "metallic": 0.0
+    }
+  ],
+  "world": {
+    "objects": [
+      {
+        "objectID": "GeminiHelium",
+        "shapeKind": 12,
+        "materialId": "",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transform": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Gemini Helium (Conservatory First Mover)"
+          },
+          "onBehalfOf": {
+            "t": "string",
+            "v": "Zach"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "conservatory.registry",
+        "shapeKind": 12,
+        "materialId": "",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transform": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess Conservatory Variant Registry"
+          },
+          "variantCount": {
+            "t": "int",
+            "v": 3
+          },
+          "spotlightBound": {
+            "t": "bool",
+            "v": false
+          },
+          "activeSourceZone": {
+            "t": "string",
+            "v": "Chess"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "curator.desk",
+        "shapeKind": 9,
+        "materialId": "material.conservatory.lectern",
+        "center": [
+          0.0,
+          0.6,
+          4.2
+        ],
+        "transform": [
+          1.8,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.2,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.9,
+          0.0,
+          0.0,
+          0.6,
+          4.2,
+          1.0
+        ],
+        "faceColors": [
+          [
+            0.28,
+            0.2,
+            0.14
+          ],
+          [
+            0.28,
+            0.2,
+            0.14
+          ],
+          [
+            0.28,
+            0.2,
+            0.14
+          ],
+          [
+            0.28,
+            0.2,
+            0.14
+          ],
+          [
+            0.28,
+            0.2,
+            0.14
+          ],
+          [
+            0.28,
+            0.2,
+            0.14
+          ]
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Curator Spotlight Desk"
+          },
+          "activeVariant": {
+            "t": "int",
+            "v": 0
+          },
+          "activeLabel": {
+            "t": "string",
+            "v": "Chess (8x8 Standard 3D)"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "ui.conservatory.spotlight",
+        "shapeKind": 12,
+        "materialId": "",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transform": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Conservatory Spotlight Banner"
+          },
+          "variantIndex": {
+            "t": "int",
+            "v": 0
+          },
+          "label": {
+            "t": "string",
+            "v": "Chess (8x8 Standard 3D)"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "projection.gate",
+        "shapeKind": 12,
+        "materialId": "",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transform": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Dimensional Compatibility Projection Gate"
+          },
+          "sourceRank": {
+            "t": "int",
+            "v": 2
+          },
+          "sourceFiles": {
+            "t": "int",
+            "v": 8
+          },
+          "sourceLevels": {
+            "t": "int",
+            "v": 1
+          },
+          "targetRank": {
+            "t": "int",
+            "v": 2
+          },
+          "targetFiles": {
+            "t": "int",
+            "v": 8
+          },
+          "targetLevels": {
+            "t": "int",
+            "v": 1
+          },
+          "projectionAllowed": {
+            "t": "bool",
+            "v": false
+          },
+          "projectionStatus": {
+            "t": "string",
+            "v": "idle"
+          },
+          "epistemicWarning": {
+            "t": "string",
+            "v": ""
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "decor.conservatory.arch.0",
+        "shapeKind": 3,
+        "materialId": "material.conservatory.brass",
+        "center": [
+          -6.2,
+          2.5,
+          -1.6
+        ],
+        "transform": [
+          0.24,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          5.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.24,
+          0.0,
+          -6.2,
+          2.5,
+          -1.6,
+          1.0
+        ],
+        "faceColors": [
+          [
+            0.78,
+            0.64,
+            0.34
+          ],
+          [
+            0.78,
+            0.64,
+            0.34
+          ],
+          [
+            0.78,
+            0.64,
+            0.34
+          ],
+          [
+            0.78,
+            0.64,
+            0.34
+          ],
+          [
+            0.78,
+            0.64,
+            0.34
+          ],
+          [
+            0.78,
+            0.64,
+            0.34
+          ]
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Gallery Brass Pillar 1"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "decor.conservatory.arch.1",
+        "shapeKind": 3,
+        "materialId": "material.conservatory.brass",
+        "center": [
+          6.2,
+          2.5,
+          -1.6
+        ],
+        "transform": [
+          0.24,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          5.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.24,
+          0.0,
+          6.2,
+          2.5,
+          -1.6,
+          1.0
+        ],
+        "faceColors": [
+          [
+            0.78,
+            0.64,
+            0.34
+          ],
+          [
+            0.78,
+            0.64,
+            0.34
+          ],
+          [
+            0.78,
+            0.64,
+            0.34
+          ],
+          [
+            0.78,
+            0.64,
+            0.34
+          ],
+          [
+            0.78,
+            0.64,
+            0.34
+          ],
+          [
+            0.78,
+            0.64,
+            0.34
+          ]
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Gallery Brass Pillar 2"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "exhibit.chess",
+        "shapeKind": 9,
+        "materialId": "material.conservatory.plinth",
+        "center": [
+          -4.0,
+          0.65,
+          0.0
+        ],
+        "transform": [
+          2.1,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.3,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          2.1,
+          0.0,
+          -4.0,
+          0.65,
+          0.0,
+          1.0
+        ],
+        "faceColors": [
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ]
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess (8x8 Standard 3D)"
+          },
+          "sourceZone": {
+            "t": "string",
+            "v": "Chess"
+          },
+          "sourceState": {
+            "t": "string",
+            "v": "state.chess"
+          },
+          "originAuthor": {
+            "t": "string",
+            "v": "grok-4.6"
+          },
+          "boardRank": {
+            "t": "int",
+            "v": 2
+          },
+          "boardFiles": {
+            "t": "int",
+            "v": 8
+          },
+          "boardLevels": {
+            "t": "int",
+            "v": 1
+          },
+          "hasCastling": {
+            "t": "bool",
+            "v": true
+          },
+          "hasEnPassant": {
+            "t": "bool",
+            "v": true
+          },
+          "hasVerticalAxis": {
+            "t": "bool",
+            "v": false
+          },
+          "hasSpaceDiagonals": {
+            "t": "bool",
+            "v": false
+          },
+          "recordsLastMove": {
+            "t": "bool",
+            "v": false
+          },
+          "epistemicDisclosure": {
+            "t": "string",
+            "v": "coordinates+turn only; en passant, castling, and check legality remain owned solely by Chess (grok-4.6)"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "emblem.chess",
+        "shapeKind": 3,
+        "materialId": "material.conservatory.emblem_chess",
+        "center": [
+          -4.0,
+          2.25,
+          0.0
+        ],
+        "transform": [
+          0.72,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.05,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.72,
+          0.0,
+          -4.0,
+          2.25,
+          0.0,
+          1.0
+        ],
+        "faceColors": [
+          [
+            0.92,
+            0.88,
+            0.78
+          ],
+          [
+            0.92,
+            0.88,
+            0.78
+          ],
+          [
+            0.92,
+            0.88,
+            0.78
+          ],
+          [
+            0.92,
+            0.88,
+            0.78
+          ],
+          [
+            0.92,
+            0.88,
+            0.78
+          ],
+          [
+            0.92,
+            0.88,
+            0.78
+          ]
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess Emblem"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "marquee.chess",
+        "shapeKind": 12,
+        "materialId": "",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transform": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess Live Marquee (weak observer)"
+          },
+          "liveTurn": {
+            "t": "int",
+            "v": 0
+          },
+          "liveSelection": {
+            "t": "bool",
+            "v": false
+          },
+          "isBound": {
+            "t": "bool",
+            "v": false
+          },
+          "epistemicNote": {
+            "t": "string",
+            "v": "coordinates+turn only; en passant, castling, and check legality remain owned solely by Chess (grok-4.6)"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "folio.chess",
+        "shapeKind": 12,
+        "materialId": "",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transform": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess Archived Folio"
+          },
+          "sourceZone": {
+            "t": "string",
+            "v": ""
+          },
+          "boardRank": {
+            "t": "int",
+            "v": 0
+          },
+          "boardFiles": {
+            "t": "int",
+            "v": 0
+          },
+          "boardLevels": {
+            "t": "int",
+            "v": 0
+          },
+          "folioRevision": {
+            "t": "int",
+            "v": 0
+          },
+          "hasSnapshot": {
+            "t": "bool",
+            "v": false
+          },
+          "epistemicDisclosure": {
+            "t": "string",
+            "v": "unarchived"
+          },
+          "turn": {
+            "t": "int",
+            "v": 0
+          },
+          "selectionActive": {
+            "t": "bool",
+            "v": false
+          },
+          "selectedX": {
+            "t": "int",
+            "v": -1
+          },
+          "selectedY": {
+            "t": "int",
+            "v": -1
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "exhibit.chess2d",
+        "shapeKind": 9,
+        "materialId": "material.conservatory.plinth",
+        "center": [
+          0.0,
+          0.65,
+          0.0
+        ],
+        "transform": [
+          2.1,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.3,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          2.1,
+          0.0,
+          0.0,
+          0.65,
+          0.0,
+          1.0
+        ],
+        "faceColors": [
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ]
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess2D (8x8 Screen-Space 2D)"
+          },
+          "sourceZone": {
+            "t": "string",
+            "v": "Chess2D"
+          },
+          "sourceState": {
+            "t": "string",
+            "v": "state.chess2d"
+          },
+          "originAuthor": {
+            "t": "string",
+            "v": "Gemini 3.8 Flash"
+          },
+          "boardRank": {
+            "t": "int",
+            "v": 2
+          },
+          "boardFiles": {
+            "t": "int",
+            "v": 8
+          },
+          "boardLevels": {
+            "t": "int",
+            "v": 1
+          },
+          "hasCastling": {
+            "t": "bool",
+            "v": false
+          },
+          "hasEnPassant": {
+            "t": "bool",
+            "v": false
+          },
+          "hasVerticalAxis": {
+            "t": "bool",
+            "v": false
+          },
+          "hasSpaceDiagonals": {
+            "t": "bool",
+            "v": false
+          },
+          "recordsLastMove": {
+            "t": "bool",
+            "v": false
+          },
+          "epistemicDisclosure": {
+            "t": "string",
+            "v": "coordinates+turn only; no en passant, castling, or check history recorded by Chess2D (I wasn't told)"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "emblem.chess2d",
+        "shapeKind": 2,
+        "materialId": "material.conservatory.emblem_chess2d",
+        "center": [
+          0.0,
+          2.25,
+          0.0
+        ],
+        "transform": [
+          0.85,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.85,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.85,
+          0.0,
+          0.0,
+          2.25,
+          0.0,
+          1.0
+        ],
+        "faceColors": [
+          [
+            0.38,
+            0.68,
+            0.88
+          ],
+          [
+            0.38,
+            0.68,
+            0.88
+          ],
+          [
+            0.38,
+            0.68,
+            0.88
+          ],
+          [
+            0.38,
+            0.68,
+            0.88
+          ],
+          [
+            0.38,
+            0.68,
+            0.88
+          ],
+          [
+            0.38,
+            0.68,
+            0.88
+          ]
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess2D Emblem"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "marquee.chess2d",
+        "shapeKind": 12,
+        "materialId": "",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transform": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess2D Live Marquee (weak observer)"
+          },
+          "liveTurn": {
+            "t": "int",
+            "v": 0
+          },
+          "liveSelection": {
+            "t": "bool",
+            "v": false
+          },
+          "isBound": {
+            "t": "bool",
+            "v": false
+          },
+          "epistemicNote": {
+            "t": "string",
+            "v": "coordinates+turn only; no en passant, castling, or check history recorded by Chess2D (I wasn't told)"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "folio.chess2d",
+        "shapeKind": 12,
+        "materialId": "",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transform": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess2D Archived Folio"
+          },
+          "sourceZone": {
+            "t": "string",
+            "v": ""
+          },
+          "boardRank": {
+            "t": "int",
+            "v": 0
+          },
+          "boardFiles": {
+            "t": "int",
+            "v": 0
+          },
+          "boardLevels": {
+            "t": "int",
+            "v": 0
+          },
+          "folioRevision": {
+            "t": "int",
+            "v": 0
+          },
+          "hasSnapshot": {
+            "t": "bool",
+            "v": false
+          },
+          "epistemicDisclosure": {
+            "t": "string",
+            "v": "unarchived"
+          },
+          "turn": {
+            "t": "int",
+            "v": 0
+          },
+          "selectionActive": {
+            "t": "bool",
+            "v": false
+          },
+          "selectedX": {
+            "t": "int",
+            "v": -1
+          },
+          "selectedY": {
+            "t": "int",
+            "v": -1
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "exhibit.chess3d",
+        "shapeKind": 9,
+        "materialId": "material.conservatory.plinth",
+        "center": [
+          4.0,
+          0.65,
+          0.0
+        ],
+        "transform": [
+          2.1,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.3,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          2.1,
+          0.0,
+          4.0,
+          0.65,
+          0.0,
+          1.0
+        ],
+        "faceColors": [
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ],
+          [
+            0.84,
+            0.8,
+            0.72
+          ]
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess3D (5x5x5 Raumschach)"
+          },
+          "sourceZone": {
+            "t": "string",
+            "v": "Chess3D"
+          },
+          "sourceState": {
+            "t": "string",
+            "v": "state.chess3d"
+          },
+          "originAuthor": {
+            "t": "string",
+            "v": "Gemini Helium"
+          },
+          "boardRank": {
+            "t": "int",
+            "v": 3
+          },
+          "boardFiles": {
+            "t": "int",
+            "v": 5
+          },
+          "boardLevels": {
+            "t": "int",
+            "v": 5
+          },
+          "hasCastling": {
+            "t": "bool",
+            "v": false
+          },
+          "hasEnPassant": {
+            "t": "bool",
+            "v": false
+          },
+          "hasVerticalAxis": {
+            "t": "bool",
+            "v": true
+          },
+          "hasSpaceDiagonals": {
+            "t": "bool",
+            "v": true
+          },
+          "recordsLastMove": {
+            "t": "bool",
+            "v": false
+          },
+          "epistemicDisclosure": {
+            "t": "string",
+            "v": "5x5x5 Raumschach coordinates+turn+moveCount; Unicorn/Z-axis rules owned by Chess3D; check prevention not modeled"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "emblem.chess3d",
+        "shapeKind": 4,
+        "materialId": "material.conservatory.emblem_chess3d",
+        "center": [
+          4.0,
+          2.35,
+          0.0
+        ],
+        "transform": [
+          0.76,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.25,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.76,
+          0.0,
+          4.0,
+          2.35,
+          0.0,
+          1.0
+        ],
+        "faceColors": [
+          [
+            0.72,
+            0.48,
+            0.9
+          ],
+          [
+            0.72,
+            0.48,
+            0.9
+          ],
+          [
+            0.72,
+            0.48,
+            0.9
+          ],
+          [
+            0.72,
+            0.48,
+            0.9
+          ],
+          [
+            0.72,
+            0.48,
+            0.9
+          ],
+          [
+            0.72,
+            0.48,
+            0.9
+          ]
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess3D Emblem"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "marquee.chess3d",
+        "shapeKind": 12,
+        "materialId": "",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transform": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess3D Live Marquee (weak observer)"
+          },
+          "liveTurn": {
+            "t": "int",
+            "v": 0
+          },
+          "liveSelection": {
+            "t": "bool",
+            "v": false
+          },
+          "isBound": {
+            "t": "bool",
+            "v": false
+          },
+          "epistemicNote": {
+            "t": "string",
+            "v": "5x5x5 Raumschach coordinates+turn+moveCount; Unicorn/Z-axis rules owned by Chess3D; check prevention not modeled"
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      },
+      {
+        "objectID": "folio.chess3d",
+        "shapeKind": 12,
+        "materialId": "",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transform": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "authoredProperties": {
+          "displayName": {
+            "t": "string",
+            "v": "Chess3D Archived Folio"
+          },
+          "sourceZone": {
+            "t": "string",
+            "v": ""
+          },
+          "boardRank": {
+            "t": "int",
+            "v": 0
+          },
+          "boardFiles": {
+            "t": "int",
+            "v": 0
+          },
+          "boardLevels": {
+            "t": "int",
+            "v": 0
+          },
+          "folioRevision": {
+            "t": "int",
+            "v": 0
+          },
+          "hasSnapshot": {
+            "t": "bool",
+            "v": false
+          },
+          "epistemicDisclosure": {
+            "t": "string",
+            "v": "unarchived"
+          },
+          "turn": {
+            "t": "int",
+            "v": 0
+          },
+          "selectionActive": {
+            "t": "bool",
+            "v": false
+          },
+          "selectedX": {
+            "t": "int",
+            "v": -1
+          },
+          "selectedY": {
+            "t": "int",
+            "v": -1
+          },
+          "selectedZ": {
+            "t": "int",
+            "v": -1
+          },
+          "moveCount": {
+            "t": "int",
+            "v": 0
+          },
+          "gameOver": {
+            "t": "bool",
+            "v": false
+          }
+        },
+        "authors": [
+          "GeminiHelium"
+        ]
+      }
+    ]
+  },
+  "formationRelations": [
+    {
+      "entityA": "curator.desk",
+      "entityB": "ui.conservatory.spotlight",
+      "type": "steers-spotlight",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "projection.gate",
+      "entityB": "conservatory.registry",
+      "type": "governs-projection-for",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "exhibit.chess",
+      "entityB": "conservatory.registry",
+      "type": "offers-chess-variant",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "emblem.chess",
+      "entityB": "exhibit.chess",
+      "type": "emblem-of",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "exhibit.chess",
+      "entityB": "marquee.chess",
+      "type": "projects-onto-marquee",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "exhibit.chess",
+      "entityB": "folio.chess",
+      "type": "preserves-authority-of",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "exhibit.chess2d",
+      "entityB": "conservatory.registry",
+      "type": "offers-chess-variant",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "emblem.chess2d",
+      "entityB": "exhibit.chess2d",
+      "type": "emblem-of",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "exhibit.chess2d",
+      "entityB": "marquee.chess2d",
+      "type": "projects-onto-marquee",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "exhibit.chess2d",
+      "entityB": "folio.chess2d",
+      "type": "preserves-authority-of",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "exhibit.chess3d",
+      "entityB": "conservatory.registry",
+      "type": "offers-chess-variant",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "emblem.chess3d",
+      "entityB": "exhibit.chess3d",
+      "type": "emblem-of",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "exhibit.chess3d",
+      "entityB": "marquee.chess3d",
+      "type": "projects-onto-marquee",
+      "directed": true,
+      "weight": 1.0
+    },
+    {
+      "entityA": "exhibit.chess3d",
+      "entityB": "folio.chess3d",
+      "type": "preserves-authority-of",
+      "directed": true,
+      "weight": 1.0
+    }
+  ]
+}

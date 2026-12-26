@@ -68,28 +68,15 @@ public:
     // subformation objects, and a merge in one erased subformations the other
     // still held — an alias wearing a fresh name. Keep the member lists below
     // in sync with the data members.
-    Formation(const Formation& o)
-        : Singular(o), members(o.members), relationMgr(o.relationMgr),
-          subformations(cloneSubformations(o.subformations, 0)),
-          pendingRelations(o.pendingRelations),
-          relationTypeTag(o.relationTypeTag), _root(o._root) {}
-    Formation& operator=(const Formation& o) {
-        if (this != &o) {
-            Singular::operator=(o);
-            members = o.members;
-            relationMgr = o.relationMgr;
-            subformations = cloneSubformations(o.subformations, 0);
-            relationTypeTag = o.relationTypeTag;
-            _root = o._root;
-            pendingRelations = o.pendingRelations;
-            // _formationId intentionally kept: assignment replaces content,
-            // not identity.
-        }
-        return *this;
-    }
+    Formation(const Formation& o);
+    Formation& operator=(const Formation& o);
 
     // Destructor
-    ~Formation() = default;
+    ~Formation();
+
+    // Detach a dying Singular from every Formation holding it as a member or root.
+    // Pointer-compared only: called from ~Singular() after derived destructors ran.
+    static void forgetBeingEverywhere(const Singular* being);
 
     // ------ Generic membership helpers (any Singular) ------------
     virtual void addMember(Singular* s);
@@ -141,6 +128,8 @@ public:
     // Undirected relations are unaffected: a complete graph of mutual bonds is
     // a set, not a regress.
     bool addRelation(const std::shared_ptr<Relation>& r);
+    // Restore/retain an existing bond; no new interaction has occurred.
+    bool retainRelation(const std::shared_ptr<Relation>& r);
     bool removeRelation(const std::shared_ptr<Relation>& r);
 
     // Add a relation directly (alias for addRelation)
@@ -233,6 +222,20 @@ public:
     std::vector<Singular*> orderMembersBy(const Formation& joys) const;
     std::vector<std::shared_ptr<Relation>> orderRelationsBy(const Formation& joys) const;
 
+    // Exact graph sensing, not a precedence policy: along retained directed
+    // edges of the supplied kind, return every eligible member with no path
+    // to another eligible member. Paths MAY pass through ineligible members.
+    // The caller supplies the admitted Formation/kind/eligibility; this does
+    // not infer activity, scope, currentness, authority, or a winning Zone.
+    // Uses this Formation's direct members/relations (subformations are derived
+    // views). Refuses cycles, ambiguous IDs, pending/dangling endpoints, and
+    // eligible nonmembers; on refusal clears output and names the cause.
+    // No retained cache or public Property disclosure is installed here.
+    bool directedMaximalMembers(const std::string& relationType,
+                                const std::vector<Singular*>& eligible,
+                                std::vector<Singular*>& maximal,
+                                std::string& unresolved) const;
+
     // Implement the pure virtual method from Singular. Unique per instance —
     // identity-keyed systems (Rete bindings, provenance) depend on it.
     std::string getIdentifier() const override { return _formationId; }
@@ -249,11 +252,15 @@ public:
         return true;
     }
 
+protected:
+    // Protected so a Formation kind (BodyPart) registers its own state ON TOP
+    // of the Formation vocabulary instead of replacing it.
+    void buildProperties() override;
+
 private:
     static std::string nextFormationId();
     std::string _formationId = nextFormationId();
 
-    void buildProperties() override;
     std::string propRoot() const;
     int propMemberCount() const;
     std::shared_ptr<PropertyList> propMembers() const;

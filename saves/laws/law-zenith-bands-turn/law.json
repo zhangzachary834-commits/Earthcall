@@ -1,0 +1,166 @@
+{
+  "identifier": "law-zenith-bands-turn",
+  "injected_by": {
+    "agent": "Claude Code",
+    "session": "session_01XS3MrXotdYBaqrKqtcZUhm",
+    "timestamp": "2026-12-23T15:30:00-08:00"
+  },
+  "authors": [
+    "Zach"
+  ],
+  "law": {
+    "id": "law-zenith-bands-turn",
+    "name": "Celestial Zenith: the bands turn about the gold ring",
+    "enabled": true,
+    "authority": 0,
+    "activation": 1,
+    "scope": 1,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "Zach"
+    ],
+    "conditionSubjects": [],
+    "targets": [],
+    "applicationLog": [],
+    "conditionModel": {
+      "kind": 0,
+      "path": "zenithBand",
+      "op": 0,
+      "operand": {
+        "t": "bool",
+        "v": true
+      }
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "rotation",
+          "bindings": {
+            "tilt": "bandTilt",
+            "sway": "bandSway",
+            "rate": "bandRate",
+            "side": "bandSide",
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 2,
+                  "children": [
+                    {
+                      "op": 6,
+                      "children": [
+                        {
+                          "op": 1,
+                          "var": "side"
+                        },
+                        {
+                          "op": 4,
+                          "children": [
+                            {
+                              "op": 1,
+                              "var": "tilt"
+                            },
+                            {
+                              "op": 6,
+                              "children": [
+                                {
+                                  "op": 1,
+                                  "var": "sway"
+                                },
+                                {
+                                  "op": 41,
+                                  "var": "w",
+                                  "children": [
+                                    {
+                                      "op": 0,
+                                      "scalarForm": {
+                                        "terms": [
+                                          {
+                                            "c": 0.021,
+                                            "factors": {
+                                              "rate": 1.0,
+                                              "t": 1.0
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "op": 0,
+                                      "scalarForm": {
+                                        "terms": [
+                                          {
+                                            "c": 1.0,
+                                            "factors": {},
+                                            "trans": [
+                                              {
+                                                "kind": 0,
+                                                "var": "w",
+                                                "scale": 1.0,
+                                                "shift": 0.0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1.0,
+                            "factors": {
+                              "rate": 1.0,
+                              "t": 1.0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 0.0,
+                            "factors": {}
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": [
+      {
+        "entityA": "law-zenith-bands-turn",
+        "entityB": "Zach",
+        "type": "authored-by",
+        "directed": true,
+        "weight": 1.0,
+        "events": []
+      }
+    ]
+  },
+  "triggers": []
+}

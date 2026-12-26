@@ -1,0 +1,84 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-conservatory-bind-spotlight",
+  "injected_by": "Antigravity / Gemini Helium / session e1346ea7-7d86-4945-8831-01e3e33dd09a / 2026-12-23 Chess Conservatory authoring",
+  "law": {
+    "id": "law-conservatory-bind-spotlight",
+    "name": "bind-shared-curator-spotlight",
+    "enabled": true,
+    "activation": 0,
+    "scope": 1,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 8,
+      "otherId": "conservatory.registry"
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "@ui.conservatory.spotlight.variantIndex",
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "_cell_src"
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "_cell_src": {
+              "path": "@curator.desk.activeVariant",
+              "mode": "share"
+            }
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@ui.conservatory.spotlight.label",
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "_cell_src"
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "_cell_src": {
+              "path": "@curator.desk.activeLabel",
+              "mode": "share"
+            }
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@conservatory.registry.spotlightBound",
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "bind-conservatory-spotlight"
+  ]
+}

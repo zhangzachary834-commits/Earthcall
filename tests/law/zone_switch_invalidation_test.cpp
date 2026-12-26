@@ -94,12 +94,8 @@ int main() {
         zones.addZone(first);
         zones.addZone(second);
 
-        // Placed the way the ENGINE places objects, not with Zone::addObject.
-        // switchTo clears the active Zone's object list and rebuilds it from
-        // ZoneManager::globalObjects, keeping whatever belongsToZone — so an
-        // object added straight to a Zone is wiped on the first switch. (That
-        // rebuild also writes the list directly, bypassing addObject and
-        // removeObject: a second reason no revision used to move.)
+        // The original cases exercise the global list directly. D and E
+        // cover runtime additions and removals before presentation rebuild.
         auto inFirst = beaconBeing("switch-test-in-first");
         auto inSecond = beaconBeing("switch-test-in-second");
         inFirst->addZoneDesignation(first->getIdentifier());
@@ -157,6 +153,63 @@ int main() {
         mgr.tick();
         assert(nearf(filletOf(*inFirst), 0.5) &&
                "returning to a Zone must reach its beings again, not the last Zone's");
+
+        // --------------------------------------------------------------
+        // D. Runtime addObject/removeObject survive switchTo away and back.
+        //    Previously, switchTo cleared _objects and rebuilt from a static
+        //    globalObjects list, silently erasing runtime-created objects and
+        //    resurrecting removed ones.
+        // --------------------------------------------------------------
+        auto runtimeBorn = beaconBeing("switch-test-runtime-born");
+        first->addObject(runtimeBorn);
+        assert(zones.switchTo(1) && zones.active().name() == "switch_test_second");
+        assert(zones.switchTo(0) && zones.active().name() == "switch_test_first");
+        bool foundBorn = false;
+        for (const auto& obj : first->getOwnedObjects()) {
+            if (obj && obj.get() == runtimeBorn.get()) foundBorn = true;
+        }
+        assert(foundBorn && "runtime-added object must survive switching away and back");
+        mgr.tick();
+        assert(nearf(filletOf(*runtimeBorn), 0.5) &&
+               "runtime-added object must remain reachable by law after return");
+
+        assert(first->removeObject(runtimeBorn.get()));
+        assert(zones.switchTo(1) && zones.active().name() == "switch_test_second");
+        assert(zones.switchTo(0) && zones.active().name() == "switch_test_first");
+        bool resurrected = false;
+        for (const auto& obj : first->getOwnedObjects()) {
+            if (obj && obj.get() == runtimeBorn.get()) resurrected = true;
+        }
+        assert(!resurrected && "removed object must not resurrect across switchTo");
+
+        // E. A shared Singular must remain reachable through its other Zone
+        // without the legacy presentation rebuild undoing the local removal.
+        auto shared = beaconBeing("switch-test-shared");
+        first->addObject(shared);
+        second->addObject(shared);
+        auto count = [&](const Zone& zone) {
+            return std::count(zone.objects().begin(), zone.objects().end(), shared);
+        };
+        assert(zones.switchTo(1) && count(*second) == 1);
+        assert(zones.switchTo(0) && count(*first) == 1);
+        assert(first->removeObject(shared.get()));
+        assert(zones.switchTo(1) && count(*second) == 1);
+        assert(zones.switchTo(0) && count(*first) == 0);
+        assert(zones.switchTo(1) && count(*second) == 1);
+        assert(!shared->belongsToZone(first->getIdentifier()));
+        first->addObject(shared);
+        assert(zones.switchTo(0) && count(*first) == 1);
+        first->clearOwnedObjects();
+        assert(zones.switchTo(1) && count(*second) == 1);
+        assert(zones.switchTo(0) && count(*first) == 0);
+
+        // A designation can precede the first visit to the other Zone.
+        auto third = std::make_shared<Zone>("switch_test_third", "strict");
+        zones.addZone(third);
+        shared->addZoneDesignation(third->getIdentifier());
+        assert(second->removeObject(shared.get()));
+        assert(zones.switchTo(2) && count(*third) == 1);
+        assert(zones.switchTo(1) && count(*second) == 0);
 
         Universe::instance().setProvider(nullptr);
     }

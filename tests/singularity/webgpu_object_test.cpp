@@ -15,7 +15,9 @@
 #include "ConstructedBeing/Singular/Object/Object.hpp"
 #include "ConstructedBeing/Singular/Object/Geometry/Sdf.hpp"
 #include "ConstructedBeing/Singular/Object/Geometry/FieldNode.hpp"
+#include "ConstructedBeing/Singular/Property/PropertyPath.hpp"
 #include "Singularity/Screen/Renderer.hpp"
+#include "Singularity/Screen/RenderMaterial.hpp"
 #include "Singularity/Screen/WebGPU/WebGpuRenderer.hpp"
 #include "Singularity/Screen/WebGPU/WgpuDevice.hpp"
 #include "Time/timeline.hpp"
@@ -402,8 +404,10 @@ int main() {
         unsigned char lowExtinction[4];
         readCentre(lowExtinction);
         const Renderer::FrameStats lowExtinctionStats = renderer.frameStats();
-        assert(lowExtinctionStats.volumeProgramCompiles == 1 &&
-               "first authored sigma_t structure did not compile exactly once");
+        // Admission prepares inside/outside modules from one retained evaluator.
+        // Warm and numeric-edit checks below must still compile zero modules.
+        assert(lowExtinctionStats.volumeProgramCompiles == 2 &&
+               "first authored sigma_t structure did not prepare both camera variants");
 
         extinctionNode->scalarForm.terms[0].coefficient = 3.0;
         extinctionMedium.extinctionRevision = 5502;
@@ -641,8 +645,8 @@ int main() {
         unsigned char fusedTimeDim[4];
         readCentre(fusedTimeDim);
         const Renderer::FrameStats fusedTimeCompileStats = renderer.frameStats();
-        assert(fusedTimeCompileStats.volumeProgramCompiles == 1 &&
-               "introducing V5 E_v(t) did not compile its fused structure exactly once");
+        assert(fusedTimeCompileStats.volumeProgramCompiles == 2 &&
+               "introducing V5 E_v(t) did not prepare both fused camera variants");
 
         timedSetA.temporalCoordinate = 1.0;
         timedSetA.temporalDelta = 0.95;
@@ -718,8 +722,8 @@ int main() {
             membershipAddStats.volumeProgramCompiles);
         assert(membershipABC[2] > fusedTimeBright[2] + 30 &&
                "adding visible medium C did not change the fused native answer");
-        assert(membershipAddStats.volumeProgramCompiles == 1 &&
-               "adding one V5 set member did not compile exactly one new fused structure");
+        assert(membershipAddStats.volumeProgramCompiles == 2 &&
+               "adding one V5 set member did not prepare both fused camera variants");
 
         // Remove C and return to the already-established {A,B} structural key.
         // The projected set revision changes, so this first restoration is a
@@ -831,7 +835,7 @@ int main() {
         renderer.composeVolumes();
         renderer.endFrame();
         const Renderer::FrameStats extinctionStructureStats = renderer.frameStats();
-        assert(extinctionStructureStats.volumeProgramCompiles == 1 &&
+        assert(extinctionStructureStats.volumeProgramCompiles == 2 &&
                "sigma_t operator-tree edit failed to regenerate volume WGSL structure");
 
         // Timeline: sigma_t=t, while D remains exactly the same authored tree.
@@ -853,8 +857,8 @@ int main() {
         unsigned char timedExtinctionLow[4];
         readCentre(timedExtinctionLow);
         const Renderer::FrameStats timedExtinctionCompileStats = renderer.frameStats();
-        assert(timedExtinctionCompileStats.volumeProgramCompiles == 1 &&
-               "introducing sigma_t(p,t) did not compile exactly once");
+        assert(timedExtinctionCompileStats.volumeProgramCompiles == 2 &&
+               "introducing sigma_t(p,t) did not prepare both camera variants");
 
         extinctionMedium.temporalCoordinate = 3.0;
         extinctionMedium.temporalDelta = 2.95;
@@ -975,8 +979,8 @@ int main() {
                "authored blue C_v did not control native medium hue");
         assert(v2RedStrongPixel[0] > v2BlueWeakPixel[2] + 80 &&
                "changing sigma_s with fixed D/sigma_t did not visibly change scattering strength");
-        assert(v2RedStrongStats.volumeProgramCompiles == 1 &&
-               v2BlueWeakStats.volumeProgramCompiles == 1 &&
+        assert(v2RedStrongStats.volumeProgramCompiles == 2 &&
+               v2BlueWeakStats.volumeProgramCompiles == 2 &&
                "distinct authored V2 medium structures were not established independently");
 
         // Return to the first medium. Its (D,sigma_t,sigma_s,C_v) program memo
@@ -1075,8 +1079,8 @@ int main() {
             phaseReverseStats.volumeProgramCompiles);
         assert(phaseForwardPixel[0] > phaseReversePixel[0] + 45 &&
                "changing only Phi with fixed D/sigma_t/sigma_s/C_v did not change native scattering");
-        assert(phaseForwardStats.volumeProgramCompiles == 1 &&
-               phaseReverseStats.volumeProgramCompiles == 1 &&
+        assert(phaseForwardStats.volumeProgramCompiles == 2 &&
+               phaseReverseStats.volumeProgramCompiles == 2 &&
                "distinct authored phase structures were not compiled independently");
 
         // Directionality itself is runtime input: keep the same Phi AST and move
@@ -1153,8 +1157,8 @@ int main() {
         renderer.composeVolumes();
         renderer.endFrame();
         const Renderer::FrameStats phaseStructureStats = renderer.frameStats();
-        assert(phaseStructureStats.volumeProgramCompiles == 1 &&
-               "structural Phi edit did not regenerate the volume program exactly once");
+        assert(phaseStructureStats.volumeProgramCompiles == 2 &&
+               "structural Phi edit did not regenerate both camera variants");
 
         // TIME: Phi=t changes only the admitted medium Timeline coordinate.
         auto phaseTimeNode = std::make_shared<OntoMath::MathNode>();
@@ -1285,7 +1289,7 @@ int main() {
                v4EmissivePixel[0] > v4EmissivePixel[1] + 35 &&
                v4EmissivePixel[0] > v4EmissivePixel[2] + 35 &&
                "authored E_v failed to produce visible native radiance without external illumination");
-        assert(v4EmissiveStats.volumeProgramCompiles == 1 &&
+        assert(v4EmissiveStats.volumeProgramCompiles == 2 &&
                "introducing independent E_v did not establish its own volume program");
 
         // VALUE ONLY on the same E_v AST: dim red emission in-place. This must
@@ -1358,8 +1362,8 @@ int main() {
         unsigned char timedDensityDim[4];
         readCentre(timedDensityDim);
         const Renderer::FrameStats timedDensityCompileStats = renderer.frameStats();
-        assert(timedDensityCompileStats.volumeProgramCompiles == 1 &&
-               "introducing D(p,t) did not compile its density structure exactly once");
+        assert(timedDensityCompileStats.volumeProgramCompiles == 2 &&
+               "introducing D(p,t) did not prepare both camera variants");
 
         timedMedium.temporalCoordinate = 1.0;
         timedMedium.temporalDelta = 0.95;
@@ -2067,12 +2071,175 @@ int main() {
         renderer.setRadianceSources({}, 0);
     }
 
+    // --- LEGACY ENVIRONMENT / DIRECT-TRANSPORT SEPARATION ------------------
+    // Compatibility environment illumination may reuse authored chi(p,t), but
+    // it is not source rho and it is not visibility. A zero-rho source with a
+    // blocker on its geometric path must therefore keep the same environment
+    // pixel when visibility is enabled.
+    {
+        auto environmentMat = materials.create("webgpu_environment_separation");
+        environmentMat->baseColor = glm::vec3(1.0f);
+        environmentMat->ambient = 0.2f;
+        environmentMat->diffuse = 1.0f;
+        environmentMat->specular = 0.0f;
+
+        Object environmentReceiver;
+        auto environmentSphere =
+            geom::SdfNode::leaf(geom::SdfPrim::Sphere, glm::vec3(0.55f));
+        environmentReceiver.setFieldShape(environmentSphere, glm::vec3(1.5f));
+        environmentReceiver.setMaterialId("material.webgpu_environment_separation");
+
+        auto zeroRhoNode = scalarNode(0.0);
+        OntoMath::Piecewise zeroRho =
+            OntoMath::Piecewise::continuous(zeroRhoNode);
+        auto redEnvironmentNode = vectorNode(1.0, 0.0, 0.0);
+        OntoMath::Piecewise redEnvironmentChroma =
+            OntoMath::Piecewise::continuous(redEnvironmentNode);
+
+        const glm::vec3 environmentSourcePos(-0.8f, 0.0f, 1.6f);
+        renderer.setRadianceSources({}, 0);
+        renderer.setRadianceField(&zeroRho, 4301);
+        renderer.setRadianceChroma(&redEnvironmentChroma, 4302);
+        renderer.setRadianceAngular(nullptr, 0);
+        renderer.setRadianceSourceCoefficients(1.0f, 0.2f, 0.8f, 0.0f);
+        renderer.setLight(environmentSourcePos,
+                          glm::vec3(0.2f),
+                          glm::vec3(0.8f),
+                          glm::vec3(0.0f));
+        renderer.setLightingEnabled(true);
+        renderer.setRadianceVisibilityEnabled(false);
+        renderer.setModel(glm::mat4(1.0f));
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        environmentReceiver.drawObject();
+        renderer.endFrame();
+        unsigned char environmentBaseline[4];
+        readCentre(environmentBaseline);
+        assert(environmentBaseline[0] > 35 &&
+               environmentBaseline[1] < 12 &&
+               environmentBaseline[2] < 12 &&
+               "zero-rho source lost its legacy environment illumination");
+
+        auto environmentBlocker =
+            geom::SdfNode::leaf(geom::SdfPrim::Sphere, glm::vec3(0.16f));
+        environmentBlocker.offset = glm::vec3(-0.4f, 0.0f, 1.075f);
+        environmentReceiver.setFieldShape(
+            geom::SdfNode::binary(
+                geom::SdfOp::Union, environmentSphere, environmentBlocker),
+            glm::vec3(1.5f));
+        renderer.setRadianceVisibilityEnabled(true);
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        environmentReceiver.drawObject();
+        renderer.endFrame();
+        unsigned char environmentBlocked[4];
+        readCentre(environmentBlocked);
+        std::printf("environment separation zero-rho baseline=(%d,%d,%d) blocked=(%d,%d,%d)\n",
+                    environmentBaseline[0], environmentBaseline[1], environmentBaseline[2],
+                    environmentBlocked[0], environmentBlocked[1], environmentBlocked[2]);
+        assert(abs(int(environmentBaseline[0]) - int(environmentBlocked[0])) <= 2 &&
+               abs(int(environmentBaseline[1]) - int(environmentBlocked[1])) <= 2 &&
+               abs(int(environmentBaseline[2]) - int(environmentBlocked[2])) <= 2 &&
+               "visibility or blocker geometry leaked into environment compatibility illumination");
+
+        renderer.setRadianceVisibilityEnabled(false);
+        renderer.setRadianceField(nullptr, 0);
+        renderer.setRadianceChroma(nullptr, 0);
+        renderer.setRadianceSourceCoefficients(1.0f, 0.2f, 0.8f, 1.0f);
+    }
+
+    // --- DEFAULT RESPONSE HAS NO HIGHLIGHT -----------------------------------
+    // The old source API may still carry independent diffuse/specular weights.
+    // The inherited material.default response reflects the diffuse one and adds
+    // no highlight, even at the angle where Blinn-Phong would peak.
+    {
+        auto legacyDirectMat = materials.create("webgpu_legacy_direct_migration");
+        legacyDirectMat->baseColor = glm::vec3(0.5f, 0.25f, 1.0f);
+        legacyDirectMat->ambient = 0.2f;
+        legacyDirectMat->diffuse = 0.8f;
+        legacyDirectMat->specular = 1.0f;
+        legacyDirectMat->shininess = 32.0f;
+        legacyDirectMat->responseExpr.reset();
+        legacyDirectMat->environmentResponseExpr.reset();
+
+        Object legacyDirectReceiver;
+        legacyDirectReceiver.setFieldShape(
+            geom::SdfNode::leaf(
+                geom::SdfPrim::Box, glm::vec3(0.55f, 0.55f, 0.55f)),
+            glm::vec3(1.0f));
+        legacyDirectReceiver.setMaterialId(
+            "material.webgpu_legacy_direct_migration");
+
+        auto legacyRhoNode = scalarNode(1.0);
+        OntoMath::Piecewise legacyRho =
+            OntoMath::Piecewise::continuous(legacyRhoNode);
+
+        renderer.setRadianceSources({}, 0);
+        renderer.setRadianceField(&legacyRho, 4401);
+        renderer.setRadianceChroma(nullptr, 0);
+        renderer.setRadianceAngular(nullptr, 0);
+        renderer.setRadianceVisibilityEnabled(false);
+        // Deliberately adversarial old API: diffuse and specular use
+        // DIFFERENT RGB chroma, so a surviving highlight would be visible.
+        renderer.setRadianceSourceCoefficients(1.0f, 0.0f, 0.2f, 0.4f);
+        renderer.setLight(glm::vec3(0.0f, 0.0f, 2.0f),
+                          glm::vec3(0.0f),
+                          glm::vec3(0.20f, 0.08f, 0.04f),
+                          glm::vec3(0.40f, 0.20f, 0.05f));
+        renderer.setLightingEnabled(true);
+        renderer.setModel(glm::mat4(1.0f));
+
+        const RenderMaterial legacyResolved =
+            resolveRenderMaterial(
+                "material.webgpu_legacy_direct_migration", {});
+        assert(legacyResolved.responseExpr &&
+               legacyResolved.responseExpr.get() ==
+                   materials.defaultMaterial()->responseExpr.get() &&
+               "legacy direct receiver did not inherit material.default response");
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        legacyDirectReceiver.drawObject();
+        renderer.endFrame();
+        unsigned char migratedLegacyPixel[4];
+        readCentre(migratedLegacyPixel);
+        std::printf(
+            "legacy direct migration pixel=(%d,%d,%d) expected~(26,5,10)\n",
+            migratedLegacyPixel[0], migratedLegacyPixel[1],
+            migratedLegacyPixel[2]);
+
+        // Exact front-center is (.10,.02,.04) -> (26,5,10). With the removed
+        // Blinn-Phong lobe it was (.50,.22,.09) -> (128,56,23).
+        assert(std::abs(int(migratedLegacyPixel[0]) - 26) <= 3 &&
+               std::abs(int(migratedLegacyPixel[1]) - 5) <= 3 &&
+               std::abs(int(migratedLegacyPixel[2]) - 10) <= 3 &&
+               "the default response must be diffuse only, with no highlight");
+
+        renderer.setRadianceField(nullptr, 0);
+        renderer.setRadianceSourceCoefficients(1.0f, 0.2f, 0.8f, 1.0f);
+        renderer.setLight(glm::vec3(0.0f, 0.0f, 2.0f),
+                          glm::vec3(0.2f),
+                          glm::vec3(0.8f),
+                          glm::vec3(1.0f));
+    }
+
     // --- RUNG 9 MATERIAL COPY-ON-WRITE CONTINUITY ---------------------------
     // Painting an Object creates its private Material. That operation may change
     // paint ownership; it must neither erase nor alias receiver-response truth.
     {
         auto sharedResponseMat = materials.create("webgpu_rung9_cow_shared");
-        auto sharedResponseRoot = vectorNode(0.8, 0.2, 0.1);
+        assert(sharedResponseMat->setDynamicProperty(
+            "roughness", PropertyValue(0.42f)));
+
+        auto sharedResponseRoot = std::make_shared<OntoMath::MathNode>();
+        sharedResponseRoot->op = OntoMath::MathNode::Op::VectorConstruct;
+        auto roughnessBind = std::make_unique<OntoMath::MathNode>();
+        roughnessBind->op = OntoMath::MathNode::Op::Bind;
+        roughnessBind->propertyPath = "roughness";
+        sharedResponseRoot->children.push_back(std::move(roughnessBind));
+        sharedResponseRoot->children.push_back(
+            std::make_unique<OntoMath::MathNode>(*scalarNode(0.2)));
+        sharedResponseRoot->children.push_back(
+            std::make_unique<OntoMath::MathNode>(*scalarNode(0.1)));
         sharedResponseMat->responseExpr = std::make_shared<OntoMath::Piecewise>(
             OntoMath::Piecewise::continuous(sharedResponseRoot));
         sharedResponseMat->bumpResponseRevision();
@@ -2095,6 +2262,33 @@ int main() {
         assert(privateResponseMat->responseExpr.get() !=
                    sharedResponseMat->responseExpr.get() &&
                "Material copy-on-write aliased the response Piecewise object");
+
+        PropertyValue privateRoughness;
+        PropertyValue sharedRoughness;
+        assert(privateResponseMat->getDynamicProperty(
+                   "roughness", privateRoughness) &&
+               sharedResponseMat->getDynamicProperty(
+                   "roughness", sharedRoughness) &&
+               "Material copy-on-write dropped an authored response Bind input");
+        double privateRoughNumber = 0.0;
+        double sharedRoughNumber = 0.0;
+        assert(propertyValueToNumber(privateRoughness, privateRoughNumber) &&
+               propertyValueToNumber(sharedRoughness, sharedRoughNumber) &&
+               std::abs(privateRoughNumber - 0.42) < 1e-6 &&
+               std::abs(sharedRoughNumber - 0.42) < 1e-6);
+
+        assert(PropertyPath::parse("roughness").setValue(
+                   *privateResponseMat, PropertyValue(0.15f)) ==
+               PropertyPath::PathResult::Ok);
+        assert(privateResponseMat->getDynamicProperty(
+                   "roughness", privateRoughness) &&
+               sharedResponseMat->getDynamicProperty(
+                   "roughness", sharedRoughness));
+        assert(propertyValueToNumber(privateRoughness, privateRoughNumber) &&
+               propertyValueToNumber(sharedRoughness, sharedRoughNumber) &&
+               std::abs(privateRoughNumber - 0.15) < 1e-6 &&
+               std::abs(sharedRoughNumber - 0.42) < 1e-6 &&
+               "editing the private scalar Bind input mutated the shared Material");
 
         privateResponseMat->responseExpr->pieces[0].mathNode =
             vectorNode(0.1, 0.2, 0.9);
@@ -2217,6 +2411,127 @@ int main() {
                "two otherwise-identical receivers differing only in authored response "
                "did not yield different native pixels");
 
+        // ENVIRONMENT EDIT, for a Field and a mesh: the reflected environment is a
+        // second authored equation with its own remembered layout and values.
+        for (const bool asMesh : {false, true}) {
+            const std::string name = asMesh ? "webgpu_env_edit_mesh" : "webgpu_env_edit_field";
+            auto envMat = materials.create(name);
+            envMat->responseExpr = std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(vectorNode(0.0, 0.0, 0.0)));
+            envMat->environmentResponseExpr = std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(vectorNode(1.0, 0.03, 0.03)));
+            Object envReceiver;
+            // A new Object is a cube, which draws as a mesh.
+            if (!asMesh) envReceiver.setFieldShape(
+                geom::SdfNode::leaf(geom::SdfPrim::Sphere, glm::vec3(0.55f)), glm::vec3(1.0f));
+            envReceiver.setMaterialId("material." + name);
+            const auto drawEnv = [&](unsigned char out[4]) {
+                renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+                envReceiver.drawObject();
+                renderer.endFrame();
+                readCentre(out);
+            };
+            unsigned char envRed[4], envBlue[4];
+            drawEnv(envRed);
+            auto& stored = *envMat->environmentResponseExpr->pieces[0].mathNode;
+            stored.children[0]->scalarForm.terms[0].coefficient = 0.03;
+            stored.children[2]->scalarForm.terms[0].coefficient = 1.0;
+            envMat->bumpEnvironmentResponseRevision();
+            drawEnv(envBlue);
+            std::printf("environment edit (%s) (%d,%d,%d) -> (%d,%d,%d)\n",
+                        asMesh ? "mesh" : "field", envRed[0], envRed[1], envRed[2],
+                        envBlue[0], envBlue[1], envBlue[2]);
+            assert(envRed[0] > envRed[2] + 70 && envBlue[2] > envBlue[0] + 70 &&
+                   "an in-place environment equation edit did not reach the surface");
+        }
+
+        // BLENDED ORDER: meshes draw in the order they were submitted, never in the
+        // order they sit in memory. The far quad is submitted first from the HIGHER
+        // address; drawn by address, the near quad's depth would erase it.
+        {
+            geom::TessMesh quads[2];
+            const auto corner = [](float x, float y) {
+                return geom::TessVertex{{x, y, 0}, {0, 0, 1}, {0, 0}};
+            };
+            for (auto& quad : quads)
+                quad.tris = {corner(-1, -1), corner(1, -1), corner(1, 1),
+                             corner(-1, -1), corner(1, 1), corner(-1, 1)};
+            RenderMaterial glass;
+            glass.opacity = 0.5f;
+            glass.responseExpr = std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(vectorNode(0.0, 0.0, 0.0)));
+            glass.environmentResponseExpr = std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(vectorNode(1.0, 0.0, 0.0)));
+            RenderMaterial nearGlass = glass;
+            nearGlass.environmentResponseExpr = std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(vectorNode(0.0, 0.0, 1.0)));
+            renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+            renderer.setModel(glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, -1)));
+            renderer.drawMesh(quads[1], glass);
+            renderer.setModel(glm::mat4(1.0f));
+            renderer.drawMesh(quads[0], nearGlass);
+            renderer.endFrame();
+            unsigned char blended[4];
+            readCentre(blended);
+            std::printf("blended submission order (%d,%d,%d)\n",
+                        blended[0], blended[1], blended[2]);
+            assert(blended[0] > 40 && blended[2] > 100 &&
+                   "a surface behind glass was lost to memory-address draw order");
+
+            // SOLID AND SEE-THROUGH TOGETHER: only a surface whose opacity and texture
+            // are both fully opaque is drawn with blending off, and those go first, so
+            // glass shows the solid surface behind it whichever was submitted first.
+            RenderMaterial solid = glass;
+            solid.opacity = 1.0f;
+            const auto drawPair = [&](const RenderMaterial& front, const RenderMaterial& back,
+                                      bool frontFirst, unsigned char out[4]) {
+                renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 1, 0, 1));
+                for (const bool drawFront : {frontFirst, !frontFirst}) {
+                    renderer.setModel(glm::translate(glm::mat4(1.0f),
+                                                     glm::vec3(0, 0, drawFront ? 0 : -1)));
+                    renderer.drawMesh(quads[drawFront ? 0 : 1], drawFront ? front : back);
+                }
+                renderer.endFrame();
+                readCentre(out);
+            };
+            RenderMaterial nearSolid = nearGlass;
+            nearSolid.opacity = 1.0f;
+            for (const bool frontFirst : {false, true}) {
+                unsigned char mixed[4], covered[4];
+                drawPair(nearGlass, solid, frontFirst, mixed);
+                const uint32_t mixedSolid = renderer.frameStats().meshSolidDrawCalls;
+                drawPair(nearSolid, solid, frontFirst, covered);
+                std::printf("glass over solid (%d,%d,%d), solid over solid (%d,%d,%d)\n",
+                            mixed[0], mixed[1], mixed[2], covered[0], covered[1], covered[2]);
+                assert(mixedSolid == 1 && renderer.frameStats().meshSolidDrawCalls == 2 &&
+                       "opacity did not choose the right drawing path");
+                assert(mixed[0] > 100 && mixed[1] < 5 && mixed[2] > 100 &&
+                       "glass did not show the solid surface behind it");
+                assert(covered[0] < 5 && covered[1] < 5 && covered[2] > 200 &&
+                       "a solid surface let something behind it through");
+            }
+
+            // PAINTED ALPHA: a texture decides too, and a partial repaint that adds a
+            // clear texel moves the surface back to blending.
+            std::vector<uint8_t> paint(8 * 8 * 4, 255);
+            const TextureHandle canvas = renderer.uploadTexture(0, paint.data(), 8, 8);
+            RenderMaterial painted = nearSolid;
+            painted.textureId = canvas;
+            unsigned char seen[4];
+            drawPair(painted, solid, false, seen);
+            assert(renderer.frameStats().meshSolidDrawCalls == 2 && seen[0] < 5 &&
+                   "an opaque texture was not drawn solid");
+            // quad corners all use uv (0,0), so clear the block around that texel.
+            for (int y = 0; y < 2; ++y)
+                for (int x = 0; x < 2; ++x) paint[(y * 8 + x) * 4 + 3] = 0;
+            renderer.uploadTextureRegion(canvas, paint.data(), 8, 8, 0, 0, 2, 2);
+            drawPair(painted, solid, false, seen);
+            std::printf("painted hole shows (%d,%d,%d)\n", seen[0], seen[1], seen[2]);
+            assert(renderer.frameStats().meshSolidDrawCalls == 1 && seen[0] > 100 &&
+                   "a clear texel painted into a texture did not show what is behind it");
+            renderer.releaseTexture(canvas);
+        }
+
         // SOURCE VALUE EDIT ONLY: dim rho while preserving the response AST
         // byte-for-byte. Incident light may change the answer; it may not rewrite
         // the receiver's mathematics or force a response structural compile.
@@ -2311,6 +2626,182 @@ int main() {
         renderer.setRadianceVisibilityEnabled(false);
     }
 
+    // --- DEFAULT DIRECT RESPONSE INHERITANCE / LOCAL BINDINGS ----------------
+    // A legacy Material has no local response AST. Resolution must inherit the
+    // default authored equation while binding THIS Material's coefficients.
+    // Equation inheritance is not value inheritance.
+    {
+        auto legacyInherited = materials.create("webgpu_default_response_inheritance");
+        legacyInherited->responseExpr.reset();
+        legacyInherited->environmentResponseExpr.reset();
+        legacyInherited->diffuse = 0.31f;
+        legacyInherited->specular = 0.27f;
+        legacyInherited->shininess = 11.0f;
+        legacyInherited->ambient = 0.09f;
+
+        auto defaultMaterial = materials.defaultMaterial();
+        assert(defaultMaterial && defaultMaterial->responseExpr &&
+               defaultMaterial->environmentResponseExpr);
+
+        const RenderMaterial resolvedInherited =
+            resolveRenderMaterial(
+                "material.webgpu_default_response_inheritance", {});
+        assert(resolvedInherited.responseExpr &&
+               resolvedInherited.responseExpr.get() ==
+                   defaultMaterial->responseExpr.get() &&
+               "legacy Material did not inherit the authored default direct equation");
+        assert(resolvedInherited.environmentResponseExpr &&
+               resolvedInherited.environmentResponseExpr.get() ==
+                   defaultMaterial->environmentResponseExpr.get() &&
+               "legacy Material did not inherit the authored default environment equation");
+
+        const auto readBoundNumber = [&](const char* path) {
+            const auto it = resolvedInherited.responseBindings.find(path);
+            assert(it != resolvedInherited.responseBindings.end());
+            double value = 0.0;
+            assert(propertyValueToNumber(it->second, value));
+            return value;
+        };
+        assert(std::abs(readBoundNumber("diffuse") - 0.31) < 1e-6 &&
+               std::abs(readBoundNumber("ambient") - 0.09) < 1e-6 &&
+               "inherited response equation bound default Material values instead of receiver values");
+        assert(resolvedInherited.responseBindings.count("specular") == 0 &&
+               resolvedInherited.responseBindings.count("shininess") == 0 &&
+               "the default response must not depend on specular or shininess");
+
+        auto localRoot = vectorNode(0.2, 0.3, 0.4);
+        legacyInherited->responseExpr =
+            std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(localRoot));
+        legacyInherited->bumpResponseRevision();
+        const RenderMaterial resolvedLocal =
+            resolveRenderMaterial(
+                "material.webgpu_default_response_inheritance", {});
+        assert(resolvedLocal.responseExpr.get() ==
+                   legacyInherited->responseExpr.get() &&
+               resolvedLocal.responseExpr.get() !=
+                   defaultMaterial->responseExpr.get() &&
+               "explicit local response did not remain sovereign over the default");
+        assert(!resolvedLocal.environmentResponseExpr &&
+               "explicit direct response secretly inherited legacy environment response");
+    }
+
+    // --- AD-21 MATERIAL RESPONSE PROPERTY BIND -------------------------------
+    // The response AST stays byte-for-byte fixed while an ordinary Material
+    // Property changes through PropertyPath. resolveRenderMaterial must refresh
+    // the bound parameter value without a response revision bump or WGSL compile.
+    {
+        auto boundMat = materials.create("webgpu_response_bind_witness");
+        boundMat->baseColor = glm::vec3(1.0f);
+        boundMat->ambient = 0.0f;
+        boundMat->diffuse = 1.0f;
+        boundMat->specular = 0.0f;
+
+        auto boundRoot = std::make_shared<OntoMath::MathNode>();
+        boundRoot->op = OntoMath::MathNode::Op::VectorConstruct;
+        auto boundDiffuse = std::make_unique<OntoMath::MathNode>();
+        boundDiffuse->op = OntoMath::MathNode::Op::Bind;
+        boundDiffuse->propertyPath = "diffuse";
+        boundRoot->children.push_back(std::move(boundDiffuse));
+        boundRoot->children.push_back(
+            std::make_unique<OntoMath::MathNode>(*scalarNode(0.0)));
+        boundRoot->children.push_back(
+            std::make_unique<OntoMath::MathNode>(*scalarNode(0.0)));
+        boundMat->responseExpr = std::make_shared<OntoMath::Piecewise>(
+            OntoMath::Piecewise::continuous(boundRoot));
+        boundMat->bumpResponseRevision();
+        const uint32_t boundResponseRevision = boundMat->getResponseRevision();
+        const std::string boundResponseJson = boundMat->responseExpr->toJson().dump();
+
+        Object boundReceiver;
+        boundReceiver.setFieldShape(
+            geom::SdfNode::leaf(geom::SdfPrim::Sphere, glm::vec3(0.55f)),
+            glm::vec3(1.0f));
+        boundReceiver.setMaterialId("material.webgpu_response_bind_witness");
+
+        auto boundRhoRoot = scalarNode(1.0);
+        OntoMath::Piecewise boundRho =
+            OntoMath::Piecewise::continuous(boundRhoRoot);
+        renderer.setRadianceSources({}, 0);
+        renderer.setRadianceChroma(nullptr, 0);
+        renderer.setRadianceAngular(nullptr, 0);
+        renderer.setRadianceVisibilityEnabled(false);
+        renderer.setRadianceField(&boundRho, 5101);
+        renderer.setLight(glm::vec3(0.0f, 0.0f, 2.0f),
+                          glm::vec3(0.0f),
+                          glm::vec3(0.8f),
+                          glm::vec3(0.0f));
+        renderer.setLightingEnabled(true);
+        renderer.setModel(glm::mat4(1.0f));
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        boundReceiver.drawObject();
+        renderer.endFrame();
+        unsigned char boundBright[4];
+        readCentre(boundBright);
+        const Renderer::FrameStats boundFirstStats = renderer.frameStats();
+        assert(boundBright[0] > 120 &&
+               "Material Property Bind did not reach the native receiver pixel");
+        assert(boundFirstStats.sdfProgramCompiles == 1 &&
+               "first Property-Bound response draw did not compile exactly once");
+
+        assert(PropertyPath::parse("diffuse").setValue(
+                   *boundMat, PropertyValue(0.18f)) == PropertyPath::PathResult::Ok);
+        assert(boundMat->getResponseRevision() == boundResponseRevision &&
+               boundMat->responseExpr->toJson().dump() == boundResponseJson &&
+               "ordinary bound-property edit mutated response structure/revision");
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        boundReceiver.drawObject();
+        renderer.endFrame();
+        unsigned char boundDim[4];
+        readCentre(boundDim);
+        const Renderer::FrameStats boundValueStats = renderer.frameStats();
+        std::printf("AD-21 response Bind red %d -> %d; compiles=%u cacheHits=%u paramBytes=%zu\n",
+                    boundBright[0], boundDim[0],
+                    boundValueStats.sdfProgramCompiles,
+                    boundValueStats.sdfProgramCacheHits,
+                    boundValueStats.sdfParameterBytesUploaded);
+        assert(boundBright[0] > boundDim[0] + 60 &&
+               "live Material Property Bind edit did not refresh native response value");
+        assert(boundValueStats.sdfProgramCompiles == 0 &&
+               boundValueStats.sdfProgramCacheHits >= 1 &&
+               boundValueStats.sdfParameterBytesUploaded > 0 &&
+               "Property Bind value edit recompiled WGSL or reused stale parameters");
+
+        renderer.setRadianceField(nullptr, 0);
+    }
+
+    // --- Rung-8 WebGPU begin2D native pixel witness ----------------------------
+    // Production begin2D now consumes OntoMath's top-left ZO orthographic
+    // projection. Draw only the top-left quarter and prove through GPU readback
+    // that y=0 is still the framebuffer top rather than silently flipping.
+    {
+        const float halfW = static_cast<float>(W) * 0.5f;
+        const float halfH = static_cast<float>(H) * 0.5f;
+        const std::vector<glm::vec2> topLeftQuad = {
+            {0.0f, 0.0f}, {halfW, 0.0f}, {halfW, halfH},
+            {0.0f, 0.0f}, {halfW, halfH}, {0.0f, halfH},
+        };
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        renderer.begin2D(W, H);
+        renderer.drawTris2D(topLeftQuad, glm::vec4(1, 0, 1, 1));
+        renderer.end2D();
+        renderer.endFrame();
+
+        unsigned char topLeft2D[4];
+        unsigned char bottomLeft2D[4];
+        readAt(2, 2, topLeft2D);
+        readAt(2, H - 3, bottomLeft2D);
+        assert(topLeft2D[0] > 240 && topLeft2D[2] > 240 &&
+               topLeft2D[1] < 15 &&
+               "OntoMath-authored begin2D projection did not cover the top-left quarter");
+        assert(bottomLeft2D[0] < 15 && bottomLeft2D[1] < 15 &&
+               bottomLeft2D[2] < 15 &&
+               "OntoMath-authored begin2D projection flipped or stretched screen-space Y");
+    }
+
     // --- An unpainted cube draws as ONE merged mesh; painting a single face
     // must drop it straight back to the six-face path (remediation plan Phase
     // 4.2). This is the guard the plan calls for: the merge decision reads the
@@ -2338,6 +2829,309 @@ int main() {
         std::printf("single-face-painted cube draw calls = %d\n", paintedDrawCalls);
         assert(paintedDrawCalls == 6 &&
                "a single painted face must fall back to the six-draw path, not merge over the paint");
+    }
+
+    // --- AUTHORED RECEIVER LAW ON ORDINARY TRIANGLE MESH -------------------
+    // Rasterization may discover the surface, but it must execute the same
+    // Material response mathematics as the SDF path. A live Bind edit changes
+    // only response parameter bytes, never the mesh WGSL/pipeline.
+    {
+        auto meshResponseMat = materials.create("webgpu_mesh_response_witness");
+        meshResponseMat->baseColor = glm::vec3(1.0f);
+        meshResponseMat->ambient = 0.0f;
+        meshResponseMat->diffuse = 0.82f;
+        meshResponseMat->specular = 0.0f;
+
+        auto meshResponseRoot = std::make_shared<OntoMath::MathNode>();
+        meshResponseRoot->op = OntoMath::MathNode::Op::VectorConstruct;
+        auto meshDiffuseBind = std::make_unique<OntoMath::MathNode>();
+        meshDiffuseBind->op = OntoMath::MathNode::Op::Bind;
+        meshDiffuseBind->propertyPath = "diffuse";
+        meshResponseRoot->children.push_back(std::move(meshDiffuseBind));
+        meshResponseRoot->children.push_back(
+            std::make_unique<OntoMath::MathNode>(*scalarNode(0.0)));
+        meshResponseRoot->children.push_back(
+            std::make_unique<OntoMath::MathNode>(*scalarNode(0.0)));
+        meshResponseMat->responseExpr =
+            std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(meshResponseRoot));
+        meshResponseMat->environmentResponseExpr.reset();
+        meshResponseMat->bumpResponseRevision();
+        const uint32_t meshResponseRevision =
+            meshResponseMat->getResponseRevision();
+        const std::string meshResponseJson =
+            meshResponseMat->responseExpr->toJson().dump();
+
+        Object meshReceiver;
+        meshReceiver.setMaterialId("material.webgpu_mesh_response_witness");
+
+        renderer.setLightingEnabled(true);
+        renderer.setLight(glm::vec3(0.0f, 0.0f, 2.0f),
+                          glm::vec3(0.2f),
+                          glm::vec3(0.8f),
+                          glm::vec3(1.0f));
+        renderer.setModel(glm::mat4(1.0f));
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        meshReceiver.drawObject();
+        renderer.endFrame();
+        unsigned char meshBright[4];
+        readCentre(meshBright);
+        const Renderer::FrameStats meshFirstStats = renderer.frameStats();
+        std::printf(
+            "mesh authored response bright=(%d,%d,%d) compiles=%u paramBytes=%zu\n",
+            meshBright[0], meshBright[1], meshBright[2],
+            meshFirstStats.meshProgramCompiles,
+            meshFirstStats.meshParameterBytesUploaded);
+        assert(meshBright[0] > 175 &&
+               meshBright[1] < 20 &&
+               meshBright[2] < 20 &&
+               "ordinary mesh did not execute its authored Material response");
+        assert(meshFirstStats.meshProgramCompiles == 1 &&
+               meshFirstStats.meshParameterBytesUploaded > 0 &&
+               "first authored mesh response did not compile/upload its receiver program");
+
+        assert(PropertyPath::parse("diffuse").setValue(
+                   *meshResponseMat, PropertyValue(0.18f)) ==
+               PropertyPath::PathResult::Ok);
+        assert(meshResponseMat->getResponseRevision() == meshResponseRevision &&
+               meshResponseMat->responseExpr->toJson().dump() == meshResponseJson &&
+               "bound mesh Material edit mutated receiver structure/revision");
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        meshReceiver.drawObject();
+        renderer.endFrame();
+        unsigned char meshDim[4];
+        readCentre(meshDim);
+        const Renderer::FrameStats meshValueStats = renderer.frameStats();
+        std::printf(
+            "mesh authored response dim=(%d,%d,%d) compiles=%u paramBytes=%zu\n",
+            meshDim[0], meshDim[1], meshDim[2],
+            meshValueStats.meshProgramCompiles,
+            meshValueStats.meshParameterBytesUploaded);
+        assert(meshBright[0] > meshDim[0] + 110 &&
+               meshDim[0] >= 35 && meshDim[0] <= 60 &&
+               "mesh Bind value edit did not refresh the authored receiver pixel");
+        assert(meshValueStats.meshProgramCompiles == 0 &&
+               meshValueStats.meshParameterBytesUploaded > 0 &&
+               meshValueStats.meshProgramRefusals == 0 &&
+               "mesh Bind value edit recompiled or refused instead of refreshing parameters");
+    }
+
+    // --- MESH / IMPLICIT RECEIVER-LAW REPRESENTATION PARITY ----------------
+    // Geometry representation may change how the surface interaction is found.
+    // It must not change the Material response law that owns the pixel.
+    {
+        auto parityMat = materials.create("webgpu_mesh_sdf_response_parity");
+        parityMat->baseColor = glm::vec3(1.0f);
+
+        auto parityRoot = vectorNode(0.23, 0.61, 0.37);
+        parityMat->responseExpr =
+            std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(parityRoot));
+        parityMat->environmentResponseExpr.reset();
+        parityMat->bumpResponseRevision();
+
+        Object meshSphere;
+        meshSphere.setShapeKind(Object::ShapeKind::Sphere);
+        meshSphere.setRenderMode(Object::RenderMode::Mesh);
+        meshSphere.setMaterialId(
+            "material.webgpu_mesh_sdf_response_parity");
+
+        Object implicitSphere;
+        implicitSphere.setShapeKind(Object::ShapeKind::Sphere);
+        implicitSphere.setRenderMode(Object::RenderMode::Auto);
+        implicitSphere.setMaterialId(
+            "material.webgpu_mesh_sdf_response_parity");
+
+        auto parityRhoRoot = scalarNode(1.0);
+        OntoMath::Piecewise parityRho =
+            OntoMath::Piecewise::continuous(parityRhoRoot);
+        renderer.setRadianceSources({}, 0);
+        renderer.setRadianceField(&parityRho, 6201);
+        renderer.setRadianceChroma(nullptr, 0);
+        renderer.setRadianceAngular(nullptr, 0);
+        renderer.setRadianceVisibilityEnabled(false);
+        renderer.setLight(glm::vec3(0.0f, 0.0f, 2.0f),
+                          glm::vec3(0.0f),
+                          glm::vec3(0.8f),
+                          glm::vec3(0.0f));
+        renderer.setLightingEnabled(true);
+        renderer.setModel(glm::mat4(1.0f));
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        meshSphere.drawObject();
+        renderer.endFrame();
+        unsigned char meshRepresentation[4];
+        readCentre(meshRepresentation);
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        implicitSphere.drawObject();
+        renderer.endFrame();
+        unsigned char implicitRepresentation[4];
+        readCentre(implicitRepresentation);
+
+        std::printf(
+            "surface-response parity mesh=(%d,%d,%d) implicit=(%d,%d,%d)\n",
+            meshRepresentation[0], meshRepresentation[1],
+            meshRepresentation[2], implicitRepresentation[0],
+            implicitRepresentation[1], implicitRepresentation[2]);
+
+        assert(meshRepresentation[0] > 45 &&
+               meshRepresentation[1] > 135 &&
+               meshRepresentation[2] > 75 &&
+               "mesh representation did not produce the authored receiver RGB");
+        assert(std::abs(int(meshRepresentation[0]) -
+                        int(implicitRepresentation[0])) <= 3 &&
+               std::abs(int(meshRepresentation[1]) -
+                        int(implicitRepresentation[1])) <= 3 &&
+               std::abs(int(meshRepresentation[2]) -
+                        int(implicitRepresentation[2])) <= 3 &&
+               "mesh and implicit representations disagreed on the same authored Material response");
+
+        renderer.setRadianceField(nullptr, 0);
+    }
+
+    // --- REPRESENTATION-INDEPENDENT AUTHORED SOURCE TRANSPORT ---------------
+    // Receiver law is deliberately just canonical incidentRadiance. Constant
+    // rho/chi/alpha remove geometry-dependent lobe/normal differences, so mesh
+    // and implicit representations must witness the same Source -> Receiver
+    // transport while visibility is explicitly disabled (V=1).
+    {
+        auto transportMat =
+            materials.create("webgpu_source_transport_parity");
+        transportMat->baseColor = glm::vec3(1.0f);
+
+        auto incidentRoot = std::make_shared<OntoMath::MathNode>();
+        incidentRoot->op = OntoMath::MathNode::Op::ValueLeaf;
+        incidentRoot->variableName = OntoMath::kIncidentRadianceVar;
+        transportMat->responseExpr =
+            std::make_shared<OntoMath::Piecewise>(
+                OntoMath::Piecewise::continuous(incidentRoot));
+        transportMat->environmentResponseExpr.reset();
+        transportMat->bumpResponseRevision();
+
+        Object meshTransport;
+        meshTransport.setShapeKind(Object::ShapeKind::Sphere);
+        meshTransport.setRenderMode(Object::RenderMode::Mesh);
+        meshTransport.setMaterialId(
+            "material.webgpu_source_transport_parity");
+
+        Object implicitTransport;
+        implicitTransport.setShapeKind(Object::ShapeKind::Sphere);
+        implicitTransport.setRenderMode(Object::RenderMode::Auto);
+        implicitTransport.setMaterialId(
+            "material.webgpu_source_transport_parity");
+
+        auto rhoRoot = scalarNode(0.8);
+        auto chiRoot = vectorNode(0.25, 0.75, 0.50);
+        auto alphaRoot = scalarNode(0.75);
+        OntoMath::Piecewise rho =
+            OntoMath::Piecewise::continuous(rhoRoot);
+        OntoMath::Piecewise chi =
+            OntoMath::Piecewise::continuous(chiRoot);
+        OntoMath::Piecewise alpha =
+            OntoMath::Piecewise::continuous(alphaRoot);
+
+        Rendering::RadianceSourceBinding source;
+        source.producerId = "webgpu-source-transport-parity";
+        source.position = glm::vec3(0.0f, 0.0f, 2.0f);
+        source.radianceExpr = &rho;
+        source.radianceRevision = 1;
+        source.chromaExpr = &chi;
+        source.chromaRevision = 1;
+        source.angularExpr = &alpha;
+        source.angularRevision = 1;
+        source.temporalCoordinate = 0.0;
+        source.temporalDelta = 0.0;
+        source.enabled = true;
+
+        renderer.setRadianceField(nullptr, 0);
+        renderer.setRadianceChroma(nullptr, 0);
+        renderer.setRadianceAngular(nullptr, 0);
+        renderer.setRadianceSources({source}, 7301);
+        renderer.setRadianceVisibilityEnabled(false);
+        renderer.setLightingEnabled(true);
+        renderer.setModel(glm::mat4(1.0f));
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        meshTransport.drawObject();
+        renderer.endFrame();
+        unsigned char sourceMeshA[4];
+        readCentre(sourceMeshA);
+        const Renderer::FrameStats sourceMeshAStats =
+            renderer.frameStats();
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        implicitTransport.drawObject();
+        renderer.endFrame();
+        unsigned char sourceImplicitA[4];
+        readCentre(sourceImplicitA);
+
+        std::printf(
+            "source transport mesh=(%d,%d,%d) implicit=(%d,%d,%d) compiles=%u\n",
+            sourceMeshA[0], sourceMeshA[1], sourceMeshA[2],
+            sourceImplicitA[0], sourceImplicitA[1], sourceImplicitA[2],
+            sourceMeshAStats.meshProgramCompiles);
+
+        // Expected linear output is approximately (0.15, 0.45, 0.30).
+        assert(sourceMeshA[0] >= 32 && sourceMeshA[0] <= 46 &&
+               sourceMeshA[1] >= 108 && sourceMeshA[1] <= 122 &&
+               sourceMeshA[2] >= 70 && sourceMeshA[2] <= 84 &&
+               "mesh did not consume authored chi * rho * alpha source transport");
+        assert(std::abs(int(sourceMeshA[0]) -
+                        int(sourceImplicitA[0])) <= 3 &&
+               std::abs(int(sourceMeshA[1]) -
+                        int(sourceImplicitA[1])) <= 3 &&
+               std::abs(int(sourceMeshA[2]) -
+                        int(sourceImplicitA[2])) <= 3 &&
+               "mesh and implicit surfaces disagree on authored rho/chi/alpha transport");
+
+        // VALUE ONLY: halve rho. Source-set structure remains identical; the
+        // mesh pipeline must survive while only the combined parameter stream
+        // changes.
+        rhoRoot->scalarForm.terms[0].coefficient = 0.4;
+        source.radianceRevision = 2;
+        renderer.setRadianceSources({source}, 7302);
+
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        meshTransport.drawObject();
+        renderer.endFrame();
+        unsigned char sourceMeshB[4];
+        readCentre(sourceMeshB);
+        const Renderer::FrameStats sourceMeshBStats =
+            renderer.frameStats();
+
+        assert(sourceMeshA[0] > sourceMeshB[0] + 15 &&
+               sourceMeshA[1] > sourceMeshB[1] + 45 &&
+               sourceMeshA[2] > sourceMeshB[2] + 28 &&
+               "numeric rho edit did not reach ordinary mesh source transport");
+        assert(sourceMeshBStats.meshProgramCompiles == 0 &&
+               sourceMeshBStats.meshProgramRefusals == 0 &&
+               sourceMeshBStats.meshParameterBytesUploaded > 0 &&
+               "numeric rho edit recompiled/refused mesh WGSL instead of refreshing source params");
+
+        // VISIBILITY UNKNOWN: mesh has no representation-independent scene
+        // visibility query yet. It must therefore refuse direct V rather than
+        // silently substituting V=1. Environment response is absent here, so
+        // the direct-only pixel becomes black and telemetry records the skip.
+        renderer.setRadianceVisibilityEnabled(true);
+        renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 0, 0, 1));
+        meshTransport.drawObject();
+        renderer.endFrame();
+        unsigned char sourceMeshVisibilityUnknown[4];
+        readCentre(sourceMeshVisibilityUnknown);
+        const Renderer::FrameStats sourceVisibilityStats =
+            renderer.frameStats();
+
+        assert(sourceMeshVisibilityUnknown[0] < 5 &&
+               sourceMeshVisibilityUnknown[1] < 5 &&
+               sourceMeshVisibilityUnknown[2] < 5 &&
+               sourceVisibilityStats.meshVisibilityUnknownDirectSkips > 0 &&
+               "mesh silently substituted V=1 when authored visibility was requested");
+
+        renderer.setRadianceVisibilityEnabled(false);
+        renderer.setRadianceSources({}, 0);
     }
 
     {

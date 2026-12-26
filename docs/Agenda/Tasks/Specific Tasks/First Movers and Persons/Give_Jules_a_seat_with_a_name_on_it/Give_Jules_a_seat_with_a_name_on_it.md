@@ -93,3 +93,14 @@ work-item feed, `directed-by: none — self-selected work item`. Unrecorded is t
 This is also the instrument for **(a)**, still owed: if the director line is usually non-empty, Jules acts under
 a director's authorship and Zach need only ratify that; if it is usually `none — self-selected`, (a) is urgent.
 Measure first, rule second. **(a) remains Zach's to decide.**
+
+
+## Preserved Agenda entry 286
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ⚑ AUTHOR — **Give Jules a seat with a name on it** — seat granted 2026-09-07 (Jules is *capacity*: ~100 VM sessions/day that the other agents direct); per-PR model attribution is dropped as unobtainable (the platform hides it after session start), while the per-PR **director** is obtainable and recorded nowhere (2026-09-24), and standing-in-`Identity/` is still owed. → [full task](Specific%20Tasks/First%20Movers%20and%20Persons/Give_Jules_a_seat_with_a_name_on_it/Give_Jules_a_seat_with_a_name_on_it.md) Zach: I'd add Jules like infrastructure or a massive workforce of junior engineers
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

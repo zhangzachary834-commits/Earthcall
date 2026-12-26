@@ -215,14 +215,48 @@ from it — manifesto requirement satisfied structurally).
 
 ### 2b. `ActionNode`
 
+**Archived fields.** [Archive v10.2](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#disk-backed-field-history) adds fieldToArchive and fieldFromArchive to CodecTransform. In bindTogether, restoration must validate during staging and publication must succeed before any Property commit. A digest proves content integrity only. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T17:59:55-08:00 PST.*
+
+**Typed field conversions.** [On Demand v10.1](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#on-demand-history-decoding) extends CodecTransform and grouped value updates. A group can stage scalar copies alongside fieldToJson or fieldFromJson on plain dynamic slots. Value conversion and cell rebinding cannot be mixed. An afterWrite pair can run an ordinary Sequence after one successful bindTogether group. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-21T00:24:18-08:00 PST.*
+
+**Coordinated saving.** Garden Room sends the Zones in a single route save list through [one native save group](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#coordinated-zone-saving). Separate actions, later arrival effects and bulk session persistence remain separate boundaries. Recovery publishes prepared documents without firing the Laws again. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T08:48:56-08:00 PST.*
+
+**Restoring membership.** For an Object borrowed from another Zone’s roster, the [identity store](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#cross-zone-membership-after-restart) records the source Zone on the retained Formation record. Hydration selects the actual source Object before the Law evaluates. This storage reference does not change the role selector or confer authority. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T22:09:10-08:00 PST.*
+
+**Relation-selected membership.** A checked Garden Room route can require `readSet.continuousRoleMembers` claims. Each [claim](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#relation-selected-membership) selects a directed outgoing role of a loaded Zone and a separately named retained Formation in a loaded Zone. The original edge and participant must still resolve at publication. Direct membership must hold throughout. The grouped transfer keeps its own access checks. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T22:01:14-08:00 PST.*
+
+**Named participant continuity.** Garden Room [checked routes](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#named-participant-continuity) may declare `readSet.continuousSourceMembers` as a nonempty list of mandatory claims. Each names a unique pinned source Object by identifier and selects `via` equal to `roster` or `formation`. The latter means direct membership in the source Zone’s Formation. A departure invalidates that dispatch even after reentry. Whole-roster checks remain independent. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:55:35-08:00 PST.*
+
+**Source roster continuity.** On a checked Garden Room route, `readSet.continuousSourceRoster: true` requires the entire ordered source Object roster to remain stable during dispatch. [Omitting it](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#source-roster-continuity) keeps the original endpoint comparison. Both routes still check identities, bindings and access. This flag belongs to the Garden Room adapter. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:29:19-08:00 PST.*
+
+**Binding continuity.** A scoped grouped read or transfer endpoint loses its [original binding evidence](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#binding-continuity) on detach, even if the same bearer resumes the same cell and mode. An independent successful alternative may still supply its own evidence. An unrelated observer may come and go. TransferPolicy and mandatory checks still apply. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T21:12:02-08:00 PST.*
+
+**Mixed branch evidence.** A grouped dispatch can [scope optional scalar observations to a successful branch](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#mixed-branch-evidence) by declaring the subject and all comparison operands. A skipped comparison supplies no evidence. Global reads remain mandatory when observed. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T16:21:37-08:00 PST.*
+
+**Alternative Relation evidence.** In a validated dispatch, an Any composed solely of Related, direct Not(Related) and nonempty All or Any nodes records each initially successful branch separately. [One entire branch must survive](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#alternative-relation-evidence) per Any. The underlying transfer still has its own authority checks. Ordinary dispatch and undeclared mixed alternatives retain short-circuit evaluation. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T15:41:11-08:00 PST.*
+
+**Absence at publication.** A true direct `Not(Related(type, other))` inside a validated dispatch records the question for its subject. The [publication check](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#absence-at-publication) rejects a new match, an unresolved event participant or loss of an observed Zone. Ordinary unguarded Law behavior stays unchanged. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T15:02:21-08:00 PST.*
+
+**Relation continuity.** During `validatedTogether` dispatch a successful `Related` leaf records the actual edge. At publication the [guard](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#relation-continuity) checks witnesses for the publishing subject. It is conservative about multiple matches and cannot certify a provider-only edge. TransferPolicy still decides each access. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T14:56:40-08:00 PST.*
+
+**Validated grouped copies.** [Atomic v23](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#atomic-listing-publication) uses a Sequence with `validatedTogether` containing `scope` and `writes`. The scope name occupies the grouped Sequence’s existing `propertyName` payload in memory. A missing, expired or consumed scope refuses. Successful Compare reads supply the declared evidence. The final check runs after transfer preparation and before the first slot changes. The [shared-cell extension](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#shared-cell-publication) admits live Shared and Weak scalar evidence, grouped strong rebinding and scalar writes to Shared destinations. Unique cells, writes through Weak and archive conversions remain excluded. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T11:48:26-08:00 PST.* Ordinary `bindTogether` remains available. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T10:37:03-08:00 PST.*
+
+**Authoring grouped transfers.** The [tested recipes](GROUPED_PROPERTY_TRANSFERS.md) show the shared Python helpers used by Chess Conservatory and Garden Room. They emit this existing ActionNode format. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T15:37:08-08:00 PST.*
+
+**Dotted dynamic names.** A grouped transfer can address an existing whole Property such as `@screen-channel.output.colorPath` by its complete registered name. This does not grant grouped creation, removal or component writes. See the [Screen handoff trial](../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#a-refused-screen-handoff). *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T15:29:47-08:00 PST.*
+
+**Grouped weak observations.** A `bindTogether` Sequence can combine whole-slot `weak` Maps with scalar copies and shares. The source must be inline or live shared and the destination inline or live weak. BorrowWeak and destination Write must both pass. Use the [contract and refusal tests](../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#atomic-release-of-a-view) before extending to other slot types. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-24T14:13:51-08:00 PST.*
+
+**Grouped transfers.** [Selection v9](../../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#coherent-selection-under-denial) adds a temporary driver for authored Sequence JSON with `bindTogether` in place of `children`. The v9 form admits whole plain dynamic shares and scalar copies. See the linked contract before extending it. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-20T18:51:49-08:00 PST.*
+
 ```cpp
 struct ActionNode {
-    // Serialized as integers and append-only. Current values are 0..22.
+    // Serialized as integers and append-only. Current values are 0..25.
     enum class Kind { Set, Add, Scale, Lerp, Drive, Sequence, Parallel, Spawn,
                       Map, Flow, Publish, Create, AddProperty, AddElement,
                       RemoveProperty, RemoveElement, Destroy, Synthesize,
                       PlayAudio, AuthorZone, AddRelation, WritePixel,
-                      ElevatePixels };
+                      ElevatePixels, FileRead, FileWrite, CodecTransform };
     Kind kind = Kind::Set;
 
     PropertyPath path;                             // what changes
@@ -236,13 +270,37 @@ struct ActionNode {
     std::string conceptId;
     std::vector<PropertyMapping> mappings;
 
-    std::vector<std::shared_ptr<ActionNode>> children;      // Sequence / Parallel
+    std::vector<ActionNode> children;      // includes Sequence / Parallel
+    bool afterWrite = false;              // guarded Sequence pair
 
     nlohmann::json toJson() const;
     static ActionNode fromJson(const nlohmann::json&);
     ECA::ActionExecutor compile() const;
 };
 ```
+
+#### Publishing after a specific write
+
+Zach asked agents to identify missing general mechanisms before writing a device driver. The [Exhibition](../../plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#publishing-the-outcome-of-one-write) exposed a missing distinction. A Law can reach its actions even when a particular write is refused. A normal Sequence proceeds through its children even on refusal.
+
+The [C++ compiler](../../../src/ZonesOfEarth/AuthorsOfLaw/ActionModel.cpp) now supports an opt-in form of Sequence. Place the two actions in `afterWrite` instead of `children`. This example is an action model inside a Law.
+
+```json
+{
+  "kind": 5,
+  "afterWrite": [
+    {"kind": 0, "path": "move", "operand": {"t": "string", "v": "e5"}},
+    {"kind": 10, "eventType": "move-recorded"}
+  ]
+}
+```
+
+* The first child is a Set or a Map with one weak binding. The second is a Publish. Both remain ordinary children for path inspection, Kernel guards and Prophetic analysis. No serialized kind was added.
+* Only a single positive write outcome from that invocation runs Publish. A denied write, an unchanged Set or an unresolved source supplies no such outcome. A successful weak bind reports the binding operation. It supplies no continuing authorization, comparison of pixels or proof of a durable save. Use an edge or event to request it.
+* The reader rejects mixed `children` and `afterWrite` encodings. Unsupported pairs refuse at compilation or execution. Older readers that look only for `children` see an empty Sequence and can lose the pair on resave. Use a compatible reader. The new Exhibition manifest requires version 2.
+* The [focused test](../../../tests/law/action_model_test.cpp) exercises the action model directly. This pass adds no Law Line sentence or general result variable. Publication has its own outcome and cannot undo the first write.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T19:46:37-08:00 PST.*
 
 `WritePixel` and `ElevatePixels` are Screen-modality acts, not new domain kinds.
 `WritePixel` reads face, local `u`/`v`, and color from PropertyPaths. `ElevatePixels`
@@ -395,8 +453,10 @@ differentiation (sin/cos/exp closed; `ln` carries no shift so its derivative
 `x⁻¹` stays inside the algebra); integration holds `∫x⁻¹ = ln x` (the old
 honest gap, closed; defined on x > 0 — ln outside its domain evaluates to
 nullopt, never a guess), single sin/cos/exp/ln factors, and
-`∫ln(ax) = x·ln(ax) − x`; products needing integration by parts refuse with
-nullopt. `Expression::sinusoid(A, f, φ, bias)` is `evalTrack`'s exact form,
+`∫ln(ax) = x·ln(ax) − x`, and (2026-10-18) integration by parts for a whole
+power times one sin/cos/exp (tabular) and any power times ln(ax). What has no
+elementary antiderivative (sin(x)/x, √x·eˣ, several transcendentals of one
+variable in a term) still refuses with nullopt. `Expression::sinusoid(A, f, φ, bias)` is `evalTrack`'s exact form,
 so recorded periodic change can retire into the exact core. The Law Author's
 term editor multiplies factors in via "+f()" (kind × bound variable) with
 scale/shift edited inline.
@@ -445,7 +505,7 @@ quantifiers.
 
 Growth path: folds inside expressions (Σ as a term factor, across
 a collection — shared machinery with pair quantification), vector-valued
-expressions, expression-valued exponents, integration by parts, richer
+expressions, expression-valued exponents, richer
 symbolic simplification (sin² + cos² = 1 and kin), RPN compilation for
 engine-grade evaluation (the `geom::SdfNode` rpn precedent).
 
@@ -521,6 +581,12 @@ void LawManager::tick() {                          // once per frame from GameUp
     _dirty = false;
 }
 ```
+
+**Current lifecycle note (2026-09-20):** the implemented `connectToEventBus()` stores the
+subscription tokens returned by EventBus, and `LawManager::~LawManager()` revokes those exact
+registrations. The sketch above is historical wiring pseudocode; ignoring the returned token in a
+transient owner would recreate the stale-callback bug guarded by
+`law_manager_eventbus_lifetime_test`.
 
 **Adapters:** each existing typed event (`ObjectHoverEvent`, PersonEvents,
 collision events, `Law::AppliedEvent`) gets a one-line echo publishing a generic

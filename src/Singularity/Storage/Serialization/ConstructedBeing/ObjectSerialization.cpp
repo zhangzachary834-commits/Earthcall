@@ -1,5 +1,6 @@
 #include "Singularity/Storage/Serialization/ConstructedBeing/ObjectSerialization.hpp"
 #include "ConstructedBeing/Singular/Property/PropertyValueJson.hpp"
+#include "ConstructedBeing/Singular/SingularPersistence.hpp"
 #include "ConstructedBeing/Material/MaterialManager.hpp"
 #include "ConstructedBeing/Singular/Object/Geometry/SdfJson.hpp"
 #include <cstring>
@@ -292,6 +293,12 @@ void to_json(nlohmann::json& j, const Object& obj){
         }
         j["elements"] = std::move(els);
     }
+
+    // Additive non-inline cell bindings (Shared, Unique, Weak)
+    nlohmann::json cellBindings = SingularPersistence::serializeCellBindings(obj);
+    if (!cellBindings.empty()) {
+        j["propertyCellBindings"] = std::move(cellBindings);
+    }
 }
 
 void from_json(const nlohmann::json& j, Object& obj){
@@ -396,6 +403,7 @@ void from_json(const nlohmann::json& j, Object& obj){
             obj.setDynamicProperty(key, val);
         }
     }
+    sanitizeLegacyMassAttribute(obj);
     if (j.contains("elements") && j["elements"].is_array()) {
         for (const auto& id : j["elements"]) {
             if (id.is_string()) obj.getPendingElementIds().push_back(id.get<std::string>());
@@ -470,23 +478,30 @@ void from_json(const nlohmann::json& j, Object& obj){
         obj.setTextureResolution(j["textureResolution"].get<int>());
     }
 
-    // Load per-face textures if present (after geometry restoration for correct sizing)
-    // if (j.contains("faceTextures")) {
-    //     const auto& arr = j["faceTextures"];
-    //     int limit = std::min<int>(static_cast<int>(arr.size()), static_cast<int>(obj.faceTextures.size()));
-    //     for (int i = 0; i < limit; ++i) {
-    //         const auto& ftj = arr[i];
-    //         int size = ftj.value("size", (i < static_cast<int>(obj.faceTextures.size()) ? obj.faceTextures[i].size : 64));
-    //         std::string b64 = ftj.value("pixelsB64", std::string());
-    //         if (!b64.empty()) {
-    //             std::vector<uint8_t> data = base64Decode(b64);
-    //             if (size > 0 && static_cast<int>(data.size()) == size * size * 4 && i < static_cast<int>(obj.faceTextures.size())) {
-    //                 auto& ft = obj.faceTextures[i];
-    //                 ft.size = size;
-    //                 ft.pixels = std::move(data);
-    //                 ft.updateWholeGPU();
-    //             }
-    //         }
-    //     }
-    // }
+    // Hydrate non-inline propertyCellBindings AFTER legacy member fields
+    // (such as faceColors) so that any registered C++ property bound to a
+    // Shared/Unique ValueCell (e.g., `color`) authoritatively synchronizes
+    // its underlying C++ storage without being overwritten by stale fields.
+    if (j.contains("propertyCellBindings") && j["propertyCellBindings"].is_array()) {
+        SingularPersistence::CohortScope scope;
+        SingularPersistence::deserializeCellBindings(obj, j["propertyCellBindings"], scope.get());
+    }
+}
+
+bool sanitizeLegacyMassAttribute(Object& obj) {
+    if (!obj.hasAttribute("mass")) return false;
+    PropertyValue existing;
+    if (obj.getDynamicProperty("mass", existing)) return false;
+
+    const std::string& raw = obj.getAttribute("mass");
+    if (raw.empty()) return false;
+    try {
+        std::size_t parsed = 0;
+        const float v = std::stof(raw, &parsed);
+        if (parsed == 0 || !std::isfinite(v) || v <= 0.0f) return false;
+        obj.setDynamicProperty("mass", PropertyValue(v));
+        return true;
+    } catch (...) {
+        return false;
+    }
 }

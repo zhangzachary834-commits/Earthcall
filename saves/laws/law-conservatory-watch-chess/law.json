@@ -1,0 +1,92 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-conservatory-watch-chess",
+  "injected_by": "Antigravity / Gemini Helium / session e1346ea7-7d86-4945-8831-01e3e33dd09a / 2026-12-23 Chess Conservatory authoring",
+  "law": {
+    "id": "law-conservatory-watch-chess",
+    "name": "watch-live-chess-weakly",
+    "enabled": true,
+    "activation": 0,
+    "scope": 1,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 8,
+      "otherId": "marquee.chess"
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "@marquee.chess.liveTurn",
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "_cell_src"
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "_cell_src": {
+              "path": "@state.chess.turn",
+              "mode": "weak"
+            }
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@marquee.chess.liveSelection",
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "_cell_src"
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "_cell_src": {
+              "path": "@state.chess.selectionActive",
+              "mode": "weak"
+            }
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@marquee.chess.epistemicNote",
+          "operand": {
+            "t": "string",
+            "v": "coordinates+turn only; en passant, castling, and check legality remain owned solely by Chess (grok-4.6)"
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@marquee.chess.isBound",
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "watch-live-chess"
+  ]
+}

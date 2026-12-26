@@ -52,3 +52,14 @@ One Relation family, three edges, no new class:
 - Do not weaken the kernel-lock in `ZoneManager::ensureHomeZone` to make the twin go away. Feed it the right key.
 - Do not write a test that constructs two Zones and asserts on them. The failure only exists on the booted real tree with the real Person file (`saves/persons/Zach.ecform`, which has `displayName` and `soulName` and no key). Copy that tree into a sandbox; `zone_native_save_isolation_test` shows the `SaveSystem::setSaveRoot` pattern (and is itself currently trapping in `free()` inside `persistZone`, Bugs.md #28; fix or route around it first).
 - The name-twin disease is wider than Homes: `saves/zones/` holds `Basic 2D Button Zone` and `Basic2DButtonZone`, `Go` and `Go Game`. `applyMatterFlatBuffer` already refuses to guess between them. The same identity-not-spelling fix applies; do not special-case Homes.
+
+
+## Preserved Agenda entry 102
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- **Zone ownership by identity, not spelling — retire the duplicate Home** — `saves/homes/Home` and `Home_of_Zach` are both primary and both owned by the string `"Zach"`, and `Person.hpp:110` will change that string the day a key exists, so ownership must become a resolvable Relation before the register is wired in. → [full task](Specific%20Tasks/Zones%20and%20Ourverse/Zone_Ownership_By_Identity_Not_Spelling/Zone_Ownership_By_Identity_Not_Spelling.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*
