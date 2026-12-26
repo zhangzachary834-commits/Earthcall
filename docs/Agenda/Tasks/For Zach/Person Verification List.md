@@ -45,7 +45,7 @@ Rebuild and relaunch the app first. In short: (1) shiny white spots are gone, (2
 - [ ] Walk around **Cathedral of the Living Logos** and **Chess3D**. Movement should feel the same as before.
 - [ ] Look over Zones you know well and say whether anything now looks too flat. A glossy surface is still possible, but its Material has to author it.
 
-**Only on branch `claude/mesh-authored-light`:** cubes take the Zone's own light instead of a fixed white one ([record](../Specific%20Tasks/Rendering%20and%20OntoMath/Authored_Light_On_Meshes/Authored_Light_On_Meshes.md)).
+**Merged 2026-12-26, after the list above:** cubes take the Zone's own light instead of a fixed white one ([record](../Specific%20Tasks/Rendering%20and%20OntoMath/Authored_Light_On_Meshes/Authored_Light_On_Meshes.md)).
 
 - [ ] In **Cathedral of the Living Logos**, stand in the nave and at the altar. The stone is warmer and much brighter, and some of it is now plain white. Say whether the light should be softer.
 - [ ] Walk around the Cathedral. In my tests a frame takes about a third longer in the nave and two thirds longer at the altar than before this branch. Say whether it feels slow.

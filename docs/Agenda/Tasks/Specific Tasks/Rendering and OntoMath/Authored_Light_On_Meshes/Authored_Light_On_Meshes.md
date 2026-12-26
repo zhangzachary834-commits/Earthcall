@@ -2,7 +2,7 @@
 
 Zach, 2026-12-23: "R THERE NAY OTHER LEGACY SHADeRS OR LIGHTING STUFF THAT R GIFT SHOPS PWE HAVE TO REMOVE AND REPLACE WITH AUTHORED LIGHT". Cubes, polyhedra and patches were the largest case. They were lit by a fixed white light that used only the position of one authored light. Zach approved bringing in the Suns' replacement on a separate branch.
 
-**State:** on `claude/mesh-authored-light`. Not merged into `sync-from-earthcall-main`; that is Zach's decision after looking.
+**State:** merged into `sync-from-earthcall-main` on 2026-12-26 at Zach's word ("Merge it"). Zach has not yet judged the look in the live app.
 
 ## What came in
 

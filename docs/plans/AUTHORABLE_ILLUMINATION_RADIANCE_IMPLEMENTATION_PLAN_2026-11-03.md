@@ -274,7 +274,7 @@ the SAME Material.responseExpr / environmentResponseExpr semantics
 
 The next transport rung may replace those white compatibility envelopes with the full authored RadianceSource set (`rho · chi · alpha · visibility`) and multi-source accumulation, but that is a separate pixel-parity tribunal.
 
-*Update 2026-12-24: that rung is merged on branch `claude/mesh-authored-light`; looks, cost and limits are in the [task record](../Agenda/Tasks/Specific%20Tasks/Rendering%20and%20OntoMath/Authored_Light_On_Meshes/Authored_Light_On_Meshes.md). Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5`.*
+*Update 2026-12-24: that rung is merged, and reached `sync-from-earthcall-main` on 2026-12-26; looks, cost and limits are in the [task record](../Agenda/Tasks/Specific%20Tasks/Rendering%20and%20OntoMath/Authored_Light_On_Meshes/Authored_Light_On_Meshes.md). Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5`.*
 
 ### Production fossil state
 
