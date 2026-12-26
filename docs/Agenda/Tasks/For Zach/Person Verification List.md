@@ -9,6 +9,8 @@
 
 ## Garden Room Palette
 
+- [ ] Open [Try Herbarium.command](../../../../scripts/Try%20Herbarium.command) and Edit Painting. Try the tip and empty corner of a leaf, recolor moss with Set slot, then Remove and Insert. Does the leaf feel as easy to hit as it looks? *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 15:55 PST*
+
 - [ ] In [The Button Garden](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Button_Garden.html), paint with a leaf, press 2 and undo with the left arc, then press 3 and try inserting moss with both spacing rules. Which arrangement lets you reach the same color by feel? This is a browser study. *Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 13:59 PST*
 
 - [ ] Open **Run Garden Room Reflow.command**, enter Pixel Atelier and press Insert. Try Fixed then Remove, save and return. The gap should remain. Press Flow to move the white swatch into that gap and check that it paints white. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-24 19:34 PST*

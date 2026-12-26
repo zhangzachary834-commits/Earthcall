@@ -193,7 +193,12 @@ def main():
     parser.add_argument("--dress", type=Path, metavar="DATA", help="Dress this room data folder, keeping a copy of it beside it")
     parser.add_argument("--palette", action="store_true", help="Open an independent copy with editable palettes")
     parser.add_argument("--palette-layout", type=Path, help="Author palette placement in a separate copy per JSON layout")
+    parser.add_argument("--herbarium", action="store_true", help="Try the native leaf palette in a separate Radiance copy")
     args = parser.parse_args()
+    if args.herbarium:
+        if args.palette_layout:
+            parser.error("Herbarium uses the two-column live layout")
+        args.palette = True
     if args.palette_layout:
         args.palette = True
     if args.palette and args.dress:
@@ -211,6 +216,8 @@ def main():
         edition = "garden-room-palette-v1"
         if layouts:
             edition += "-" + hashlib.sha256(json.dumps(layouts, sort_keys=True).encode()).hexdigest()[:16]
+        if args.herbarium:
+            edition = "garden-herbarium-v1"
         source, stage = stage, parent/edition
         if not (source/"data"/room.MANIFEST).is_file():
             subprocess.run([sys.executable, "-B", __file__, "--prepare"], check=True)
@@ -239,7 +246,10 @@ def main():
         first = args.rebuild or not data.exists()
         exe = garden_room.build(stage, False) if first else garden_room.play_or_build(stage, True, False)
         if not data.exists():
-            if args.palette:
+            if args.herbarium:
+                import garden_herbarium
+                garden_herbarium.prepare(source/"data", data)
+            elif args.palette:
                 garden_palette.prepare(source/"data", data, layouts)
             else:
                 continue_room(source/"data", data)

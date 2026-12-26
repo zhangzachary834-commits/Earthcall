@@ -728,6 +728,8 @@ The [guide](../architecture/law/GROUPED_PROPERTY_TRANSFERS.md) gives a short fai
 
 ## Editable palettes and placement
 
+**First [native Herbarium](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#native-herbarium).** Zach commissioned the leaf palette on a Radiance copy. Sun’s native region adapter now tests membership before ranking. One Python inequality produces both the region and a sampled plate. The new palette option writes tint to preserve the texture. All 25 scripted checks passed, including a recolored leaf painting a cell and both surviving restart. Live coupling of the two geometry representations, Person acceptance and cost remain open. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 15:55 PST*
+
 **Shape and organization study, December 26.** Zach asked for alternatives to a room full of rectangles. [The Button Garden](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#the-button-garden) compares a branch, a dial and an edge strip with one drawing and the same optional pigment. The browser uses path picking. The study itself changed no engine behavior. The native addition below now refines opted-in targets before priority; the study remains design context and supplies no native speed claim.
 
 
@@ -804,6 +806,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-26 · [Native Herbarium](#editable-palettes-and-placement).** First opt-in leaf palette and restart check. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 15:55 PST*
 
 - **2026-12-26 · [Button shapes and placement](#editable-palettes-and-placement).** Three interactive browser studies and the native picking boundary. *Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 13:59 PST.*
 

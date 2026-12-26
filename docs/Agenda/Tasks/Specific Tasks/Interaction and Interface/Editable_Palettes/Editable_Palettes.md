@@ -2,6 +2,18 @@
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## Native Herbarium
+
+Zach commissioned the first native experiment after the council and Sun's [native picker](../../../../../audits/NATIVE_2D_INTERACTION_REGION_2026-12-26.md). Double-click [Try Herbarium.command](../../../../../../scripts/Try%20Herbarium.command) in scripts, then choose Edit Painting. The left palette has twelve leaves. Insert adds moss in the second place. Press + to see all thirteen. Fixed preserves a vacancy on Remove, Flow compacts. A leaf carries its orientation with it. Choose a spectrum color, press Set slot, then a leaf. Try a transparent corner before selecting its center. Save & Home keeps changes **only in this trial**.
+
+The [Radiance launcher](../../../../../../scripts/garden_radiance.py) reserves `scratch/capture-verification/garden-herbarium-v1/data`. First use copies the Radiance edition under its lock. The existing sized-canvas migration starts fresh undo history on that copy if needed. The copy gets the regular three editor palette installation. In Pixel Atelier the authored recipients are atelier-ink-0 through atelier-ink-11, optional palette-pixelatelier-extra-moss and their Materials and palette Laws. The non-pickable herbarium-stem Object and Material are decorative. The room's Person identifier is recorded as author, with the agent recorded separately in herbarium.json. There is no sync with other rooms.
+
+[The Python author](../../../../../../scripts/garden_herbarium.py) supplies one inequality in local u,v to two consumers. The native channel checks its typed OntoMath scalar field before priority. A sampled alpha texture carries the silhouette and veins. This is a sign test, not a metric distance. The two products share a source formula at authoring time. A later edit of the field alone will not resample the plate. The [palette generator](../../../../../../scripts/garden_palette.py) uses a Material tint copy for these slots because a flat face fill would erase the texture. The swatchColor Property remains the ink source. Layout and reflow reuse the existing Laws. The coordinates, vein pattern, stem and source formula are First Mover choices. No new C++ in this step.
+
+After building the Release target and preparing Radiance, run `python3 -B scripts/garden_herbarium.py`. The test uses another disposable copy. All 25 checks passed in two hidden native Engine processes, including pointer selection, corner exclusion, placement, recolor, painting, Save & Home and readback on restart. This verifies a leaf palette on the existing grid. Flowers for actions, physical hand acceptance, full edge sampling and native cost comparison remain open.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 15:55 PST*
+
 ## The Button Garden
 
 Zach asked how to keep one convenient shape from swallowing the whole 2D vocabulary. [Open the local browser study](Button_Garden.html) and switch with 1, 2 or 3. The sketch shares one canvas, brush and undo history across three arrangements. Reload closes that experiment. Export PNG keeps a 64 × 64 copy. The example artwork, control paths, count and actions are local JavaScript choices. No Earthcall save, Law, native C++ or launcher changed.

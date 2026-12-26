@@ -21,7 +21,7 @@ BAYS = {PIXEL: (22, 282, 148, 344), INK: (26, 258, 104, 204), SHAPE: (1060, 356,
 NAMES = "black white slate silver crimson coral lemon amber lime emerald teal cyan cobalt indigo purple magenta".split()
 
 
-def install(root, zone, layout):
+def install(root, zone, layout, *, silhouettes=None):
     path, = (root/"zones"/zone).glob("zone.*")
     doc = room.load(path)
     objects = doc["world"]["objects"]
@@ -201,8 +201,19 @@ def install(root, zone, layout):
         if not any(m["name"] == key for m in doc["materials"]):
             paint = key
         obj["materialId"] = paint
-        doc["materials"].append(dict(material(paint, color=obj["faceColors"][0]),
-                                     authors=[AUTHOR], injected_by=AGENT))
+        painted = dict(material(paint, color=obj["faceColors"][0]), authors=[AUTHOR], injected_by=AGENT)
+        # Texture-backed silhouettes keep their alpha and detail on Set slot.
+        # The ordinary face fill would erase them. Only opted-in slots use tint.
+        if silhouettes:
+            region, plate = silhouettes(key, left, top, width, height)
+            props["interaction.region"] = region
+            props["border.visible"] = value(False)
+            painted["faceTextures"] = [plate]
+            recolor = [cell("@material."+paint+".baseColor", p+"sample", "copy")]
+        else:
+            recolor = [cell("color", p+"sample", "copy"),
+                       put("@material."+key+".baseColor", (1., 1., 1.))]
+        doc["materials"].append(painted)
         if variants:
             for mode, members in variants.items():
                 tests = [eq(p+"inserted", mode == "inserted")]
@@ -227,25 +238,24 @@ def install(root, zone, layout):
         if zone != INK or key not in original:
             declare(f"use-{i}", key, [eq(p+"armed", False)], apply("@"+key+".swatchColor"))
         declare(f"write-{i}", key, [eq(p+"armed", True)],
-                [cell("swatchColor", p+"sample", "copy"), cell("color", p+"sample", "copy"),
-                 put("@material."+key+".baseColor", (1., 1., 1.)),
+                [cell("swatchColor", p+"sample", "copy"), *recolor,
                  *apply(p+"sample"), put(p+"armed", False), put(p+"displayName", "Set slot")])
     room.store(path, doc)
     return path.relative_to(root)
 
 
-def give(root, layouts):
+def give(root, layouts, *, silhouettes=None):
     if set(layouts)-set(BAYS):
         raise ValueError("Unknown palette Zone")
     original = room.inventory(root)
-    changed = {install(root, z, layouts.get(z, {})) for z in BAYS}
+    changed = {install(root, z, layouts.get(z, {}), silhouettes=(silhouettes or {}).get(z)) for z in BAYS}
     after = room.inventory(root)
     if any(after.get(path) != digest for path, digest in original.items() if path not in changed):
         raise ValueError("Unexpected change outside palette Zones")
     room.store(root/"palette.json", dict(layouts=layouts, authors=[AUTHOR], injected_by=AGENT))
 
 
-def prepare(source, destination, layouts):
+def prepare(source, destination, layouts, *, silhouettes=None):
     with (source.parent/".lock").open("rb") as lock, tempfile.TemporaryDirectory(dir=destination.parent) as temp:
         fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
         before = room.inventory(source)
@@ -258,7 +268,7 @@ def prepare(source, destination, layouts):
             garden_canvas.install(clone)
             garden_canvas.check(source, clone)
             print(f"Undo starts fresh for sized paintings. Original history stays in {source}.")
-        give(clone, layouts)
+        give(clone, layouts, silhouettes=silhouettes)
         if destination.exists():
             raise ValueError("Destination already exists")
         os.rename(clone, destination)
