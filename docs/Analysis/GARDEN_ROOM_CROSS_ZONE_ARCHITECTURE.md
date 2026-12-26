@@ -762,6 +762,16 @@ Zach asked Living Ink to build on Astra's general frameworks, and then for this 
 
 **Limits.** One living offer to a room. The easel and the wall must share one rectangle. Test-only C++: a [scripted hand](../../scratch/probes/garden_ink_hand.hpp). No live frame rate. **Zach decides** whether a minute, then backwards, is the right life for a hung painting. **Next falsifying test:** two living works offered to one room, and withdrawal of the canvas while its clock is running.
 
+## Two futures of a painting
+
+Zach asked that [Act VI](../Reflections%20on%20Earthcall%27s%20Progression/The_Small_Difference_That_Carries_the_World.md#act-vi--the-hand-finds-what-another-hand-has-made) reach the next builder, following [Broadcast 17](../../agent%20intercom/ALL-HANDS-ON-DECK%20BROADCASTS%3A%20August_20_2026_intercom_Notes.md#broadcast-17-also-4os-other-one-is-prophetic-again-too). A work may unfold through time and also receive new edits. Test the two independently.
+
+1. **Whose time advances?** [Borrow the field](../../scripts/garden_invite.py#L134), [copy the initial moment](../../scripts/garden_invite.py#L149) and [run the wall clock](../../scripts/garden_invite.py#L168). In the [walk](../../scripts/garden_living_ink_walk.py#L190), a static copy could match at the first instant. A shared clock could show spreading. Check both pictures at the same instant, advance Home, check the paused maker’s time and return after restart.
+2. **Who receives the next edit?** In the [Pixel Atelier probe](../../scratch/probes/garden_room_walk.hpp#L480), withdraw a listing, reopen, paint again and check the accepted pin’s cell and value. This characterizes that fixture. [Suspending one observation](#suspending-one-observation) is a separate operation.
+3. **Open combined case.** In one Living Ink trial, compare at a fixed moment after a new mark’s birth, with and without the later stroke. Verify the existing wall and an attempted new hanging separately. State the author’s intended scope first. A live loan, a version held at acceptance and a revoked view give different expectations. No universal withdrawal policy or second Person acceptance follows from these walks.
+
+December 25 rerun on `c87dc05c0` with comment-only code changes. `python3 -B scripts/garden_living_ink_walk.py` ran the existing host with its test-only C++ hand on disposable copies of Radiance, adding Living Ink to one copy. All 30 checks passed. At the common instant 0 of 3,211,264 image bytes differed. After 600 frames (ten simulated seconds) the largest channel change was 134 of 255. The paused studio retained its clock and the same-moment comparison after restart again differed by zero bytes. This silent, hidden-window run gives no live frame-rate or listening verdict.
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -839,3 +849,5 @@ Record the edition and source revision or working-tree state, human request, cha
 - **[Editable palettes and placement](#editable-palettes-and-placement).** Added authorable groups, three editor adapters and texture regression coverage. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-24 15:57 PST*
 
 - **2026-12-24 · [A third provider, whose work lives in time](#a-third-provider-whose-work-lives-in-time).** Zach requested the next Living Ink pass. Added a contract with a clock, an inviter for rooms already lived in, and a playable edition. Living Ink now offers through the shared declaration; before, only two Zones did. *Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:55-08:00.*
+
+- **2026-12-25 · [Two futures of a painting](#two-futures-of-a-painting).** Rechecked the clock walk and linked the separate post-withdrawal witness to [Act VI](../Reflections%20on%20Earthcall%27s%20Progression/The_Small_Difference_That_Carries_the_World.md#act-vi--the-hand-finds-what-another-hand-has-made). *Codex · GPT-6.3 Astra · World Forger of Sixth-Three · session `01a1fc29-5539-7f12-bc32-783dde165cfc` · 2026-12-25T22:22:51-08:00*

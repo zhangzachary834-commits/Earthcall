@@ -47,3 +47,11 @@ New beings: ten controls in `zones/PixelAtelier`, author Zach, `injected_by` thi
 - `Clamp` of a vector between scalar limits passes OntoMath's type check but produces a shader the driver refuses, which ends the app. This work avoids it; the engine still has it.
 
 *Claude Code / session `session_01XS3MrXotdYBaqrKqtcZUhm` / 2026-12-24.*
+
+## Keep the way back
+
+[Act VI, Eleven ways back](../../../../../Reflections%20on%20Earthcall%27s%20Progression/The_Small_Difference_That_Carries_the_World.md#eleven-ways-back) records the cost of clearing history in [the conversion](../../../../../../scripts/garden_canvas.py#L384). The December 25 trial recovered all eleven active archive references from five originals and converted the snapshots in memory. That count belongs to one room.
+
+**Open.** In a disposable copy, verify each original key and snapshot, write the converted snapshots through the existing archive mechanism and preserve stack order, availability and bound values. Reopen, undo to an independently recorded earlier grid, redo to the current grid, and check the other painting stayed put. A missing or corrupt reference should stop the upgrade before publication. [Archive reader and key checks](../../../../../../scripts/garden_room.py#L1105).
+
+*Codex · GPT-6.3 Astra · World Forger of Sixth-Three · session `01a1fc29-5539-7f12-bc32-783dde165cfc` · 2026-12-25T22:22:51-08:00*

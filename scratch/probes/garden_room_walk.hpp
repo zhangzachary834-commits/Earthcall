@@ -486,6 +486,9 @@ static void run(Session& session,const std::string& phase) {
             capture("unlisted-editor"); click(1140,610);
         } else {
             up(4,false); up(2,true); up(6,true);
+            // docs/Reflections on Earthcall's Progression/The_Small_Difference_That_Carries_the_World.md#act-vi--the-hand-finds-what-another-hand-has-made
+            // Unlisting and ending this pin are distinct in this fixture. Paint
+            // AFTER reopening or an inert copy could look like a live view.
             capture("before-stroke");
             click(176,80); click(294,142); click(1140,610); capture("after-stroke");
             auto field=std::get<std::shared_ptr<OntoMath::VectorField>>(read(exhibit,"canvas"));

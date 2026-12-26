@@ -187,6 +187,10 @@ def walk(exe, stage, plain, keep):
     refused = h.click(*HANG)
     check("a refused loan leaves the wall bare, and is said", "refused" in refused and h.value(WALL + "wantsPainting") is False and drawn(h), refused)
     h.tell("allow")
+    # docs/Reflections on Earthcall's Progression/The_Small_Difference_That_Carries_the_World.md#act-vi--the-hand-finds-what-another-hand-has-made
+    # Read these checks together with offer_laws in garden_invite.py. A still
+    # copy can pass the first comparison. A shared clock can pass the second.
+    # Also check the maker's clock and return to the studio after restart.
     # Held at the moment it was left, the wall and the easel must be one picture.
     check("the living painting hangs", h.click(*HANG, settle=1) == "" and h.value(WALL + "pin") == TOKEN)
     started = h.value(WALL + "wallTime") - left_at

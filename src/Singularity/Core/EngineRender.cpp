@@ -292,9 +292,9 @@ namespace Core {
         }
 
         {
-            glm::vec4 clearColor(0.1f, 0.1f, 0.15f, 1.0f);
+            glm::vec3 background(0.1f, 0.1f, 0.15f);
             if (screenChannel) {
-                clearColor = glm::vec4(screenChannel->backgroundColor, 1.0f);
+                background = screenChannel->backgroundColor;
                 currentRenderer().setWireframe(screenChannel->wireframe);
                 currentRenderer().setHeightGridDdaEnabled(screenChannel->heightGridDdaEnabled);
                 currentRenderer().setSpaceDistortion(float(screenChannel->spaceDistortion));
@@ -306,6 +306,8 @@ namespace Core {
                 currentRenderer().setVolumeSamplesPerChord(screenChannel->volumeSamplesPerChord);
                 currentRenderer().setVolumeOutputErrorBudget(screenChannel->volumeOutputErrorBudget);
             }
+            // The Zone's own colour wins over the channel's (AuthoredView.hpp).
+            const glm::vec4 clearColor(Rendering::authoredBackground(zone, background), 1.0f);
             auto tB0 = std::chrono::steady_clock::now();
             currentRenderer().beginFrame(static_cast<uint32_t>(fbW), static_cast<uint32_t>(fbH), clearColor);
             auto tB1 = std::chrono::steady_clock::now();

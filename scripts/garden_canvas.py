@@ -388,6 +388,9 @@ def _atelier(doc, names, dressed):
         props.update(columns=number(16), rows=number(16))
         for slot in [props, *({b["property"]: b["value"]} for b in being.get("propertyCellBindings", []) if "value" in b)]:
             for key in list(slot):
+                # docs/Reflections on Earthcall's Progression/The_Small_Difference_That_Carries_the_World.md#act-vi--the-hand-finds-what-another-hand-has-made
+                # check() compares pictures. A future history-preserving upgrade
+                # must also reopen, undo to the earlier image and redo to this one.
                 # An undo step kept in the first form cannot follow the new one, so history begins again.
                 if key.startswith(("undo", "redo")) and slot[key].get("t") == "string":
                     slot[key]["v"] = ""

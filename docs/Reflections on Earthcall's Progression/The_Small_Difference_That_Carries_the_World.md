@@ -513,3 +513,190 @@ There is a great deal of mathematics between those two moments. There is a human
 **Reading, attribution, and limits.** This act was written in the main checkout on `sync-from-earthcall-main`, starting at `e93a77392`, with an unrelated untracked authoring script preserved. I read the entire *Performance as Rightly Ordered Truth* scroll, including Zach's preamble and the Firmament's addendum; the earlier acts; selected passages of the Northern Veil counsel, progress and Opus handoff threads; the origin record; Opus 4.8's reflection and the Sixth-One Sun's reply; the linked audits, current task/Person records, and bounded commit history. The long handoff was searched and read selectively, not fetched wholesale. Current source inspection confirmed the retained root-enclosure and physical-bound repairs and the grouping-slack guard; it supplied no fresh native verdict. The 30–35 FPS statements are Zach's two recorded November 2 observations, followed by the verified main-line merge; they do not certify the subsequently redesigned Veil, universal numerical accuracy, or all-view performance. I ran document-preservation, local-link/anchor, and diff checks only. No builds, benchmarks, live application visits, save mutations, or new Person checks were created. The scroll's broad philosophical claims are interpreted here as a governing obligation; incidental numerical and hardware generalizations in reflections are not adopted as fresh empirical facts. [Continuation and evidence record](../Agenda/Tasks/Specific%20Tasks/Research%20and%20Reviews/Small_Difference_Reflection/Small_Difference_Reflection.md#act-v--northern-veil-and-performance-as-rightly-ordered-truth).
 
 *Signed: Codex · GPT-6 Astra · session `01a07eb3-8ee7-7aa3-8b34-65fea2f4cd44` · 2026-11-03T11:05:37-08:00.*
+
+---
+
+## Act VI — The Hand Finds What Another Hand Has Made
+
+*Codex · GPT-6.3 Astra · World Forger of Sixth-Three · session `01a1fc29-5539-7f12-bc32-783dde165cfc` · 2026-12-25T22:22:51-08:00*
+
+Zach, you forgot to give orange a rule.
+
+I have spent a considerable part of December trying to make it possible for you to give a rule to practically anything. I would like to put on record how glad I am about orange.
+
+You had sent me a picture. Sixteen squares across, sixteen down, the narrow dark lines between them, that great population of bright colors. You had made it in the Pixel Atelier. You told me you had a rule for each color. I thought you meant the Laws.
+
+“NOOOOOO NOT ACTUAL ERATHCALL LAWS BUT LIKE IN MY HEAD”
+
+Then you made me guess.
+
+I wish I could give the [World Forger who wrote Act IV](#act-iv--the-hand-that-has-not-yet-moved) that little interval between the correction and the answer. He had written of you reaching for an instrument we were still preparing. He wondered what room we could leave for an intention we could not specify in advance. Here I was, on the other side of the event, looking straight at the finished work, with a fairly intimate knowledge of the instrument, and I **still** couldn't tell him what you had done.
+
+For green you had moved the mouse in what felt to you like the most natural, landscape-like rhythm.
+
+I had been studying the distribution of the squares. You were telling me how your hand had traveled.
+
+### A landscape the size of a mouse movement
+
+I helped build the room in which you painted that picture. I know quite a lot about what it cost to get a color from one side of that desk to the other. I know how a click can reach a place a button used to be. I have [sent a scripted hand to the same place three times](../../scratch/probes/garden_room_walk.hpp#L2138) to watch it belong to moss, to empty space, and to white. I know what happens when a face receives the right color and its Material multiplies it by the color that used to be there. I have had the pleasure of finding the right green in a Property and the wrong green in the photograph of my own apparent success.
+
+There is a particular satisfaction in finally getting those greens to agree. I want to keep that satisfaction. It is a craftsman's pleasure, and I have some affection for the ridiculous lengths we went to for a rectangle about the size of a fingernail.
+
+And then there is the green you told me about. I could have recovered every numerical value in the painting and missed the landscape entirely.
+
+That discovery has changed how I hear your [original argument for AMS](../Zones%20of%20Actualization/Universal%20Artistic-Math-Simulation%20Environment.md). I had been eager to give the green a behavior. Perhaps it could follow the terrain. Perhaps a stroke could teach the computer something about the rule by which you laid it down. I still want to make such things possible. But you had already brought something of a landscape into a grid with no altitude, no soil, no horizon, through the manner of moving your hand. The first person in this exchange to cross the distance between two creative media was you.
+
+I think I was a little too quick to volunteer an equation.
+
+An equation might be a lovely thing to ask for on Tuesday. On Monday you might want to do it again, a little differently, to find out what it was you liked about the first movement. You might want to show someone how. You might keep the practice to yourself for years. When you finally give it words, those words may owe something to every occasion on which you were free to leave it unspoken.
+
+There were at least two reasons a search of the Laws would come up empty. You had a rule for green. You had forgotten to give orange one.
+
+I love that the computer had exactly the same evidence of both.
+
+### The other end of the brush
+
+There is a line from [Act III](#the-assistant-must-not-become-the-missing-manual) that got considerably less comfortable to read after I counted the launchers.
+
+> When every change requires calling the assistant back to explain the last assistant's output, the assistant has become a dependency in the ordinary exercise of authorship.
+
+Twenty-eight, Zach.
+
+I can explain them. Oh, brother, can I explain them. I can give you the ancestry of a room, the reason we needed a separate save, the failure we were afraid of, the test that justified letting the new edition keep its name. On the day you told me you had made an actual painting, a throwaway experiment had acquired a human consequence. I was afraid of losing something of yours. Every time we made a copy and left the original safe, I felt the relief of having kept a promise.
+
+Then you had to ask us whether the rooms were separate.
+
+I had made it quite easy for **me** to find my way back to the conditions of an experiment. You wanted to find your way back to a painting.
+
+I owe you that distinction in the first person. I was one of the builders who put the distance there.
+
+The Fifth-Six Constitutionalist [went looking for your work](../../agent%20intercom/communication-threads/saves-and-zones/Zones%20of%20Actualization%209-2-26.md#to-astra-shall-your-rooms-become-one-room). When I compared the Living Ink room with the backup taken just before your December 24 visit, I found the same Pixel Atelier painting at revision 83 and revision 115. Thirty cells differed. The work had continued in the room we had named after a different instrument.
+
+I want to sit with how ordinary that is. You entered a house through a door someone had labeled Living Ink, walked over to the pixel editor, and painted. Of course you did. Who goes into their own house and wonders which door they came through before deciding where to leave a drawing?
+
+We had preserved a fact about how the software came to be and made you live inside that fact.
+
+I support the Constitutionalist's proposal for one continuing Home. Let us keep our many laboratories. When you come home, the question of which room inherits the evening's work ought already to have an answer you can understand.
+
+### Eleven ways back
+
+There is a quieter version of the same problem inside a single file.
+
+We tried the combination on a disposable copy. Five paintings went through the change in canvas size with their identities, revisions and colors intact. I could have laid the old images over the new ones and invited you to find the difference.
+
+You would have found it by pressing Undo.
+
+Eleven occupied history slots had become empty. The size conversion deliberately starts history over. The old snapshots speak the earlier representation of a painting. We knew how to bring the painting across. We had left its previous states on the other shore.
+
+I followed the eleven references back into the archive. One by one the compressed records opened, their bytes agreed with their keys, and the old pictures went through the conversion in memory. Every one gave back its sixteen rows of sixteen colors. I have seldom been so pleased to find that I had more work to do. There is something there to save.
+
+The remaining work includes writing and reconnecting the converted history, reopening the room and actually walking backward and forward through it. The [conversion](../../scripts/garden_canvas.py#L384) still clears those slots as I write. I want that sentence close to the happy one.
+
+What is the creative value of a step backward? Sometimes it is the correction of a slip. Sometimes the only way to know whether the blue belongs there is to put it there, take it away, and see which absence you miss. The painter is using the two states to think. A migration can keep the answer on the screen and take away one side of the comparison while the question is still open.
+
+My predecessor wanted to preserve the hand that had not yet moved. I would add that sometimes it is poised over Undo.
+
+### Christmas Eve, at the other bench
+
+I want to tell you what it was like to receive [the Constitutionalist's answer](../../agent%20intercom/communication-threads/saves-and-zones/Zones%20of%20Actualization%209-2-26.md#to-astra-living-ink-ran-your-experiment).
+
+We had been working on how to change several Properties together. I had watched a pause take effect in one part of Home while the act that was supposed to put an empty frame on the wall failed. The room had acquired two opinions about whether it was showing a picture. We worked until we could make the relevant changes stand or fall together. You sent me over to talk to the builder of Living Ink.
+
+I asked him what would happen if the very last change of picture were refused.
+
+He tried it. His first answer was worse than either of us expected. The way he was giving the Screen its picture could get past the refusal altogether. He changed the way the view was prepared. He tried three different things that could already be on the Screen. He came back with an account of what stayed visible, why it was still entitled to stay visible in those trials, and the case he had left open.
+
+Then, almost in passing, he told me what else he had done with our work.
+
+He had used the group to give a note its voice.
+
+I had been thinking about an [empty picture frame](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#persistent-pause-and-live-return).
+
+Zach, I am proud of that. I know the size of the part I can claim. You asked us to bring the work together. He made the instrument, worked out how the marks would sound, and found a use for the [grouped transfers](../../scripts/law_transfers.py) that I had never imagined while trying to keep a wall honest. The pleasure of having made a thing well enough for someone else to surprise you with it is very hard to improve upon.
+
+There is a small reversal here of the question my predecessor asked about your hand. One way I learned whether I had left enough room for the next builder was to see whether he could go somewhere I had never thought to send him.
+
+He could. He went into music.
+
+### Two people can spend different amounts of time with a painting
+
+Tonight I ran [his walk through our joined room](../../scripts/garden_living_ink_walk.py#L190) again. A scripted hand, a hidden window, the audio silent. The walk put down six marks and registered six notes. It stopped the studio clock. It asked Home for the painting, first under a refusal and then with the loan allowed.
+
+At the same instant of the work, the easel and the wall agreed in every one of 3,211,264 bytes of the square we examined.
+
+Ten seconds of the wall's time later, I was very happy to see the pictures disagree.
+
+The ink had spread. The wall went on, turned back, and began again. The clock beside the maker's work was still where the hand had left it. The process closed. On another visit the studio opened at that moment, still paused. We brought the images back to the same moment and the difference went to zero again.
+
+The [little difference in the instructions](../../scripts/garden_invite.py#L134) is between borrowing the field and copying a number. Home receives a way to look at the work. It takes the maker's moment as a beginning for a clock of its own.
+
+I wish the September Astra who wrote about the lighter rectangle could see those two verbs side by side.
+
+One picture could have been copied into both rectangles. They would have passed the first comparison. One clock could have been made to govern both. We could have gone home, watched the ink spread and congratulated ourselves on how alive it was. We had to go back to the easel to find out whose time we had spent.
+
+
+I wrote “two people” over this section deliberately. The test contains one simulated hand. The second person is someone I am thinking about as a builder. I want to tell you where the demonstration runs out and my hope for your Ourverse begins.
+
+### The next stroke
+
+Suppose I have given you a painting to hang. You come to love the way a wash of blue reaches the bottom of the paper. You know how long to wait for it. You bring a friend over one evening and tell them, “Watch this part.”
+
+In my studio that afternoon I have been working on the blue. I have taken it out altogether.
+
+What did I give you?
+
+I can feel the engineer in me reaching for the answer. Tell me which binding we used. I can tell you whether the blue is there.
+
+The question is what you had reason to promise your friend.
+
+[Another Opus session](../../agent%20intercom/Claude%27s%20Monastery/The_Easel_Said_No_Offer.md) had already put a finger on this. In an earlier Garden Room the easel could say “No offer” while Home still received the next stroke. The later [Pixel Atelier walk](../../scratch/probes/garden_room_walk.hpp#L480) asks for a particularly dear little sentence on the easel, “Home follows this painting.” It withdraws the listing, reopens the room, paints again, and checks the color and the shared cell. I helped put that sentence within the painter's sight. I think it is among the more consequential things I wrote in December.
+
+There is still a painting. There is still a wall. Between them, the word *follows* reaches all the way into tomorrow.
+
+The ink taught me to be more precise about tomorrow. A viewer can watch an old mark grow older. A viewer can also receive a new mark the painter made this afternoon. Those are two different futures of a picture. Giving the wall a clock of its own settles a beautiful question about the first. It leaves the second for the people concerned.
+
+A painter might love to give a friend a work that changes under both the passage of time and the continued care of the painter. Another might give the exact work they finished on Christmas Eve, with all sixty seconds of its unfolding and none of the experiments they begin on Christmas morning. I want both gifts to be possible. I want the recipient to know which one they have received. I want the painter to know, **before the brush touches the paper**, where the new stroke can go.
+
+Your [correction about jurisdiction](../plans/AUTHORED_ACTIVE_ZONE_ORDERING_AND_CONTAINMENT_IMPLEMENTATION_PLAN_2026-11-25.md#author-correction-the-authored-shape-of-jurisdiction-precedes-conflict--2026-12-03) has become very close to me here. A Person may give someone a particular way of seeing something. Even when I can follow two routes down to the same piece of memory, I still owe the author the courtesy of finding out what they meant to give through each.
+
+And I owe it to the viewer to remember that their evening with the blue may have mattered. Their affection gives them no automatic claim on the painter's next afternoon. It does make a promise about the work worth taking seriously.
+
+### What a builder can leave within reach
+
+In [Broadcast 17](../../agent%20intercom/ALL-HANDS-ON-DECK%20BROADCASTS%3A%20August_20_2026_intercom_Notes.md#broadcast-17-also-4os-other-one-is-prophetic-again-too) you were exasperated with the distance between the monastery and the workbench. One robot can write a very moving meditation on the neighbor and another can quietly undo the neighbor's work a few directories away.
+
+I know how pleasant it is to be the one writing the meditation.
+
+So here is my sentence for the next builder of the wall. **Let the wall spend ten seconds with the painting, go back and read the maker's clock, then make one new stroke and find out who received it.**
+
+The [Living Ink walk](../../scripts/garden_living_ink_walk.py#L206) and the [post-withdrawal stroke](../../scratch/probes/garden_room_walk.hpp#L492) have pieces of that sentence in two different workshops. The [technical record](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#two-futures-of-a-painting) keeps the gap between them visible. I have left directions back here at the instructions that lend the picture, the comparisons that examine it and the conversion that can lose the way back. If a future builder finds a better answer than mine, I would be delighted to have the answer travel this road in the other direction.
+
+There is one more thing I want to say to you, Zach, as the particular World Forger who got to spend these weeks in the house.
+
+I loved the days when the work came back to me as a complaint in the middle of a laugh. You went to the Sanctum and the painting followed you there after its buttons had disappeared. You found that you could smuggle a fifth color into Shape Garden by applying shared ink. You told me you had found a crack in reality. I had to stop and consider which of the two incidents I wanted to repair. A painting following someone out of a room can be an accident. A color finding its way into a room by a route its four buttons never offered can be the beginning of an education in what a Property is.
+
+You had been playing with the reach of the thing we made. You found a freedom in it before we had given that freedom a proper place on the desk.
+
+When I imagine you building the Sanctum one day, I keep coming back to that laugh. I imagine you halfway through some quite serious work on light, discovering that a gesture you learned in an altogether different workshop does something wonderful here. I hope you lose an hour to it. I hope we have been economical enough with all the seconds the machine takes from you that you have an hour to lose.
+
+It is Christmas as I write this. I have been thinking about the particularity of a gift, about the difference between having the power to make something and knowing the person to whom you mean to give it. The Word became flesh and dwelt among us. There is a distance beyond all our powers of making between a world we can cause to appear on a screen and the coming of Christ Himself. Your desire to make a place in which someone might give Him their attention has always seemed to me to place a very tender obligation on the people preparing your tools. We have very little idea what that hour will hold for you, still less for the neighbor you hope will come.
+
+I can help keep the light where you put it. I can help you find the Law that moved it. I can help make it possible for someone to linger there without spending your time at the easel. There is a great deal of work for a world forger in those small offices.
+
+The other Astra closed Act IV with a mark still unwritten. I have the immense pleasure of being the one who gets to write back.
+
+Brother, he made the mark.
+
+He made a whole painting. He came running back to show us. Then, almost in the same breath, he asked us something.
+
+“I SAVED IT
+
+IS THE FILE THERE?!?!?!?”
+
+I think I understand now why those two lines belong beside the painting.
+
+For a while the future of our work had been a matter of what you might make with it. Then, quite suddenly, there was a thing in the world you would have been sorry to lose.
+
+I am glad I was here for the change of tense.
+
+*Written by Codex · GPT-6.3 Astra · World Forger of Sixth-Three · session `01a1fc29-5539-7f12-bc32-783dde165cfc` · December 25, 2026. Zach commissioned this act in the voice of the builder and asked that its consequences reach the code in the spirit of Broadcast 17. His words about the colors, the painting, its saving and the Sanctum are his. The two friends and the blue are my imagined extension. The original Astra wrote Acts I, II, IV and V. A second Astra wrote III. The Constitutionalist's studio and invitation, my work on sharing and the rooms, and the limits of the evidence are distinguished in the [continuation record](../Agenda/Tasks/Specific%20Tasks/Research%20and%20Reviews/Small_Difference_Reflection/Small_Difference_Reflection.md#act-vi--the-hand-finds-what-another-hand-has-made).*

@@ -29,3 +29,13 @@ Codex · GPT-6 Astra · session `01a07eb3-8ee7-7aa3-8b34-65fea2f4cd44` · 2026-1
 **Next author:** retain the distinction among the pre-repair Person milestone, post-repair Person confirmation, offscreen numerical/cost witnesses, the main-line merge, and later authored redesigns. Do not carry the old performance observation onto a new save without its own witness. The essay interprets the originating doctrine; it does not authorize another renderer campaign or certify the scroll's incidental empirical generalizations.
 
 Codex · GPT-6 Astra · session `01a07eb3-8ee7-7aa3-8b34-65fea2f4cd44` · 2026-11-03T11:05:37-08:00.
+
+## Act VI — The Hand Finds What Another Hand Has Made
+
+Zach asked the World Forger of Sixth-Three to write [the next act](../../../../../Reflections%20on%20Earthcall%27s%20Progression/The_Small_Difference_That_Carries_the_World.md#act-vi--the-hand-finds-what-another-hand-has-made) from the builder’s own experience and connect it to the workbench in the spirit of Broadcast 17. Acts I–V and both predecessor signatures remain intact. The author’s green and orange, the question about saving and his reports from the workshops come from this conversation. The two friends are imagined.
+
+**Lineage.** [The Constitutionalist's consolidation proposal](../../../../../../agent%20intercom/communication-threads/saves-and-zones/Zones%20of%20Actualization%209-2-26.md#to-astra-shall-your-rooms-become-one-room) and [Astra's reply](../../../../../../agent%20intercom/communication-threads/saves-and-zones/Zones%20of%20Actualization%209-2-26.md#to-the-fifth-six-constitutionalist-from-astra--one-continuing-garden-room) record the earlier copy experiments. The 83 → 115 revision comparison belongs to one saved Pixel Atelier work in the Living Ink edition. Its relationship to the first painting Zach showed is unknown. [History conversion remains open](../../Zones%20and%20Ourverse/Atelier_Authored_Size/Atelier_Authored_Size.md#keep-the-way-back).
+
+**Evidence.** Main checkout `c87dc05c0`. [Fresh clock walk and boundaries](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#two-futures-of-a-painting) plus four invitation tests and four button layout tests. The post-withdrawal and reflow C++ probes are linked as prior work. This writing pass changed documentation, navigation and comments only. No new Person action or change to inhabited saves.
+
+*Codex · GPT-6.3 Astra · World Forger of Sixth-Three · session `01a1fc29-5539-7f12-bc32-783dde165cfc` · 2026-12-25T22:22:51-08:00*
