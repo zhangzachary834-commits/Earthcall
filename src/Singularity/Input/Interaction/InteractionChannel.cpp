@@ -7,6 +7,7 @@
 #include "Singularity/Core/EventBus.hpp"
 #include "Singularity/Screen/Camera.hpp"
 #include "Singularity/OntoMath/LinearAlgebra.hpp"
+#include "Singularity/OntoMath/Field.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ECA.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/MathBinding.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
@@ -21,6 +22,69 @@
 
 namespace Singularity {
 namespace Input {
+
+namespace {
+// Temporary modality adapter, commissioned by Zach via Astra, 2026-12-26.
+// Persons author the mathematics; this seam binds the pointer BEFORE winner
+// selection. Replace when authored pre-arbitration eligibility can consume the
+// same local coordinates without losing pass-through (Editable_Palettes task).
+// No cache: typed fields support in-place Law edits, cell rebinding and policy
+// changes. Only AABB survivors read a Property or evaluate a field.
+bool regionContains(Object& object, const glm::vec4& rect, float px, float py,
+                    Singular* actor, std::string& refusal) {
+    static const PropertyPath path = PropertyPath::parse("interaction.region");
+    static const auto recordId = Earthcall::StringInterner::intern("interaction");
+    // This is opt-in authored data, not a mandatory read on every rectangle.
+    // In particular, denying region reads must not disable legacy controls
+    // that carry no region at all. Exact dotted slots and nested records work.
+    const bool exactSlot = object.hasDynamicProperty(path.fullId());
+    if (!exactSlot && !object.hasDynamicProperty(recordId)) return true;
+    PropertyValue value;
+    AccessContext context = TransferPolicy::currentContext(AccessOp::Read);
+    context.actor = actor;
+    const auto result = path.getValue(object, value, 0, context);
+    if (result == PropertyPath::PathResult::NoSuchProperty && !exactSlot &&
+        !path.resolve(object).dynamicSlot) return true;
+    const auto fail = [&](const char* reason) { refusal = reason; return false; };
+    if (result != PropertyPath::PathResult::Ok)
+        return fail("interaction.region could not be read (access or cell refusal)");
+    const auto* field = std::get_if<std::shared_ptr<OntoMath::ScalarField>>(&value);
+    if (!field || !*field || (*field)->mode != OntoMath::ScalarField::EvaluationMode::AST)
+        return fail("interaction.region requires a typed AST ScalarField");
+    const double width = double(rect.z) - rect.x, height = double(rect.w) - rect.y;
+    if (!std::isfinite(width) || !std::isfinite(height) || width <= 0 || height <= 0)
+        return fail("interaction.region requires finite positive bounds");
+    const double x = double(px) - rect.x, y = double(py) - rect.y;
+    static const OntoMath::TypeEnv types{{"x",OntoMath::ValueKind::Scalar},
+        {"y",OntoMath::ValueKind::Scalar},{"z",OntoMath::ValueKind::Scalar},
+        {"u",OntoMath::ValueKind::Scalar},{"v",OntoMath::ValueKind::Scalar},
+        {"p",OntoMath::ValueKind::Vector},{"width",OntoMath::ValueKind::Scalar},
+        {"height",OntoMath::ValueKind::Scalar}};
+    const auto& form = (*field)->astDefinition;
+    if (!types.count(form.inputVariable)) return fail("unbound region interval coordinate");
+    for (const auto& piece : form.pieces) {
+        if (piece.guard || piece.call || piece.fold || !piece.mathNode)
+            return fail("interaction.region requires local mathematical pieces");
+        const auto scalar = [&](const OntoMath::MathNode& node) {
+            std::set<std::string> bindings;
+            node.collectPropertyBindings(bindings);
+            if (!bindings.empty()) return false;
+            const auto type = node.typeOf(types);
+            return type && *type == OntoMath::ValueKind::Scalar;
+        };
+        if (!scalar(*piece.mathNode) || (piece.whereLEZero && !scalar(*piece.whereLEZero)))
+            return fail("interaction.region has invalid or unbound scalar mathematics");
+    }
+    const auto selected = form.evaluate({{"x",x},{"y",y},{"z",0.0},
+        {"u",x/width},{"v",y/height},{"p",glm::vec3(x,y,0)},
+        {"width",width},{"height",height}});
+    if (!selected) return false; // Undefined domain is outside, as on Screen.
+    double signedValue = 0;
+    if (!propertyValueToNumber(*selected, signedValue) || !std::isfinite(signedValue))
+        return fail("interaction.region produced a nonfinite or nonscalar value");
+    return signedValue <= 0; // Same signed-membership convention as Screen selectors.
+}
+} // namespace
 
 // buildProperties is NOT called from the constructor — Singular builds the
 // registry lazily behind _propertiesBuilt, which a constructor call does not
@@ -180,6 +244,10 @@ void InteractionChannel::installWorldReadings() {
 // ---------------------------------------------------------------------------
 void InteractionChannel::observe(const Sense& sense,
                                  const std::vector<Object*>& reachable) {
+    const std::string previousRefusedId = std::move(regionRefusedId);
+    const std::string previousRefusal = std::move(regionRefusal);
+    regionRefusedId.clear();
+    regionRefusal.clear();
     // The first mover set down: no picking, no edges, and — importantly — the
     // world is left un-hovered rather than frozen mid-hover. A disabled channel
     // that keeps a being marked "the pointer is on you" is a lie a WhileTrue
@@ -205,7 +273,7 @@ void InteractionChannel::observe(const Sense& sense,
     }
 
     // 2D pick: Shape2D / Text2D objects are in screen space, so their
-    // "intersection" is a simple AABB test against the pointer pixel position.
+    // AABB is broad phase; optional authored mathematics refines eligibility.
     //
     // WHICH ONE WINS IS AUTHORED, not decided here.
     //
@@ -247,6 +315,14 @@ void InteractionChannel::observe(const Sense& sense,
                     sense.pointerY >= rect.y && sense.pointerY <= rect.w) {
                     const double priority = obj->pickPriority();
                     if (priority < 0.0) continue;
+                    std::string refusal;
+                    if (!regionContains(*obj, rect, sense.pointerX, sense.pointerY, _person, refusal)) {
+                        if (!refusal.empty()) {
+                            regionRefusedId = obj->getIdentifier();
+                            regionRefusal = std::move(refusal);
+                        }
+                        continue;
+                    }
                     // `>=`, not `>`: the 2D pass stable-sorts this same list
                     // (Zone::objects) by zOrder2D and draws in order, so among
                     // equals the LAST being is drawn on top. With `>` the
@@ -283,6 +359,8 @@ void InteractionChannel::observe(const Sense& sense,
         }
     }
 
+    if (regionRefusedId != previousRefusedId) Singular::notifyPropertyChanged(this,"regionRefusedId");
+    if (regionRefusal != previousRefusal) Singular::notifyPropertyChanged(this,"regionRefusal");
     const glm::vec3 hitPoint = hit ? surface.point : glm::vec3(0.0f);
 
     // --- Hover edges -----------------------------------------------------------
@@ -833,6 +911,10 @@ void InteractionChannel::buildProperties() {
     flt("pointerDistance", &InteractionChannel::pointerDistance);
 
     text("hoveredId", &InteractionChannel::hoveredId);
+    registerProperty(std::make_unique<ComputedProperty<InteractionChannel, std::string>>(
+        "regionRefusedId", this, &InteractionChannel::propRegionRefusedId, nullptr));
+    registerProperty(std::make_unique<ComputedProperty<InteractionChannel, std::string>>(
+        "regionRefusal", this, &InteractionChannel::propRegionRefusal, nullptr));
     registerProperty(std::make_unique<PropertyRef<InteractionChannel, int>>(
         "hoveredFace", this, &InteractionChannel::hoveredFace));
     flt("hoveredU", &InteractionChannel::hoveredU);

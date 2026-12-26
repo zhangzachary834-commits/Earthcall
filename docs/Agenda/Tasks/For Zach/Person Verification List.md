@@ -1,5 +1,12 @@
 # Person Verification List
 
+## Native authored hit regions
+
+- [ ] After building `earthcall_webgpu`, run `python3 scratch/probes/interaction_region_native.py --hold` from the checkout. In the fresh native test window, click the blue center and corner, then the orange band. Check that only the corresponding blue/orange count in the title increases, and judge whether the ring boundary feels usable. Close that window to finish. This is a disposable fixture; existing Garden Room controls and saves do not change. [Contract and automated evidence](../../../audits/NATIVE_2D_INTERACTION_REGION_2026-12-26.md).
+
+*Codex / GPT-6 / session `01a2b46a-b608-7d02-8ce3-8ea91a63df7d` / 2026-12-26T15:25:00-08:00 PST.*
+
+
 ## Garden Room Palette
 
 - [ ] In [The Button Garden](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Button_Garden.html), paint with a leaf, press 2 and undo with the left arc, then press 3 and try inserting moss with both spacing rules. Which arrangement lets you reach the same color by feel? This is a browser study. *Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 13:59 PST*

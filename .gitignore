@@ -351,3 +351,5 @@ scratch/intercom-navigation*.jpg
 
 # Local native Metal capture/log bundle; signed findings live in docs/audits.
 /scratch/verification/ray-domain-metal-2026-10-17-01a148a7/
+# Local native picker logs; source-bound result and PNG live in docs/audits.
+/scratch/verification/interaction-region-2026-12-26/

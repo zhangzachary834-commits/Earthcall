@@ -171,6 +171,11 @@ public:
     float pointerDistance = 0.0f;      // along the ray to the hit; 0 = no hit
 
     std::string hoveredId;             // "" when the pointer is over nothing
+    // Last invalid in-bounds region in this observation (empty if none).
+    // observe writes; read-only Properties below serve Laws and diagnostics.
+    std::string regionRefusedId, regionRefusal;
+    std::string propRegionRefusedId() const { return regionRefusedId; }
+    std::string propRegionRefusal() const { return regionRefusal; }
     int hoveredFace = -1;
     float hoveredU = 0.0f;
     float hoveredV = 0.0f;

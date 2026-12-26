@@ -16,7 +16,7 @@ Zach asked how to keep one convenient shape from swallowing the whole 2D vocabul
 
 ### What belongs in Earthcall
 
-The existing [layout author](../../../../../../scripts/author_button_layout.py) gives participating identities places in a rectangle grid. [Radiance](../../../../../../scripts/garden_radiance_plates.py) changes their appearance. In the inspected [2D picking loop](../../../../../../src/Singularity/Input/Interaction/InteractionChannel.cpp#L245), a rectangle qualifies for priority comparison without a silhouette check. A transparent corner can therefore intercept a press before the intended control gets it. Checking inside an action Law after picking can reject the wrong winner and still lose the right one.
+The existing [layout author](../../../../../../scripts/author_button_layout.py) gives participating identities places in a rectangle grid. [Radiance](../../../../../../scripts/garden_radiance_plates.py) changes their appearance. Before the native addition below, the [2D picking loop](../../../../../../src/Singularity/Input/Interaction/InteractionChannel.cpp) let a rectangle qualify for priority comparison without a silhouette check. A transparent corner could therefore intercept a press before the intended control got it. Checking inside an action Law after picking could reject the wrong winner and still lose the right one.
 
 For a native experiment, keep each existing control, its action and stable identity. Let authored order supply rank. Map rank through an authored curve or anchor list to a placement. Express a filled region in local coordinates, with the option to author a different region for interaction. A larger target may help with a slender leaf. A painted gap may need to admit a control behind it. Test an existing Screen selector or local mathematical field for this purpose before extending C++. The same operation could select a region of a map.
 
@@ -25,6 +25,16 @@ Use rectangular bounds for quick rejection. Evaluate eligible regions at the poi
 **Evidence.** In temporary headless Chrome, all three studies × both moss states × both placement rules passed center checks with bounds on and off. Pointer clicks selected cobalt in all three. A drag survived arrangement changes, undo, redo and recovery after Blank. Browser behavior establishes no native latency or usability result.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 13:59 PST.*
+
+## Native authored regions — December 26
+
+The engine now admits an optional typed AST ScalarField Property named **`interaction.region`** on an existing 2D Object. Its local `u/v` range is 0–1 across the current rectangle; `x/y/p` use local window points, with `width/height` supplied. Finite values at or below zero qualify before priority comparison. Undefined points are outside. Invalid or denied regions exclude their candidate; absent regions retain legacy rectangle behavior. Existing ties, 3D arbitration, focus and drag capture remain. The region does not have to match the painting or texture alpha. See the [full contract, refusals, evidence and limits](../../../../../audits/NATIVE_2D_INTERACTION_REGION_2026-12-26.md).
+
+Zach commissioned this native implementation through Astra. It retains a disclosed C++ adapter in InteractionChannel; shape definitions and actions remain authored data. The real WebGPU Engine witness passes 18 checks, including click Laws through a hole, filled bands, reflow, capture and native PNG sampling. Seven focused tests pass, with 42 assertions in the new CPU region test. This does not migrate or repaint an inhabited room. Garden Room hosts use the same picker; rebuild their prepared host before expecting the new capability.
+
+For a disposable hand trial after building `earthcall_webgpu`, run `python3 scratch/probes/interaction_region_native.py --hold` from the checkout. It opens a fresh test window. Click the blue center, blue corner and orange ring; only the corresponding count in its title should increase. Close the window to finish. This creates only a temporary fixture and needs desktop access. [Person acceptance remains open](../../../For%20Zach/Person%20Verification%20List.md#native-authored-hit-regions).
+
+*Codex / GPT-6 / session `01a2b46a-b608-7d02-8ce3-8ea91a63df7d` / 2026-12-26T15:25:00-08:00 PST.*
 
 ## Play
 
