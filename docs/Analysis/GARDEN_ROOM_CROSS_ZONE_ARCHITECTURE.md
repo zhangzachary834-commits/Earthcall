@@ -728,6 +728,8 @@ The [guide](../architecture/law/GROUPED_PROPERTY_TRANSFERS.md) gives a short fai
 
 ## Editable palettes and placement
 
+**Shape and organization study, December 26.** Zach asked for alternatives to a room full of rectangles. [The Button Garden](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#the-button-garden) compares a branch, a dial and an edge strip with one drawing and the same optional pigment. The browser uses path picking. Native 2D picking still compares rectangles before priority. The study describes how to test authored hit regions independently of visual detail and preserve existing controls. No engine change or speed claim.
+
 Zach asked for the palette, its visible count, its source spectrum and the response of neighbors to insertion to be authorable. The [working recipe](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md) covers three editors in a separate copy of Radiance.
 
 **State and authorship.** A slot is an existing or authored rectangle with a vec3 swatchColor. A Set slot button carries the sample, armed flag, shown count and local picker values. Clicking Set slot snapshots the current ink. This matters in Ink Studio because press can already have selected the destination’s old color before click. On commit the original picker’s paint and preview bindings receive the sampled ink again. The other two editors borrow the HSV expression. Pixel Atelier writes the brush’s three coefficients and Shape Garden writes forge.color. These adapters, rectangles and default slot counts remain workshop choices. The renderer receives no palette semantics.
@@ -797,6 +799,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-26 · [Button shapes and placement](#editable-palettes-and-placement).** Three interactive browser studies and the native picking boundary. *Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 13:59 PST.*
 
 - **2026-12-26 · [What delays a click](#what-delays-a-click).** Separated input processing, route transitions and completed frames in Living Ink v1.
 

@@ -2,6 +2,30 @@
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## The Button Garden
+
+Zach asked how to keep one convenient shape from swallowing the whole 2D vocabulary. [Open the local browser study](Button_Garden.html) and switch with 1, 2 or 3. The sketch shares one canvas, brush and undo history across three arrangements. Reload closes that experiment. Export PNG keeps a 64 × 64 copy. The example artwork, control paths, count and actions are local JavaScript choices. No Earthcall save, Law, native C++ or launcher changed.
+
+![Three arrangements for the same canvas and pigments](Button_Garden.png)
+
+- **Herbarium** pairs successive colors along a stem. A leaf points to its branch. Flowers do work on the painting. Test whether a hand can find a familiar pigment among leaves with different orientations.
+- **Observatory** gives each stone a bearing around the current ink. History occupies opposite arcs. The center of the operations dial is empty. Fixed spacing gives each pigment a memorable direction.
+- **Print shop** puts the pigments along the lower edge, giving the broad ends of the nibs an uninterrupted approach from the canvas. The opposing arrows point backward and forward through history. The tradeoff is less height for the painting.
+
+**Try the same movement three times.** Select cobalt, paint a line, switch arrangements, undo, redo. Choose Hold places and insert moss. Remove it with moss selected. The brush keeps its pigment even when its selector leaves. Now choose Close gaps. Other controls move into the opening while their identities survive. Show bounds reveals why a leaf’s empty corner and an arc’s inner edge matter. These dashed outlines are illustrative browser bounds.
+
+### What belongs in Earthcall
+
+The existing [layout author](../../../../../../scripts/author_button_layout.py) gives participating identities places in a rectangle grid. [Radiance](../../../../../../scripts/garden_radiance_plates.py) changes their appearance. In the inspected [2D picking loop](../../../../../../src/Singularity/Input/Interaction/InteractionChannel.cpp#L245), a rectangle qualifies for priority comparison without a silhouette check. A transparent corner can therefore intercept a press before the intended control gets it. Checking inside an action Law after picking can reject the wrong winner and still lose the right one.
+
+For a native experiment, keep each existing control, its action and stable identity. Let authored order supply rank. Map rank through an authored curve or anchor list to a placement. Express a filled region in local coordinates, with the option to author a different region for interaction. A larger target may help with a slender leaf. A painted gap may need to admit a control behind it. Test an existing Screen selector or local mathematical field for this purpose before extending C++. The same operation could select a region of a map.
+
+Use rectangular bounds for quick rejection. Evaluate eligible regions at the pointer **before** the existing priority and tie rules, using the transform of the displayed arrangement. Keep press capture and release semantics explicit if insertion moves a target mid-gesture. Probe a hole above a lower control, overlapping leaves, a moved control, keyboard access and retained legacy rectangles. Compare actual native frame and input cost against the same room. Adding more marching geometry or one new Law per sampled pixel would work against the Garden Room performance findings.
+
+**Evidence.** In temporary headless Chrome, all three studies × both moss states × both placement rules passed center checks with bounds on and off. Pointer clicks selected cobalt in all three. A drag survived arrangement changes, undo, redo and recovery after Blank. Browser behavior establishes no native latency or usability result.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 13:59 PST.*
+
 ## Play
 
 Open **Run Garden Room Palette.command**. Its first launch copies the saved Radiance room under a shared lock into a separate `scratch/capture-verification/garden-room-palette-v1/data`. Close Radiance first. A room predating painting sizes gets the size upgrade on this copy, with a fresh undo history. Originals stay in Radiance. Later launches reopen the same independent room. Changes do not sync back.
