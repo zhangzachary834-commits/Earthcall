@@ -772,6 +772,24 @@ Zach asked that [Act VI](../Reflections%20on%20Earthcall%27s%20Progression/The_S
 
 December 25 rerun on `c87dc05c0` with comment-only code changes. `python3 -B scripts/garden_living_ink_walk.py` ran the existing host with its test-only C++ hand on disposable copies of Radiance, adding Living Ink to one copy. All 30 checks passed. At the common instant 0 of 3,211,264 image bytes differed. After 600 frames (ten simulated seconds) the largest channel change was 134 of 255. The paused studio retained its clock and the same-moment comparison after restart again differed by zero bytes. This silent, hidden-window run gives no live frame-rate or listening verdict.
 
+## What delays a click
+
+Zach noticed slower drawing, swatches and especially Edit Painting after the redesign. On b6d05b440 with the working-tree Living Ink walk, I compared copies of one 16×16 Living Ink v1 snapshot. I restored the rectangular textures of 49 stretched plates from December 24 on a disposable copy only, checking each against the old resampler. In an initial comparison Edit went from 768 to 623 ms, while pixel input stayed near 27 ms. Opus is handling the inhabited room separately.
+
+Run `python3 -B scripts/garden_click_cost.py PATH_TO_SNAPSHOT_DATA without-fields full without-scene` after building earthcall_webgpu. The [driver](../../scripts/garden_click_cost.py) uses temporary copies and the [test hand](../../scratch/probes/garden_ink_hand.hpp). Each frame includes app.tick and a WebGPU completion wait offscreen. The table uses the last ten of sixteen frames. Each click spans four input steps through release and session.finish without rendering. Swatches and pixels use ten clicks each. Edit and Save each have one sample per variant. All values are milliseconds.
+
+| Copy | Home frame | Atelier frame | Swatch input | Pixel input | Edit | Save and Home |
+|---|---:|---:|---:|---:|---:|---:|
+| Full | 398 | 74 | 6.1 | 28.0 | 772 | 1851 |
+| Radiance spatial fields removed | 373 | 55 | 5.9 | 27.1 | 609 | 1748 |
+| Radiance fields, objects and materials removed | 22 | 24 | 6.5 | 27.7 | 539 | 1648 |
+
+The buttons stayed dressed in every copy. Frame costs varied across runs (another full run gave 554 and 99 ms). The large difference survived. The room can take far longer to show a change than to process it. Edit also spent only 33 of 772 ms inside observePending and laws.tick. Profile session.finish, including loading and Law preparation, separately from scene rendering. Compare individual scenery contributions and verify matching pixels before retaining an optimization. Removing scenery here was a diagnostic control only.
+
+These are serialized frame costs and scripted input costs. Adding them cannot predict physical click-to-display latency. The host checks navigation but does not verify each painted value. No production behavior changed. The snapshot inventory matched after the run.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-26 12:52 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -779,6 +797,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-26 · [What delays a click](#what-delays-a-click).** Separated input processing, route transitions and completed frames in Living Ink v1.
 
 - **2026-12-22 · Baseline through v14.** Zach requested the continuing report. The common ordering rule survived two different executions. Rechecking saved fields exposed the difference between current references and retained archive files. Next, test a third provider and observe publication during a denied projection. [Dated implementation record](../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#two-live-providers).
 

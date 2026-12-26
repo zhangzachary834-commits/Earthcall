@@ -5,6 +5,7 @@
 //     read PATH | zone | heard | cost | refusal     answer with JSON
 //     write PATH NUMBER   set a number, to save waiting for it
 //     deny ID PATTERN | weak ID PATTERN | allow     refuse writes to, or weak loans from, a being's Property; or nothing
+//     ticks             16 offscreen frame times in ms, including device completion (garden_click_cost.py)
 //     shot FILE         write the whole view, room and all, as raw RGBA     size
 // Claude Code / Claude Opus 5.6 / 2026-12-24
 #pragma once
@@ -90,6 +91,18 @@ static void run(Session& session, const std::string&) {
             require(no.targetBearer, "nobody is called " + word);
             TransferPolicy::instance().addPolicyRule(no);
         } else if (verb == "allow") TransferPolicy::instance().clearPolicyRules();
+        else if (verb == "ticks") {
+            // Test-only fence. Queued CPU submission can hide several frames of GPU work.
+            std::vector<double> costs;
+            for (int k = 0; k < 16; ++k) {
+                const auto start = std::chrono::steady_clock::now();
+                session.app.tick(.016f);
+                wgpuDevicePoll(target.gpu.device, true, nullptr);
+                costs.push_back(std::chrono::duration<double, std::milli>(
+                    std::chrono::steady_clock::now() - start).count());
+            }
+            answer(costs);
+        }
         else if (verb == "shot") {
             in >> word;
             session.app.tick(0.f);
