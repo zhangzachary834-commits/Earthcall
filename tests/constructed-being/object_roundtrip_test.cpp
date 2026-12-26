@@ -442,6 +442,47 @@ int main() {
         std::printf("  relational element composition via Formation works OK\n");
     }
 
+    // ------------------------------------------------------------------
+    // 10. A wide picture stays wide. The save holds one number for its size,
+    //     the width. Loading used to hand that number to setTextureResolution,
+    //     which made a 1360 x 88 button plate 1360 x 1360: one visit to the
+    //     Garden Room took its Home from 4.7 to 23 MB (2026-12-26).
+    // ------------------------------------------------------------------
+    {
+        auto plate = materials.create("roundtrip_plate");
+        plate->initFaceTextures(1, 40, 8);
+        auto& picture = plate->faceTextures[0];
+        for (size_t i = 0; i < picture.pixels.size(); ++i)
+            picture.pixels[i] = static_cast<uint8_t>(i * 7);
+        const auto pixels = picture.pixels;
+
+        Object src("roundtrip_button");
+        src.setMaterialId("material.roundtrip_plate");
+        nlohmann::json j;
+        to_json(j, src);
+        assert(j.at("textureResolution") == 40 && "the save no longer names the width this test is about");
+
+        for (int visit = 0; visit < 2; ++visit) {
+            Object out;
+            from_json(j, out);
+            auto worn = materials.get(out.materialId());
+            assert(worn && worn->faceTextures.size() == 1);
+            assert(worn->faceTextures[0].width == 40 && worn->faceTextures[0].height == 8 &&
+                   "loading squared a wide picture");
+            assert(worn->faceTextures[0].pixels == pixels && "loading altered a picture");
+            to_json(j, out);
+        }
+
+        // A size the picture does not have yet is still given to it.
+        j["textureResolution"] = 32;
+        Object out;
+        from_json(j, out);
+        auto worn = materials.get(out.materialId());
+        assert(worn && !worn->faceTextures.empty());
+        assert(worn->faceTextures[0].width == 32 && worn->faceTextures[0].height == 32);
+        std::printf("  a wide picture stays wide OK\n");
+    }
+
     std::printf("object_roundtrip_test: ALL OK\n");
     return 0;
 }

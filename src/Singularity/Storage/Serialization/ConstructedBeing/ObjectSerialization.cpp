@@ -475,7 +475,15 @@ void from_json(const nlohmann::json& j, Object& obj){
     }
 
     if (j.contains("textureResolution") && j["textureResolution"].is_number_integer()) {
-        obj.setTextureResolution(j["textureResolution"].get<int>());
+        // The save holds one number, the picture's width, and setTextureResolution
+        // makes a picture that wide AND that tall. A Material that came back with
+        // a picture of this width already has its own shape, so leave it: asking
+        // again squared every wide one (2026-12-26, object_roundtrip_test §10).
+        const int width = j["textureResolution"].get<int>();
+        const auto worn = materials.resolveOrDefault(obj.materialId());
+        if (!worn || worn->faceTextures.empty() || worn->getTextureResolution() != width) {
+            obj.setTextureResolution(width);
+        }
     }
 
     // Hydrate non-inline propertyCellBindings AFTER legacy member fields
