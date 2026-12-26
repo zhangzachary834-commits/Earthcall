@@ -2477,6 +2477,59 @@ int main() {
                         blended[0], blended[1], blended[2]);
             assert(blended[0] > 40 && blended[2] > 100 &&
                    "a surface behind glass was lost to memory-address draw order");
+
+            // SOLID AND SEE-THROUGH TOGETHER: only a surface whose opacity and texture
+            // are both fully opaque is drawn with blending off, and those go first, so
+            // glass shows the solid surface behind it whichever was submitted first.
+            RenderMaterial solid = glass;
+            solid.opacity = 1.0f;
+            const auto drawPair = [&](const RenderMaterial& front, const RenderMaterial& back,
+                                      bool frontFirst, unsigned char out[4]) {
+                renderer.beginFrameOffscreen(view, W, H, glm::vec4(0, 1, 0, 1));
+                for (const bool drawFront : {frontFirst, !frontFirst}) {
+                    renderer.setModel(glm::translate(glm::mat4(1.0f),
+                                                     glm::vec3(0, 0, drawFront ? 0 : -1)));
+                    renderer.drawMesh(quads[drawFront ? 0 : 1], drawFront ? front : back);
+                }
+                renderer.endFrame();
+                readCentre(out);
+            };
+            RenderMaterial nearSolid = nearGlass;
+            nearSolid.opacity = 1.0f;
+            for (const bool frontFirst : {false, true}) {
+                unsigned char mixed[4], covered[4];
+                drawPair(nearGlass, solid, frontFirst, mixed);
+                const uint32_t mixedSolid = renderer.frameStats().meshSolidDrawCalls;
+                drawPair(nearSolid, solid, frontFirst, covered);
+                std::printf("glass over solid (%d,%d,%d), solid over solid (%d,%d,%d)\n",
+                            mixed[0], mixed[1], mixed[2], covered[0], covered[1], covered[2]);
+                assert(mixedSolid == 1 && renderer.frameStats().meshSolidDrawCalls == 2 &&
+                       "opacity did not choose the right drawing path");
+                assert(mixed[0] > 100 && mixed[1] < 5 && mixed[2] > 100 &&
+                       "glass did not show the solid surface behind it");
+                assert(covered[0] < 5 && covered[1] < 5 && covered[2] > 200 &&
+                       "a solid surface let something behind it through");
+            }
+
+            // PAINTED ALPHA: a texture decides too, and a partial repaint that adds a
+            // clear texel moves the surface back to blending.
+            std::vector<uint8_t> paint(8 * 8 * 4, 255);
+            const TextureHandle canvas = renderer.uploadTexture(0, paint.data(), 8, 8);
+            RenderMaterial painted = nearSolid;
+            painted.textureId = canvas;
+            unsigned char seen[4];
+            drawPair(painted, solid, false, seen);
+            assert(renderer.frameStats().meshSolidDrawCalls == 2 && seen[0] < 5 &&
+                   "an opaque texture was not drawn solid");
+            // quad corners all use uv (0,0), so clear the block around that texel.
+            for (int y = 0; y < 2; ++y)
+                for (int x = 0; x < 2; ++x) paint[(y * 8 + x) * 4 + 3] = 0;
+            renderer.uploadTextureRegion(canvas, paint.data(), 8, 8, 0, 0, 2, 2);
+            drawPair(painted, solid, false, seen);
+            std::printf("painted hole shows (%d,%d,%d)\n", seen[0], seen[1], seen[2]);
+            assert(renderer.frameStats().meshSolidDrawCalls == 1 && seen[0] > 100 &&
+                   "a clear texel painted into a texture did not show what is behind it");
+            renderer.releaseTexture(canvas);
         }
 
         // SOURCE VALUE EDIT ONLY: dim rho while preserving the response AST

@@ -48,8 +48,9 @@ Rebuild and relaunch the app first. In short: (1) shiny white spots are gone, (2
 **Only on branch `claude/mesh-authored-light`:** cubes take the Zone's own light instead of a fixed white one ([record](../Specific%20Tasks/Rendering%20and%20OntoMath/Authored_Light_On_Meshes/Authored_Light_On_Meshes.md)).
 
 - [ ] In **Cathedral of the Living Logos**, stand in the nave and at the altar. The stone is warmer and much brighter, and some of it is now plain white. Say whether the light should be softer.
-- [ ] Walk around the Cathedral. It costs about twice the frame time in my tests. Say whether it feels slow.
+- [ ] Walk around the Cathedral. In my tests a frame takes about a third longer in the nave and two thirds longer at the altar than before this branch. Say whether it feels slow.
 - [ ] In **SynthesisStudio.LivingInstrument**, the floor and backdrop are darker and bluer. Say whether that is right.
+- [ ] In **Chess3D**, look at a walnut capture rack through a glass tile. You should see the rack through the glass.
 
 [What changed and what it cost](../Specific%20Tasks/Architecture%20and%20Ontology/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332.md). Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5` / 2026-12-23T18:06:28-08:00.
 ## Three Zones deepened

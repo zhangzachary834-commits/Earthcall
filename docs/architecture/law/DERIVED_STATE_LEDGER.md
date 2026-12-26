@@ -156,6 +156,7 @@ added. Guarded by `universal_singular_creation_test` (both opacity flags).
 | `WebGpuRenderer::_lastMeshResponse`, the environment-layout memo in `MemoizedProgram` | the previous mesh draw's pipeline and parameter bytes; one Field's environment parameter layout | equations, both revisions, the light structure revision and the exact bound-value identity; `_lastMeshResponse` is also cleared with the mesh pipelines | `webgpu_object_test` (environment edit on a Field and a mesh), `webgpu_mesh_upload_pages_test` (values alternating per draw) |
 | `WebGpuRenderer::_meshSourceProgram` | the Zone's authored lights: one compiled module and one block of values for all meshes | `_radianceSourcesStructureRevision` recompiles; `radianceSourcesRevision()` recollects values only | `webgpu_object_test` (a light's number changes the mesh with no recompile), `webgpu_authored_noise_test` (a light that calls noise) |
 | `WebGpuRenderer::_meshBatchOrder` | the first submission of each batch in `_meshBatches`, this frame | cleared wherever `_meshBatches` is | `webgpu_object_test` (blended submission order), **confirmed red** when drawn in map order |
+| `WebGpuRenderer::OwnedTexture::opaque` | whether every texel of an uploaded texture has full alpha, which with opacity 1 lets a mesh be drawn without blending | recomputed by every full upload; a partial upload can only clear it | `webgpu_object_test` (a clear texel painted into a solid texture), **confirmed red** when the partial upload does not clear it |
 
 ---
 

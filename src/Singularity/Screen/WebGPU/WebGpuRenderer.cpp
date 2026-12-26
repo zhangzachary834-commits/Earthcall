@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <chrono>
 #include "Singularity/Screen/WebGPU/WebGpuRenderer.hpp"
 #include "Singularity/OntoMath/ClampedWaveSupport.hpp"
@@ -249,6 +250,18 @@ fn fs_main(in: VSOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f
 }
 )WGSL";
     return wgsl;
+}
+
+// True when every RGBA8 texel in a width x height block has full alpha.
+bool allTexelsOpaque(const uint8_t* rgba, uint32_t width, uint32_t height,
+                     uint32_t rowTexels) {
+    for (uint32_t y = 0; y < height; ++y) {
+        const uint8_t* alpha = rgba + size_t(y) * rowTexels * 4 + 3;
+        for (uint32_t x = 0; x < width; ++x) {
+            if (alpha[size_t(x) * 4] != 255) return false;
+        }
+    }
+    return true;
 }
 
 // std140-compatible: all members are 16-byte aligned. Model/normal matrices
@@ -828,10 +841,7 @@ void WebGpuRenderer::reloadShaders() {
     // pipeline map that owns those addresses.
     _meshResponsePrograms.clear();
     _lastMeshResponse = {};
-    for (auto& kv : _meshPipes) {
-        if (kv.second.pipe) wgpuRenderPipelineRelease(kv.second.pipe);
-    }
-    _meshPipes.clear();
+    releaseMeshPipelines();
     _meshBatches.clear();
     _meshBatchOrder.clear();
 
@@ -883,7 +893,16 @@ void WebGpuRenderer::reloadShaders() {
     _kernelRouted.reset(); // All borrowed VolumePipeline::routedProgram pointers are gone.
 }
 
-const WebGpuRenderer::MeshPipeline*
+void WebGpuRenderer::releaseMeshPipelines() {
+    for (auto& kv : _meshPipes) {
+        if (kv.second.blended) wgpuRenderPipelineRelease(kv.second.blended);
+        if (kv.second.solid) wgpuRenderPipelineRelease(kv.second.solid);
+        if (kv.second.shader) wgpuShaderModuleRelease(kv.second.shader);
+    }
+    _meshPipes.clear();
+}
+
+WebGpuRenderer::MeshPipeline*
 WebGpuRenderer::meshPipeline(const std::string& wgsl) {
     auto it = _meshPipes.find(wgsl);
     if (it != _meshPipes.end()) {
@@ -896,8 +915,16 @@ WebGpuRenderer::meshPipeline(const std::string& wgsl) {
     src.code = wgpu::Device::str(wgsl.c_str());
     WGPUShaderModuleDescriptor smDesc = {};
     smDesc.nextInChain = &src.chain;
-    WGPUShaderModule shader = wgpuDeviceCreateShaderModule(_device, &smDesc);
-    if (!shader) return nullptr;
+    MeshPipeline program;
+    program.shader = wgpuDeviceCreateShaderModule(_device, &smDesc);
+    if (!program.shader) return nullptr;
+    mutableFrameStats().meshProgramCompiles++;
+    return &_meshPipes.emplace(wgsl, program).first->second;
+}
+
+WGPURenderPipeline WebGpuRenderer::meshPipelineVariant(MeshPipeline& program, bool solid) {
+    WGPURenderPipeline& pipe = solid ? program.solid : program.blended;
+    if (pipe) return pipe;
 
     WGPUBindGroupLayout layouts[2] = { _bgl, _instanceBgl };
     WGPUPipelineLayoutDescriptor pld = {};
@@ -926,9 +953,9 @@ WebGpuRenderer::meshPipeline(const std::string& wgsl) {
     WGPUColorTargetState colorTarget = {};
     colorTarget.format = _colorFormat;
     colorTarget.writeMask = WGPUColorWriteMask_All;
-    colorTarget.blend = &blend;
+    colorTarget.blend = solid ? nullptr : &blend;
     WGPUFragmentState frag = {};
-    frag.module = shader;
+    frag.module = program.shader;
     frag.entryPoint = wgpu::Device::str("fs_main");
     frag.targetCount = 1;
     frag.targets = &colorTarget;
@@ -940,7 +967,7 @@ WebGpuRenderer::meshPipeline(const std::string& wgsl) {
 
     WGPURenderPipelineDescriptor pd = {};
     pd.layout = layout;
-    pd.vertex.module = shader;
+    pd.vertex.module = program.shader;
     pd.vertex.entryPoint = wgpu::Device::str("vs_main");
     pd.vertex.bufferCount = 1;
     pd.vertex.buffers = &vbl;
@@ -951,15 +978,9 @@ WebGpuRenderer::meshPipeline(const std::string& wgsl) {
     pd.multisample.mask = 0xFFFFFFFFu;
     pd.fragment = &frag;
 
-    MeshPipeline out;
-    out.pipe = wgpuDeviceCreateRenderPipeline(_device, &pd);
+    pipe = wgpuDeviceCreateRenderPipeline(_device, &pd);
     wgpuPipelineLayoutRelease(layout);
-    wgpuShaderModuleRelease(shader);
-    if (!out.pipe) return nullptr;
-
-    auto [inserted, _] = _meshPipes.emplace(wgsl, out);
-    mutableFrameStats().meshProgramCompiles++;
-    return &inserted->second;
+    return pipe;
 }
 
 // Build-on-first-use so only the combinations the app actually draws exist.
@@ -1051,10 +1072,7 @@ void WebGpuRenderer::shutdown() {
     if (_imageBgl)    { wgpuBindGroupLayoutRelease(_imageBgl); _imageBgl = nullptr; }
     _meshResponsePrograms.clear();
     _lastMeshResponse = {};
-    for (auto& kv : _meshPipes) {
-        if (kv.second.pipe) wgpuRenderPipelineRelease(kv.second.pipe);
-    }
-    _meshPipes.clear();
+    releaseMeshPipelines();
     if (_bgl) { wgpuBindGroupLayoutRelease(_bgl); _bgl = nullptr; }
     if (_instanceBgl) { wgpuBindGroupLayoutRelease(_instanceBgl); _instanceBgl = nullptr; }
     _meshBatches.clear();
@@ -1500,12 +1518,12 @@ void WebGpuRenderer::drawMesh(const geom::TessMesh& mesh, const RenderMaterial& 
             }
             const std::string wgsl = meshWgsl(memo.program, sourceProgram);
             memo.pipeline = meshPipeline(wgsl);
-            if (!memo.pipeline || !memo.pipeline->pipe) {
+            if (!memo.pipeline) {
                 mutableFrameStats().meshProgramRefusals++;
                 mutableFrameStats().meshLastProgramRefusal =
-                    "mesh Material response pipeline failed";
+                    "mesh Material response shader failed";
                 std::fprintf(stderr,
-                             "[WebGpuRenderer] mesh Material response pipeline failed\n");
+                             "[WebGpuRenderer] mesh Material response shader failed\n");
                 return;
             }
             memo.params.emplace(mat.responseBindingIdentity, memo.program.params);
@@ -1554,9 +1572,11 @@ void WebGpuRenderer::drawMesh(const geom::TessMesh& mesh, const RenderMaterial& 
     // Albedo is resolved NOW, not deferred: a queued batch cannot hold
     // RenderMaterial::albedoPixels beyond this draw call.
     WGPUTextureView albedoView = _whiteView;
+    bool texelsOpaque = true;
     auto owned = _textures.find(mat.textureId);
     if (mat.textureId != 0 && owned != _textures.end()) {
         albedoView = owned->second.view;
+        texelsOpaque = owned->second.opaque;
     } else if (mat.albedoPixels && mat.albedoWidth > 0 && mat.albedoHeight > 0) {
         const uint32_t w = static_cast<uint32_t>(mat.albedoWidth);
         const uint32_t h = static_cast<uint32_t>(mat.albedoHeight);
@@ -1575,13 +1595,25 @@ void WebGpuRenderer::drawMesh(const geom::TessMesh& mesh, const RenderMaterial& 
         wgpuQueueWriteTexture(_queue, &adst, mat.albedoPixels,
                               size_t(w) * h * 4, &alay, &asize);
         albedoView = wgpuTextureCreateView(atex, nullptr);
+        texelsOpaque = allTexelsOpaque(mat.albedoPixels, w, h, w);
         _frameTextures.push_back(atex);
         _frameTextureViews.push_back(albedoView);
     }
 
+    // The shader's alpha is opacity times texel alpha. When both are exactly one,
+    // blending returns the source unchanged, so the solid variant is exact.
     MeshBatchKey key;
     key.mesh = &mesh;
-    key.pipeline = use.pipeline;
+    key.solid = mat.opacity == 1.0f && texelsOpaque;
+    key.pipeline = meshPipelineVariant(*use.pipeline, key.solid);
+    if (!key.pipeline) {
+        mutableFrameStats().meshProgramRefusals++;
+        mutableFrameStats().meshLastProgramRefusal =
+            "mesh Material response pipeline failed";
+        std::fprintf(stderr,
+                     "[WebGpuRenderer] mesh Material response pipeline failed\n");
+        return;
+    }
     key.albedoView = albedoView;
     key.responseParamIdentity = use.paramIdentity;
 
@@ -1684,7 +1716,7 @@ void WebGpuRenderer::flushMeshDraws() {
         // Group 0 varies only by albedo.
         std::map<WGPUTextureView, WGPUBindGroup> group0s;
         WGPUBindGroup boundGroup0 = nullptr;
-        const MeshPipeline* boundPipeline = nullptr;
+        WGPURenderPipeline boundPipeline = nullptr;
         for (const auto& record : _meshRecords) {
             const MeshBatchKey& key = *record.key;
             const geom::TessMesh& mesh = *key.mesh;
@@ -1699,7 +1731,7 @@ void WebGpuRenderer::flushMeshDraws() {
             }
 
             if (key.pipeline != boundPipeline) {
-                bindPipeline(key.pipeline->pipe);
+                bindPipeline(key.pipeline);
                 wgpuRenderPassEncoderSetBindGroup(_pass, 1, pageInstBindGroup, 0, nullptr);
                 boundPipeline = key.pipeline;
                 boundGroup0 = nullptr;
@@ -1741,6 +1773,7 @@ void WebGpuRenderer::flushMeshDraws() {
                                       record.instanceCount, 0, record.firstInstance);
             mutableFrameStats().drawCalls++;
             mutableFrameStats().meshDrawCalls++;
+            if (key.solid) mutableFrameStats().meshSolidDrawCalls++;
             if (radianceVisibilityEnabled()) {
                 mutableFrameStats().meshVisibilityUnknownDirectSkips++;
             }
@@ -1751,9 +1784,13 @@ void WebGpuRenderer::flushMeshDraws() {
         paramOffsets.clear();
     };
 
+    // Solid surfaces first, so a see-through one blends over whatever solid surface is
+    // behind it. Both kinds write depth.
+    std::stable_partition(_meshBatchOrder.begin(), _meshBatchOrder.end(),
+                          [](const auto* batch) { return batch->first.solid; });
     for (const auto* batch : _meshBatchOrder) {
         const auto& [key, instances] = *batch;
-        if (!key.mesh || !key.pipeline || !key.pipeline->pipe ||
+        if (!key.mesh || !key.pipeline ||
             key.mesh->tris.empty() || instances.empty()) {
             continue;
         }
@@ -5231,6 +5268,7 @@ TextureHandle WebGpuRenderer::uploadTexture(TextureHandle handle, const uint8_t*
     lay.bytesPerRow = width * 4; lay.rowsPerImage = height;
     WGPUExtent3D ext = { width, height, 1 };
     wgpuQueueWriteTexture(_queue, &dst, rgba, size_t(width) * height * 4, &lay, &ext);
+    it->second.opaque = allTexelsOpaque(rgba, width, height, width);
     return handle;
 }
 
@@ -5264,6 +5302,8 @@ TextureHandle WebGpuRenderer::uploadTextureRegion(TextureHandle handle, const ui
     // Wait, wgpuQueueWriteTexture expects the pointer to point to the start of the data being written, 
     // AND lay.bytesPerRow must be the full row pitch. 
     wgpuQueueWriteTexture(_queue, &dst, subdata, ((height - 1) * texWidth + width) * 4, &lay, &ext);
+    it->second.opaque = it->second.opaque &&
+                        allTexelsOpaque(subdata, width, height, texWidth);
     
     return handle;
 }

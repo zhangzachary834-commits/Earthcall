@@ -190,10 +190,18 @@ private:
     // Mesh geometry no longer owns a fixed shading model. Pipelines are keyed
     // only by emitted receiver-program structure; numeric Material values live
     // in a separate parameter buffer and therefore reuse the same pipeline.
-    struct MeshPipeline { WGPURenderPipeline pipe = nullptr; };
+    // One shader, up to two pipelines, each built on first use. Solid has blending
+    // off, so a tile-based GPU can drop hidden surfaces before shading them.
+    struct MeshPipeline {
+        WGPUShaderModule shader = nullptr;
+        WGPURenderPipeline blended = nullptr;
+        WGPURenderPipeline solid = nullptr;
+    };
     std::map<std::string, MeshPipeline> _meshPipes;
     WGPUBindGroupLayout _bgl = nullptr;
-    const MeshPipeline* meshPipeline(const std::string& wgsl);
+    MeshPipeline* meshPipeline(const std::string& wgsl);
+    WGPURenderPipeline meshPipelineVariant(MeshPipeline& program, bool solid);
+    void releaseMeshPipelines();
 
     struct MeshResponseKey {
         // Owning references prevent an expired/reallocated AST address from
@@ -217,7 +225,7 @@ private:
     };
     struct MeshResponseMemo {
         sdfwgsl::SurfaceResponseProgram program;
-        const MeshPipeline* pipeline = nullptr;
+        MeshPipeline* pipeline = nullptr;
         // Exact Material binding-value identity -> response-only param stream.
         std::map<std::string, std::vector<float>> params;
     };
@@ -229,7 +237,7 @@ private:
         bool sourceSet = false;
         uint64_t sourceSetStructureRevision = 0;
         std::string bindingIdentity;
-        const MeshPipeline* pipeline = nullptr;
+        MeshPipeline* pipeline = nullptr;
         std::string paramIdentity;
     };
     MeshResponseUse _lastMeshResponse;
@@ -752,7 +760,14 @@ private:
     // Textures this backend owns, keyed by the handle it hands out. Handles are
     // dense counters rather than pointers so a stale one is inert (a failed
     // lookup) instead of a dangling dereference.
-    struct OwnedTexture { WGPUTexture tex = nullptr; WGPUTextureView view = nullptr; uint32_t size = 0; };
+    struct OwnedTexture {
+        WGPUTexture tex = nullptr;
+        WGPUTextureView view = nullptr;
+        uint32_t size = 0;
+        // Every texel has full alpha. A partial upload can clear this but never set
+        // it, so a wrong answer only costs time.
+        bool opaque = false;
+    };
     std::map<TextureHandle, OwnedTexture> _textures;
     TextureHandle _nextTexture = 1; // 0 means "none"
 
@@ -873,19 +888,20 @@ private:
     // which a deferred batch cannot honor.
     struct MeshBatchKey {
         const geom::TessMesh* mesh = nullptr;
-        const MeshPipeline* pipeline = nullptr;
+        WGPURenderPipeline pipeline = nullptr; // the solid or the blended variant
+        bool solid = false;                    // solid batches are drawn first
         WGPUTextureView albedoView = nullptr;
         // The response parameters as exact bytes: both the batching identity and the
         // upload payload. Comparing floats would make ordering unsafe under NaN.
         std::string responseParamIdentity;
         bool operator<(const MeshBatchKey& o) const {
-            return std::tie(mesh, pipeline, albedoView, responseParamIdentity)
-                 < std::tie(o.mesh, o.pipeline, o.albedoView,
+            return std::tie(mesh, pipeline, solid, albedoView, responseParamIdentity)
+                 < std::tie(o.mesh, o.pipeline, o.solid, o.albedoView,
                             o.responseParamIdentity);
         }
         bool operator==(const MeshBatchKey& o) const {
-            return std::tie(mesh, pipeline, albedoView, responseParamIdentity)
-                == std::tie(o.mesh, o.pipeline, o.albedoView,
+            return std::tie(mesh, pipeline, solid, albedoView, responseParamIdentity)
+                == std::tie(o.mesh, o.pipeline, o.solid, o.albedoView,
                             o.responseParamIdentity);
         }
     };
@@ -897,7 +913,8 @@ private:
         glm::uvec4 response{0u}; // x = first float of this receiver's response values
     };
     std::map<MeshBatchKey, std::vector<InstanceData>> _meshBatches;
-    // Batches in the order they were first submitted. The map sorts by address, which
+    // Batches in the order they were first submitted; the flush draws the solid ones
+    // first and keeps this order within each group. The map sorts by address, which
     // changes between launches and would reshuffle blended surfaces with it. Points at
     // map nodes, so it is cleared wherever _meshBatches is.
     std::vector<const std::pair<const MeshBatchKey, std::vector<InstanceData>>*> _meshBatchOrder;

@@ -45,6 +45,8 @@ public:
     struct FrameStats {
         uint32_t drawCalls = 0;
         uint32_t meshDrawCalls = 0;
+        // How many of those drew fully opaque surfaces, with blending off.
+        uint32_t meshSolidDrawCalls = 0;
         // Authored mesh receiver-program observability. Pipeline compilation is
         // structural; Bind/numeric values belong to parameter uploads.
         uint32_t meshProgramCompiles = 0;

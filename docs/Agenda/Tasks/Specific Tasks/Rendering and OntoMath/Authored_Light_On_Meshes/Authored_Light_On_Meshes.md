@@ -36,33 +36,41 @@ The Cathedral's authored light passes strength 1 near the altar and in parts of 
 
 ## What it costs
 
-Medians at 2560x1600, waiting for the GPU every frame, in milliseconds. These are offscreen probe timings, not live frame rates. Each range covers two runs in the order old, new, new, old.
+Medians at 2560x1600, waiting for the GPU every frame, in milliseconds. These are offscreen probe timings, not live frame rates.
 
-| View | Before | After |
-|---|---|---|
-| Cathedral nave | 12.8 to 16.8 | 29.5 to 31.6 |
-| Cathedral altar | 11.6 to 11.8 | 31.7 |
-| LivingInstrument front | 16.7 | 18.0 |
-| Sun near | 49.5 to 50.8 | 49.5 |
-| Chess3D front | 3.7 | 3.8 |
-| Prism Cathedral front | 2.8 | 2.8 to 4.1 |
+| View | Before | Authored light, all meshes blended | Authored light, solid meshes drawn solid |
+|---|---|---|---|
+| Cathedral nave | 12.7 to 15.9 | 28.3 to 29.5 | 16.7 to 17.9 |
+| Cathedral altar | 10.5 to 11.7 | 29.3 to 33.1 | 19.2 to 19.3 |
 
-Drawing only the Cathedral's meshes took 3.6 to 6.6 ms before and about 17.5 ms after at the nave, so meshes carry the increase.
+Those are four runs of each, alternated, on 2026-12-26. LivingInstrument, Chess3D, Temple of Echoes and Cavern of Light cost about the same with and without solid drawing: they have one mesh each, or mostly glass. Prism Cathedral draws no meshes.
 
-**Why, and a tested way back.** `meshPipeline` blends every mesh, including solid ones. Apple's GPU therefore cannot skip a surface hidden behind another, and each hidden pixel now evaluates the light's equation. A trial with blending off gave an identical Cathedral picture at both views and was faster. In that series the nave took 33 to 43 ms with blending and 18 to 26 without, and the altar 36 to 39 with and 23 to 27 without; before the merge they took about 16 and 12 to 17. The machine was warm, so read these as proportions. A real version needs a second pipeline for draws whose colour and texture are fully opaque, keeping blending and submission order for the rest. It is not on the branch.
+## Solid meshes
+
+Zach, 2026-12-26: "Make cubes solid". Every mesh used to be blended, including solid ones, so Apple's GPU could not skip a surface hidden behind another and each hidden pixel evaluated the light.
+
+- A mesh is drawn solid when its Material's opacity is exactly 1 and every texel of its texture has full alpha. Otherwise it is blended as before. The Person's own opacity and paint decide; there is no setting.
+- Each mesh shader has up to two pipelines, one with blending and one without, each built on first use.
+- Solid meshes are drawn first, then see-through ones in the order they were submitted.
+- A partial texture upload can move a surface from solid to blended, never back. Only a full upload can do that, so a wrong answer costs time and not correctness.
+
+Pictures from 11 Zones are pixel-identical with and without this, except Chess3D: the solid walnut capture rack now shows through a glass tile in front of it. Before, the glass was drawn first and hid the rack.
+
+Still open: glass meshes write depth before curved shapes are drawn, so a curved piece behind a glass tile stays hidden. That was so before this change.
 
 ## Tests
 
-Pass: `webgpu_object_test`, including equal light on a mesh and a curved surface and no recompile when a light's number changes; `sdf_wgsl_parameter_refresh_test`; `webgpu_authored_noise_test`; and the other renderer and volume tests run, except those below.
+Pass: `webgpu_object_test`, including equal light on a mesh and a curved surface, no recompile when a light's number changes, glass over solid in both submission orders, and a clear texel painted into a solid texture (confirmed red without the update); `sdf_wgsl_parameter_refresh_test`; `webgpu_authored_noise_test`; and the other renderer and volume tests run, except those below.
 
 | Test | Result | Same before the merge? |
 |---|---|---|
 | `authorable_light_contract_test` | 44/45 | yes |
 | `zone_material_corpus_test` | fails on SynthesisStudio's undefined Materials | yes |
 | `webgpu_volume_support_certificates_test` | 133/136 | yes, the same failures line for line |
-| `webgpu_volume_unified_quadrature_test` | 10 to 13 of 15, changing per run | yes, four alternating runs each |
+| `webgpu_volume_unified_quadrature_test` | 10 to 13 of 15, changing per run; passed on 2026-12-26 | yes, four alternating runs each |
 | `webgpu_line_quadrature_test` | 164/197 | yes, the same failures line for line |
-| `webgpu_volume_faithfulness_test` | not finished: stopped at 25 minutes with no failure so far | not compared |
+| `webgpu_screen_recorder_test` | fails while the Mac's screen is locked, because it needs a visible window; passed on 2026-12-24 | yes, the same on the same locked screen |
+| `webgpu_volume_faithfulness_test` | not finished: stopped at 25 minutes with no failure so far | not compared; not rerun for solid meshes |
 
 ## C++ that remains
 
@@ -71,7 +79,6 @@ No new C++ kind or Property. Still fixed in C++ and not yet authored: the lamp a
 ## Next
 
 1. Zach looks at the Cathedral ([checks](../../../For%20Zach/Person%20Verification%20List.md#surfaces-without-the-blinn-phong-highlight)).
-2. The opaque pipeline above, if Zach wants it.
-3. The default lamp, then the mist shadow.
+2. The default lamp, then the mist shadow.
 
-Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5` / 2026-12-24
+Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5` / 2026-12-24; solid meshes 2026-12-26
