@@ -148,6 +148,10 @@ def offer_laws(token, spec, living, home, workshop, manifest, at, laws, agent):
 
     if living:
         clock, begins, lingers = living
+        # Act VI, The Small Difference That Carries the World (repo root)
+        # docs/Reflections on Earthcall's Progression/The_Small_Difference_That_Carries_the_World.md#act-vi--the-hand-finds-what-another-hand-has-made
+        # Borrow the field, copy the starting moment. In garden_living_ink_walk.py
+        # Home must change its picture while the paused studio keeps its time.
         # The moment it was left at, each time the wall takes hold of it.
         declare(home, "wall-time-of-" + token, EXHIBIT, all_of(eq("wantsPainting", True), eq("pin", token)),
                 [cell("wallTime", f"@{provider}.{member}.{clock}", "copy"), sum_to("wallUntil", "wallTime", lingers),

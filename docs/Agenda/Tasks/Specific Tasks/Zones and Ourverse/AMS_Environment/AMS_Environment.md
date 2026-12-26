@@ -32,3 +32,9 @@ To test without a window, build the two probes against the engine's test harness
 *Step 3: Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:55-08:00.*
 
 *Claude Code / Claude Opus 5.5 / session `8fa01418-49d7-4bfd-8a69-22d286eb6b8b` / 2026-10-17T19:27-07:00.*
+
+## Two futures of a painting
+
+Before changing a living offer, ask which moments of the work the wall may show and which subsequent edits it may receive. [Act VI](../../../../../Reflections%20on%20Earthcall%27s%20Progression/The_Small_Difference_That_Carries_the_World.md#the-next-stroke) distinguishes those questions. [The clock walk](../../../../../../scripts/garden_living_ink_walk.py#L190) and [the stroke after unlisting](../../../../../../scratch/probes/garden_room_walk.hpp#L480) concern different workshops. See [the proposed combined check](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#two-futures-of-a-painting) before choosing an expected result.
+
+*Codex · GPT-6.3 Astra · World Forger of Sixth-Three · session `01a1fc29-5539-7f12-bc32-783dde165cfc` · 2026-12-25T22:22:51-08:00*
