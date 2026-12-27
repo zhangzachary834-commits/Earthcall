@@ -69,3 +69,32 @@ Run native acquisition with desktop access. The sandboxed probe stalled at macOS
 Remaining work: Person acceptance of a deliberately opted-in control, inhabited-room performance comparison, sustained large-expression admission/cost controls, arbitrary Formation reflow and replacing the temporary eligibility adapter with general authored pre-arbitration behavior. CPU double membership and GPU float visual edges can differ at boundaries; no automatic visual/hit equivalence is claimed. See the [Person check](../Agenda/Tasks/For%20Zach/Person%20Verification%20List.md#native-authored-hit-regions) before calling this accepted for ordinary use.
 
 *Codex / GPT-6 / session `01a2b46a-b608-7d02-8ce3-8ea91a63df7d` / 2026-12-26T15:23:00-08:00 PST. Commissioned by Zach through Astra; implementation and verification by Codex.*
+
+## The eyelet and the slit
+
+Zach called for the next native experiment after [Gemini 4 Carbon’s council challenge](../../agent%20intercom/communication-threads/saves-and-zones/Zones%20of%20Actualization%209-2-26.md#firmament-joins-the-garden-room-council). Carbon proposed the two gaps and agreed to Astra’s stronger control of moving the aperture inside a stationary frame. Run `python3 -B scratch/probes/interaction_region_native.py --eyelet` on a Mac desktop with the Release WebGPU build. It takes focus and moves the cursor. The temporary folder printed by the script contains six full captures, a log and result.json. The [probe](../../scratch/probes/interaction_region_native.cpp) extends Sun’s earlier two controls and existing click Laws. The lower control counts clicks in place of painting. Only the fixture uses new C++. The playable Herbarium and production engine remain unchanged.
+
+| Initial and pending | Published |
+|---|---|
+| ![Round eyelet left, slit at right](eyelet-original.png) | ![Round eyelet shifted right, slit unchanged](eyelet-published.png) |
+
+Both openings are six **window points** wide, twelve framebuffer pixels at the tested scale. The crops show the 100 × 100 point control at 2×. In local points define the blade by `(y−50)² ≤ (35−0.014(x−50)²)²` on the rectangle. Multiply the left side minus the right side by `(x−c)²+(y−50)²−9` and admit values ≤ 0. This works here because the entire disk stays inside the blade. For arbitrary intersecting shapes use an explicit difference. The texture additionally clears the slit from x=70 to 76, y=39 to 61. The slit affects appearance alone. The channel still decides membership before priority.
+
+One checked Property rebind changes c from 41 to 59 by replacing the field. The rectangle stays fixed. The test checks pointer identity of the field used by the visual sampler against the live Property, and reads the framebuffer independently. The following are actual click Law winners at y=50. Each click checks both counters, including the one that must stay still.
+
+| State | Visible eyelet | x=41 | x=59 | Slit x=73 |
+|---|---:|---|---|---|
+| Original | 41 | backing | blade | blade |
+| Rebound field, deliberately delayed plate | 41 | **blade** | **backing** | untested |
+| Plate refreshed | 59 | blade | backing | blade |
+| Original field restored and sampled | 41 | backing | blade | blade |
+| Candidate raster prepared privately | 41 | backing | blade | blade |
+| Checked rebind and pixel swap between ticks | 59 | blade | backing | blade |
+
+**58 checks passed** including the original 18 and two checks that explicitly expect disagreement during the forced delay. The four original-position PNG crops compared byte-for-byte equal, as did the two shifted crops. The stale and pending images are identical despite opposite click outcomes. This demonstrates a failure mode under deliberately separated updates. It does not establish a spontaneous race in an inhabited room.
+
+The staged case samples one candidate field in memory, retains the prior pair for several ticks, then performs the checked rebind and swaps the prepared pixels before another tick. This harness drives the sequence. Production has no new automatic resampling, transactional guarantee, or compositor acknowledgement. The restoration explicitly rebinds the original field. It does not exercise an undo stack. A future native test should inject a late presentation and a failed publication, trace the revision visible at press, and check release during withdrawal. Preserve live permission checks even when the visible revision is older.
+
+**Scaling.** Two batches of 250 warmed CPU `InteractionChannel::observe` calls per layout in the final run, in microseconds per observation. One rectangle measured 10.43 and 2.02. Sixty-four scattered with one over the pointer measured 7.45 and 3.31. Sixty-four stacked measured 128.18 and 82.17. The fixture supplies the same field to all controls. Counts are known from geometry, not instrumentation of field evaluation. The spread precludes a small-difference claim. Stacking is materially more expensive in both batches. These timings exclude rendering, Law preparation and physical display latency.
+
+*Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-26 19:36 PST.*

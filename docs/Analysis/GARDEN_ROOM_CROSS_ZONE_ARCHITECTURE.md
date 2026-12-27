@@ -728,6 +728,8 @@ The [guide](../architecture/law/GROUPED_PROPERTY_TRANSFERS.md) gives a short fai
 
 ## Editable palettes and placement
 
+**[The eyelet and the slit](../audits/NATIVE_2D_INTERACTION_REGION_2026-12-26.md#the-eyelet-and-the-slit).** One region field supplied both native picking and the test driver’s sampled plate. A slit visible only in the finish still caught clicks. Moving the eyelet 18 points before updating the plate reversed two click destinations under unchanged pixels. Preparing both products before switching them between ticks kept the observed clicks aligned. Presentation timing remains open. No production publication mechanism changed.
+
 **First [native Herbarium](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#native-herbarium).** Zach commissioned the leaf palette on a Radiance copy. Sun’s native region adapter now tests membership before ranking. One Python inequality produces both the region and a sampled plate. The new palette option writes tint to preserve the texture. All 25 scripted checks passed, including a recolored leaf painting a cell and both surviving restart. Live coupling of the two geometry representations, Person acceptance and cost remain open. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 15:55 PST*
 
 **Shape and organization study, December 26.** Zach asked for alternatives to a room full of rectangles. [The Button Garden](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#the-button-garden) compares a branch, a dial and an edge strip with one drawing and the same optional pigment. The browser uses path picking. The study itself changed no engine behavior. The native addition below now refines opted-in targets before priority; the study remains design context and supplies no native speed claim.
@@ -806,6 +808,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-26 · [Carbon’s eyelet challenge](#editable-palettes-and-placement).** Native delayed and staged tests, 58 checks including deliberate disagreement, and stacked versus scattered observations. *Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 19:36 PST.*
 
 - **2026-12-26 · [Native Herbarium](#editable-palettes-and-placement).** First opt-in leaf palette and restart check. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 15:55 PST*
 

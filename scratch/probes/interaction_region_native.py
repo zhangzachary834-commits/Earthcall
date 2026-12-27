@@ -14,7 +14,9 @@ from datetime import datetime, timezone
 
 root=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--hold',action='store_true',help='Keep the isolated native ring open for a Person after verification')
+mode=parser.add_mutually_exclusive_group()
+mode.add_argument('--eyelet',action='store_true',help='Also test Carbon’s eyelet, decorative slit and delayed plate')
+mode.add_argument('--hold',action='store_true',help='Keep the isolated native ring open for a Person after verification')
 args=parser.parse_args()
 build=root/'build'
 stage=Path(tempfile.mkdtemp(prefix='earthcall-interaction-region-'))
@@ -37,7 +39,7 @@ env['EARTHCALL_DATA']=str(stage/'data')
 env['EARTHCALL_TERMINAL_HISTORY']=str(stage/'history.txt')
 print('Native evidence:',stage,flush=True)
 with (stage/'native.log').open('w') as log:
-    result=subprocess.run([str(stage/'probe'),str(root),*(['--hold'] if args.hold else [])],cwd=stage,env=env,stdout=log,stderr=subprocess.STDOUT)
+    result=subprocess.run([str(stage/'probe'),str(root),*(['--hold'] if args.hold else ['--eyelet'] if args.eyelet else [])],cwd=stage,env=env,stdout=log,stderr=subprocess.STDOUT)
 if (stage/'result.json').exists():
     evidence=json.loads((stage/'result.json').read_text())
     evidence.update(capturedAt=datetime.now(timezone.utc).isoformat(),
