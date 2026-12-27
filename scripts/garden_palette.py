@@ -267,7 +267,7 @@ def prepare(source, destination, layouts, *, silhouettes=None):
             # Only the unpublished clone changes. The source keeps its undo stack.
             garden_canvas.install(clone)
             garden_canvas.check(source, clone)
-            print(f"Undo starts fresh for sized paintings. Original history stays in {source}.")
+            print(f"Undo and redo migrated for sized paintings. Original history stays in {source}.")
         give(clone, layouts, silhouettes=silhouettes)
         if destination.exists():
             raise ValueError("Destination already exists")

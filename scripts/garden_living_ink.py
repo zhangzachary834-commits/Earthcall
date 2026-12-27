@@ -42,6 +42,7 @@ from home_swatch_trial import value
 from living_ink_sound import painted, canvases
 
 REPO = Path(__file__).resolve().parent.parent
+ROOMS = REPO/"scratch/capture-verification"
 AGENT = "Claude Code / Claude Opus 5.6 / Living Ink in the Garden Room / 2026-12-24"
 SOURCE, EDITION, RECORD = "garden-room-radiance-v1", "garden-room-living-ink-v1", "garden-living-ink.json"
 LEFT, TOP, SIDE = 196, 128, 448                         # the wall, in Astra's 1280 x 720 points
@@ -178,11 +179,16 @@ def main():
         join(data)
         print(f"Its earlier state is kept in {keep}")
         return
-    parent = REPO/"scratch/capture-verification"
-    source, stage = parent/SOURCE, parent/EDITION
-    if not (source/"data"/room.MANIFEST).is_file():
+    source = ROOMS/SOURCE/"data"
+    if not (source/room.MANIFEST).is_file():
         print("Preparing the Radiance room first…", flush=True)
         subprocess.run([sys.executable, "-B", str(REPO/"scripts/garden_radiance.py"), "--prepare"], check=True)
+    visit(EDITION, "Garden Room with a Living Ink studio, made by scripts/garden_living_ink.py", lambda data: make(source, data), said.prepare)
+
+
+def visit(edition, what, first_time, prepare=False, each_time=lambda data: None):
+    """Open a room under its own lock, keeping what it was before. `first_time` makes its data, `each_time` tends them."""
+    stage = ROOMS/edition
     stage.mkdir(parents=True, exist_ok=True)
     with (stage/".lock").open("a") as lock:
         try:
@@ -190,8 +196,7 @@ def main():
         except BlockingIOError:
             raise SystemExit("This room is already open.") from None
         if not (stage/"AGENTS.md").exists():
-            (stage/"AGENTS.md").write_text("Playable Garden Room with a Living Ink studio, made by scripts/garden_living_ink.py. "
-                                           "Preserve authored work and all prior saves.\n")
+            (stage/"AGENTS.md").write_text(f"Playable {what}. Preserve authored work and all prior saves.\n")
         (stage/"saves").mkdir(exist_ok=True)
         for name in ("src", "imgui"):
             if not (stage/name).exists():
@@ -199,12 +204,13 @@ def main():
         data, first = stage/"data", not (stage/"data").exists()
         exe = garden_room.build(stage, False) if first else garden_room.play_or_build(stage, True, False)
         if first:
-            make(source/"data", data)
+            first_time(data)
         elif data.is_symlink() or not (data/room.MANIFEST).is_file():
             raise SystemExit("Unexpected room contents. They are left as they are.")
-        elif not said.prepare:
+        elif not prepare:
             shutil.copytree(data, stage/f"before-{datetime.datetime.now():%Y%m%d-%H%M%S}")
-        if said.prepare:
+        each_time(data)
+        if prepare:
             return
         env = {k: v for k, v in os.environ.items() if not k.startswith("EARTHCALL_")}
         print("Opening the Garden Room. Keep this Terminal open while you are in it.", flush=True)

@@ -289,7 +289,7 @@ Zach asked me to review Gemini 4 Hydrogen’s return and implement the next pass
 
 ### Run this pass
 
-Double-click [Run Garden Room Atelier.command](../../Run%20Garden%20Room%20Atelier.command) on the configured Mac. The [launcher](../../scripts/garden_room.py) uses `scratch/capture-verification/garden-room-atelier-v1/data/`. It starts with a blank picture and no sculpture. It keeps its own prior-session copies. The original Garden Room, installed application, repository saves and inhabited data home were left alone. Do not clear the ignored trial directory if it holds work you care about.
+Double-click [Run Garden Room Atelier.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Atelier.command) on the configured Mac. The [launcher](../../scripts/garden_room.py) uses `scratch/capture-verification/garden-room-atelier-v1/data/`. It starts with a blank picture and no sculpture. It keeps its own prior-session copies. The original Garden Room, installed application, repository saves and inhabited data home were left alone. Do not clear the ignored trial directory if it holds work you care about.
 
 Use **Edit painting**, choose ink, paint cells and press **Save & Home**. Shape Garden’s **Exhibit … at Home** places the chosen sculpture beside the picture. **Remove sculpture** leaves the picture and the original solid intact. Home observes the artwork through a weak cell. The 16 × 16 field and editor input use the same square bounds. A separate authored opacity field limits direct Screen output to the picture. The editor owns its controls and one-step history. The connected trial does not import an existing Person’s canvas or automatically migrate the earlier Garden.
 
@@ -313,13 +313,13 @@ The [two-role observation](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#th
 
 ## December 17 · Taking down a painting
 
-[Run Garden Room Exhibition.command](../../Run%20Garden%20Room%20Exhibition.command) opens a separate trial. Use **Take down painting**, edit in Pixel Atelier and return with **Save & Home**. The frame should stay empty through a restart until **Hang painting** selects the current work. The first implementation uses authored weak rebinding, a local field and a [host checkpoint check](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#reversible-exhibition-at-home). The original Atelier launcher keeps its previous layout and saves. Zach still decides what should happen when the workshop itself withdraws its offer.
+[Run Garden Room Exhibition.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Exhibition.command) opens a separate trial. Use **Take down painting**, edit in Pixel Atelier and return with **Save & Home**. The frame should stay empty through a restart until **Hang painting** selects the current work. The first implementation uses authored weak rebinding, a local field and a [host checkpoint check](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#reversible-exhibition-at-home). The original Atelier launcher keeps its previous layout and saves. Zach still decides what should happen when the workshop itself withdraws its offer.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-17T18:20:45-08:00 PST.*
 
 ## December 17 · Exhibition v2
 
-The [Exhibition launcher](../../Run%20Garden%20Room%20Exhibition.command) now opens `scratch/capture-verification/garden-room-exhibition-v2/data`. This fresh seed keeps v1 intact. Reopen v1 from the checkout with `python3 scripts/garden_room.py --resume-exhibition-v1`. The two editions have independent work and history.
+The [Exhibition launcher](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Exhibition.command) now opens `scratch/capture-verification/garden-room-exhibition-v2/data`. This fresh seed keeps v1 intact. Reopen v1 from the checkout with `python3 scripts/garden_room.py --resume-exhibition-v1`. The two editions have independent work and history.
 
 V2 uses the new C++ [guarded Sequence](../architecture/law/LAW_AND_CREATION_SYSTEM.md#publishing-after-a-specific-write) and a temporary host check for an event from the expected Law. The two binding Laws publish `painting-observation-bound` on success. The label Laws now consume that event. [Scope, rollback and remaining gaps](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#publishing-the-outcome-of-one-write) include the competing-writer test. All 41 selected regression targets passed. The v2 walkthrough matched all 18 earlier captures. A separate copy of v1 passed paint, repaint and revisit with the rebuilt host.
 
@@ -329,7 +329,7 @@ The new trial's `data/garden-room.json` holds the schema 2 recipe. The new actio
 
 ## December 17 · Exhibition v3
 
-[Run Garden Room Exhibition.command](../../Run%20Garden%20Room%20Exhibition.command) opened `scratch/capture-verification/garden-room-exhibition-v3/data` at this stage. The [request and confirmation check](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#following-a-particular-request-through-two-laws) uses existing Event identities and a temporary C++ host adapter. The controls and expected pixels are unchanged. This separate seed does not import earlier work. To open your earlier room, run `python3 scripts/garden_room.py --resume-exhibition-v2` or `python3 scripts/garden_room.py --resume-exhibition-v1` in the main checkout.
+[Run Garden Room Exhibition.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Exhibition.command) opened `scratch/capture-verification/garden-room-exhibition-v3/data` at this stage. The [request and confirmation check](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#following-a-particular-request-through-two-laws) uses existing Event identities and a temporary C++ host adapter. The controls and expected pixels are unchanged. This separate seed does not import earlier work. To open your earlier room, run `python3 scripts/garden_room.py --resume-exhibition-v2` or `python3 scripts/garden_room.py --resume-exhibition-v1` in the main checkout.
 
 The new `data/garden-room.json` names both steps. In `data/laws/<id>/law.json`, `room-open-painting` requests observation on entry, `room-change-painting` and `room-restore-painting-request` request it after changing intent, and `atelier-home-bind` and `atelier-home-empty` listen for those requests. The new trial retains the fixture's Zach author DID, authority zero and this session's injector attribution. The v1 and v2 originals and inhabited data home remain untouched.
 
@@ -337,13 +337,13 @@ The new `data/garden-room.json` names both steps. In `data/laws/<id>/law.json`, 
 
 ## December 18 · Exhibition v4
 
-[Run Garden Room Exhibition.command](../../Run%20Garden%20Room%20Exhibition.command) opens a separate first seed under `scratch/capture-verification/garden-room-exhibition-v4/data`. The two new Laws and their Properties are described in [which request survived reopening](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#which-request-survived-reopening). Older rooms stay separate. Use `python3 scripts/garden_room.py --resume-exhibition-v3` in the main checkout for v3, or substitute v2 or v1. Reproduce on disposable data with `python3 scripts/garden_room.py --exhibition --verify` and `ctest --test-dir build -R '^cross_zone_chess_study_test$' --output-on-failure` after building the test.
+[Run Garden Room Exhibition.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Exhibition.command) opens a separate first seed under `scratch/capture-verification/garden-room-exhibition-v4/data`. The two new Laws and their Properties are described in [which request survived reopening](RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md#which-request-survived-reopening). Older rooms stay separate. Use `python3 scripts/garden_room.py --resume-exhibition-v3` in the main checkout for v3, or substitute v2 or v1. Reproduce on disposable data with `python3 scripts/garden_room.py --exhibition --verify` and `ctest --test-dir build -R '^cross_zone_chess_study_test$' --output-on-failure` after building the test.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-18T17:35:55-08:00 PST.*
 
 ## Two paintings and the Sanctum
 
-Zach painted a mosaic in v4, asked how to make another without clearing it and saw the picture remain in the Sanctum after the controls disappeared. The original launcher and v4 data remain separate. [Run Garden Room Two Paintings.command](../../Run%20Garden%20Room%20Two%20Paintings.command) starts v5 with two blank originals. Its data lives in `scratch/capture-verification/garden-room-exhibition-v5/data`. Treat it as inhabited once used. No transfer or migration of v4 is implied.
+Zach painted a mosaic in v4, asked how to make another without clearing it and saw the picture remain in the Sanctum after the controls disappeared. The original launcher and v4 data remain separate. [Run Garden Room Two Paintings.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Two%20Paintings.command) starts v5 with two blank originals. Its data lives in `scratch/capture-verification/garden-room-exhibition-v5/data`. Treat it as inhabited once used. No transfer or migration of v4 is implied.
 
 **Temporary host C++ dependency.** [The trial host](../../scripts/garden_room_main.cpp) reads optional `heldZones` from the trial manifest, uses existing ZoneManager holders for the session and releases only the holders it acquired. No engine changes. The host determines lifetime. The same mechanism could keep a music or caption Zone participating. Retire the adapter when a Person can author the participation lifetime through ordinary Zone composition and the same tests pass without the host lease. This trial still uses the legacy switch events for changes in presentation. They establish no fact about a Person’s residence.
 
@@ -361,7 +361,7 @@ Zach painted a mosaic in v4, asked how to make another without clearing it and s
 
 Zach saved two paintings, discovered the single-step undo, watched the exhibit follow the easel, and asked where to hang the Ink Studio drawing and add a sculpture. He also discovered that shared ink reaches beyond the four presets. Keep that path. The presets are suggestions.
 
-[Run Garden Room Gallery.command](../../Run%20Garden%20Room%20Gallery.command) uses a separate v6 directory under `scratch/capture-verification/garden-room-exhibition-v6/data`. Preserve it as inhabited. On first seed the [launcher](../../scripts/garden_room.py) takes the saved v5 originals A and B and Ink canvas when available. These are copies. It starts with a blank C and fresh histories, leaving the original rooms independent. It does not import sculpture, selection or prior undo. The initial Gallery seed was checked against Zach’s saved A and B and painted texture. C initially inherited a copy of A in the populated draft. The template now populates the easel after constructing all originals. The unplayed draft was retained and only C’s canvas corrected before handoff.
+[Run Garden Room Gallery.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Gallery.command) uses a separate v6 directory under `scratch/capture-verification/garden-room-exhibition-v6/data`. Preserve it as inhabited. On first seed the [launcher](../../scripts/garden_room.py) takes the saved v5 originals A and B and Ink canvas when available. These are copies. It starts with a blank C and fresh histories, leaving the original rooms independent. It does not import sculpture, selection or prior undo. The initial Gallery seed was checked against Zach’s saved A and B and painted texture. C initially inherited a copy of A in the populated draft. The template now populates the easel after constructing all originals. The unplayed draft was retained and only C’s canvas corrected before handoff.
 
 * **Edit painting** selects A, B or C. The [Atelier recipe](../../scripts/author_home_neighbors.py) generates four snapshot positions per direction using CopyValue and availability flags. A fresh edit invalidates redo. Undo counts individual painted cells or a clear, not whole gestures. Each painting retains its own history through shared slots. This costs full field copies and larger saves. Test before increasing depth.
 * **Take down painting** reveals **Hang A**, **Hang B** and **Hang C**. Each asks for a weak observation of an original selected by a workshop Relation. The usual **Hang painting** follows the easel. These routes reuse the existing request and confirmation check. A pin follows edits to its chosen original.
@@ -377,7 +377,7 @@ Zach saved two paintings, discovered the single-step undo, watched the exhibit f
 
 ## Creating new paintings
 
-Zach asked whether an artist could keep creating paintings beyond A, B and C. [Collection v7](../../Run%20Garden%20Room%20Collection.command) gives Pixel Atelier **+ New painting**. Each press appends a blank 16 × 16 original and selects it. **Previous** and **Next** browse in creation order. A/B/C remain shortcuts. Use **Save & Home** to persist. Take down a fixed pin before using **Hang painting** to follow the easel. Only A/B/C have independent pins so far.
+Zach asked whether an artist could keep creating paintings beyond A, B and C. [Collection v7](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Collection.command) gives Pixel Atelier **+ New painting**. Each press appends a blank 16 × 16 original and selects it. **Previous** and **Next** browse in creation order. A/B/C remain shortcuts. Use **Save & Home** to persist. Take down a fixed pin before using **Hang painting** to follow the easel. Only A/B/C have independent pins so far.
 
 The First Mover script `scripts/garden_room.py` seeds a separate `scratch/capture-verification/garden-room-exhibition-v7/data` with Zach as author. This launch carried over v5 A, B and Ink textures and left C blank. Preserve each inhabited version independently. The collection is a fork and later edits do not sync.
 
@@ -392,7 +392,7 @@ There is no authored slot ceiling. Candidate scans and eager history storage sti
 
 ## Pinning any current painting
 
-Zach asked to finish independent exhibition before expanding across workshops. In [Pins v8](../../Run%20Garden%20Room%20Pins.command), save the chosen original with **Save & Home**, take down any existing painting, then choose **Pin current**. **Hang painting** still follows the easel. A/B/C shortcuts and the separate Ink frame remain. The v8 trial in `scratch/capture-verification/garden-room-exhibition-v8/data` starts from v5 A/B and Ink and a blank C. It does not import later v7 creations or synchronize rooms. Zach is the recorded author. Preserve every inhabited version separately.
+Zach asked to finish independent exhibition before expanding across workshops. In [Pins v8](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Pins.command), save the chosen original with **Save & Home**, take down any existing painting, then choose **Pin current**. **Hang painting** still follows the easel. A/B/C shortcuts and the separate Ink frame remain. The v8 trial in `scratch/capture-verification/garden-room-exhibition-v8/data` starts from v5 A/B and Ink and a blank C. It does not import later v7 creations or synchronize rooms. Zach is the recorded author. Preserve every inhabited version separately.
 
 No new production C++ was needed. The Python First Mover authors one button and a fixed set of Laws. The existing host still holds Zones and confirms checkpoints. A request copies the active work key to the Home exhibit, checks it against the named workshop easel and observes the canvas weakly through `@viaZone(weak-atelier-artwork).via.presents.canvas`. The confirmation event promotes the pending selection. Later requests find the original by collection, painting predicate and saved key using an Everyone Law. The painting supplies a weak observation to Home. A page ordinal can change without defining the identity of the pin.
 
@@ -407,7 +407,7 @@ No new production C++ was needed. The Python First Mover authors one button and 
 
 ## Coherent selection under denial
 
-Zach asked to finish coherent selection before generalizing to more workshops. [Selection v9](../../Run%20Garden%20Room%20Selection.command) is a separate trial under `scratch/capture-verification/garden-room-exhibition-v9/data`, authored by Zach through the First Mover script. It inherits the v5 A/B canvases and Ink texture, with C blank. It does not synchronize later collections. Keep v4 through v8 intact.
+Zach asked to finish coherent selection before generalizing to more workshops. [Selection v9](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Selection.command) is a separate trial under `scratch/capture-verification/garden-room-exhibition-v9/data`, authored by Zach through the First Mover script. It inherits the v5 A/B canvases and Ink texture, with C blank. It does not synchronize later collections. Keep v4 through v8 intact.
 
 ### The failure and the boundary
 
@@ -434,7 +434,7 @@ The guarantee covers synchronous admission failures in the grouped transfer. Bir
 
 ## Compact unused history
 
-Zach wants to keep making originals and to preserve their independent history before expanding the workshops. [Compact v10](../../Run%20Garden%20Room%20Compact.command) opens a separate trial at `scratch/capture-verification/garden-room-exhibition-v10/data`. The First Mover seeds Pixel Atelier, its originals, blank prototype, controls and Laws under Zach’s author identity. A/B/C and Ink matched the prepared v9 room exactly. Both seeds read the earlier v5 A/B and Ink artwork and start C blank. Later edits to other rooms stay in those rooms. Preserve every inhabited version independently.
+Zach wants to keep making originals and to preserve their independent history before expanding the workshops. [Compact v10](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Compact.command) opens a separate trial at `scratch/capture-verification/garden-room-exhibition-v10/data`. The First Mover seeds Pixel Atelier, its originals, blank prototype, controls and Laws under Zach’s author identity. A/B/C and Ink matched the prepared v9 room exactly. Both seeds read the earlier v5 A/B and Ink artwork and start C blank. Later edits to other rooms stay in those rooms. Preserve every inhabited version independently.
 
 ### Storage decision
 
@@ -467,7 +467,7 @@ Space still scales linearly with the number of works and their available snapsho
 
 ## On-demand history decoding
 
-Zach asked to continue resource stewardship with populated history. [On Demand v10.1](../../Run%20Garden%20Room%20On%20Demand.command) is a separate playable trial under `scratch/capture-verification/garden-room-exhibition-v10.1/data`. The First Mover seeds the room, Atelier originals, prototype, controls and Laws under Zach’s identity. Its A/B/C canvases and Ink texture matched v10. Both trials inherit earlier v5 A/B and Ink with C blank. Later edits in prior rooms stay there. The new history Properties have a different type. Preserve every existing room and launch this one with its own current host.
+Zach asked to continue resource stewardship with populated history. [On Demand v10.1](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20On%20Demand.command) is a separate playable trial under `scratch/capture-verification/garden-room-exhibition-v10.1/data`. The First Mover seeds the room, Atelier originals, prototype, controls and Laws under Zach’s identity. Its A/B/C canvases and Ink texture matched v10. Both trials inherit earlier v5 A/B and Ink with C blank. Later edits in prior rooms stay there. The new history Properties have a different type. Preserve every existing room and launch this one with its own current host.
 
 ### What stays resident
 
@@ -499,7 +499,7 @@ Median peak RSS at 1,000 was 67,878,912 versus 37,617,664 bytes. The decoder con
 
 ## Disk-backed field history
 
-Zach asked for many paintings with independent histories and for explicit disclosure whenever the architecture needs new C++. [Run Garden Room Archive.command](../../Run%20Garden%20Room%20Archive.command) opens a separate v10.2 room. Its initial Pixel Atelier originals A and B and Ink artwork come from the earlier v5 copies, with C blank. The prepared room under `scratch/capture-verification/garden-room-exhibition-v10.2/data` records Zach’s DID on the generated Laws. No later room edits sync into it. Preserve that entire data directory when copying or backing up.
+Zach asked for many paintings with independent histories and for explicit disclosure whenever the architecture needs new C++. [Run Garden Room Archive.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Archive.command) opens a separate v10.2 room. Its initial Pixel Atelier originals A and B and Ink artwork come from the earlier v5 copies, with C blank. The prepared room under `scratch/capture-verification/garden-room-exhibition-v10.2/data` records Zach’s DID on the generated Laws. No later room edits sync into it. Preserve that entire data directory when copying or backing up.
 
 **Temporary C++ device driver.** Existing file actions lack immutable publication with verified readback inside a grouped transfer. SaveSystem supplies that operation on POSIX. ActionModel and PropheticRete recognize two typed conversions. Authored Laws decide what to archive and when to restore. The driver accepts scalar and vector fields, so a simulation checkpoint can use the same mechanism. Retire this exception when general authored storage operations can express the same staging, admission, immutable publication and validation with equivalent refusal tests.
 
@@ -511,7 +511,7 @@ A populated slot holds a 73-byte `field-z1:` reference including the SHA-256 dig
 
 ## Invited workshop offers
 
-Zach wants cooperating Zones to share Singulars and Properties while preserving earlier work. [Discovery v11](../../Run%20Garden%20Room%20Discovery.command) seeds a separate room in `scratch/capture-verification/garden-room-exhibition-v11/data`. It keeps v10.2’s v5 import rule and archive requirements. The new Zone file `zones/DawnStudy/zone.json` contains first-light, an original sunrise study authored here by Codex as First Mover under Zach’s DID. The seed also writes Pixel Atelier’s offers, Home’s Relations, controls and Laws, and the held Zone list in garden-room.json. Earlier rooms are untouched.
+Zach wants cooperating Zones to share Singulars and Properties while preserving earlier work. [Discovery v11](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Discovery.command) seeds a separate room in `scratch/capture-verification/garden-room-exhibition-v11/data`. It keeps v10.2’s v5 import rule and archive requirements. The new Zone file `zones/DawnStudy/zone.json` contains first-light, an original sunrise study authored here by Codex as First Mover under Zach’s DID. The seed also writes Pixel Atelier’s offers, Home’s Relations, controls and Laws, and the held Zone list in garden-room.json. Earlier rooms are untouched.
 
 **Architecture.** No new production C++ in this pass. The Python First Mover explicitly invites providers. Each provider declares a directed Relation to its own member with offer.contract set to screen-vector-v1, offer.key, offer.caption and offer.field. The compiler validates the role, unique key, unique member and vector field tag, orders by key and generates the same Home interaction for A, B, C and Dawn. A new provider can use another field name. No provider-specific dispatch is needed in Home. The generated Dawn Law resolves `@viaZone(offer-dawn).via.presents-dawn.light`. TransferPolicy still decides the weak borrow for the actual request. Only the corresponding successful write can confirm the checkpoint.
 
@@ -523,7 +523,7 @@ Zach wants cooperating Zones to share Singulars and Properties while preserving 
 
 ## Live offers and withdrawal
 
-Zach asked for live discovery and withdrawal after the first-seed trial. [Live Offers v12](../../Run%20Garden%20Room%20Live%20Offers.command) gives Pixel Atelier one replaceable offer. The initial invitation and controls are seeded. The work itself can come into existence later. No new Law or host registration is needed for each newborn.
+Zach asked for live discovery and withdrawal after the first-seed trial. [Live Offers v12](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Live%20Offers.command) gives Pixel Atelier one replaceable offer. The initial invitation and controls are seeded. The work itself can come into existence later. No new Law or host registration is needed for each newborn.
 
 **Authored behavior.** Offer current copies activeWork into the workshop’s offeredKey. Choosing another page leaves the offer alone. Withdraw offer clears that workshop slot even if a different page is selected. Save & Home persists the workshop. Home shows Hang offer only while the wall is empty and the key is populated. A grouped action stages the key and display intent. An Everyone Law selects the original by book, painting status and key. The original requests a weak binding of its canvas to the wall. TransferPolicy still governs the borrow.
 
@@ -551,7 +551,7 @@ Reproduce with `python3 -B scratch/probes/after_withdraw_probe.py` (desktop GPU,
 
 ## Independent listings and the live wall
 
-Zach asked to continue live discovery and withdrawal. [Listings v13](../../Run%20Garden%20Room%20Listings.command) gives each Pixel Atelier original an independent listedAtHome Property. The blank prototype starts unlisted. Page selection shares the listing cell with the easel in the same group as canvas and history. List this and Unlist this affect only the selected work.
+Zach asked to continue live discovery and withdrawal. [Listings v13](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Listings.command) gives each Pixel Atelier original an independent listedAtHome Property. The blank prototype starts unlisted. Page selection shares the listing cell with the easel in the same group as canvas and history. List this and Unlist this affect only the selected work.
 
 **What changed after Opus’s observation.** [The Easel Said “No Offer”](../../agent%20intercom/Claude%27s%20Monastery/The_Easel_Said_No_Offer.md) identified a missing experiment. A static copy and a live alias would both survive the old image comparison. The new probe reopens after unlisting and adds a stroke. The easel now says “Home follows this painting” when the wall’s authored selection tracks the current work. It describes intent, without certifying permissions, delivery or who actually sees a screen. Unlisting removes a work from rotation. A live pin continues receiving edits. This remains a trial choice for Zach.
 
@@ -565,7 +565,7 @@ Zach asked to continue live discovery and withdrawal. [Listings v13](../../Run%2
 
 ## Two live providers
 
-Zach asked to begin extending the Garden Room to other Zones. [Providers v14](../../Run%20Garden%20Room%20Providers.command) keeps the existing direct exhibition route and adds independent Shape Garden listings alongside Pixel Atelier. Select a created solid before using List solid or Unlist solid. Save & return Home persists the workshop. Next solid cycles listed works. Unlisting preserves an existing exhibit. Remove sculpture clears the display and leaves the workshop’s listings alone. An empty rotation leaves the wall unchanged.
+Zach asked to begin extending the Garden Room to other Zones. [Providers v14](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Providers.command) keeps the existing direct exhibition route and adds independent Shape Garden listings alongside Pixel Atelier. Select a created solid before using List solid or Unlist solid. Save & return Home persists the workshop. Next solid cycles listed works. Unlisting preserves an existing exhibit. Remove sculpture clears the display and leaves the workshop’s listings alone. An empty rotation leaves the wall unchanged.
 
 **What generalizes.** The Python First Mover emits the same rotation_candidate predicate for both workshops. A work above the cursor outranks a wrapped work, and lower rank wins within either group. Each workshop supplies its own identity, rank, membership and display actions. A painting uses its book and page with a weak canvas pin. A sculpture uses its edition, generated identifier and birth serial. The sculpture Law validates the simple offerOrder slot against gallery.serial because the grouped transfer requires plain Properties. It groups the winning identifier, serial, listing flag and best rank. Home copies expression, extent, rotation and color through its existing display Law. The display still updates separately from the grouped identity selection. Neither rotation requires changing the other workshop’s cursor.
 
@@ -579,7 +579,7 @@ Zach asked to begin extending the Garden Room to other Zones. [Providers v14](..
 
 ## Scoped workshop declarations
 
-Zach asked to carry the generalization experiment beyond paintings and solids. [Run Garden Room Tide.command](../../Run%20Garden%20Room%20Tide.command) opens v15. From Home, take down the painting, then choose Hang tide. Use Tide Studio to change between Ebb and Flow or unlist the work. Save & Home persists the workshop. Unlisting leaves an accepted live pin following subsequent edits. It does not mean that observation has been revoked.
+Zach asked to carry the generalization experiment beyond paintings and solids. [Run Garden Room Tide.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Tide.command) opens v15. From Home, take down the painting, then choose Hang tide. Use Tide Studio to change between Ebb and Flow or unlist the work. Save & Home persists the workshop. Unlisting leaves an accepted live pin following subsequent edits. It does not mean that observation has been revoked.
 
 The [Tide Studio seed](../../scripts/garden_tide_studio.py) supplies a mathematical seascape, its own buttons and Laws and an outgoing Relation to tide-window. It shares local key A with Pixel Atelier. A trusted seed invitation and the [screen offer compiler](../../scripts/garden_room.py) generate the doorway, display paths, release and return route, hang control and guarded observation. No new production C++. The C++ walkthrough is test-only. The existing receipt host remains necessary.
 
@@ -591,7 +591,7 @@ Run `python3 -B tests/zones/garden_room_offers_test.py` and `python3 -B scripts/
 
 ## Declared screen collections
 
-Zach asked how far the workshops can generalize while preserving the things he painted. In [Collections v16](../../Run%20Garden%20Room%20Collections.command) an invited workshop declares how to recognize its works, order them and find the field to display. The choice of ascending ranks with wrap and continued display after unlisting is a trial design by Codex. See the [technical analysis](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#declaring-collections).
+Zach asked how far the workshops can generalize while preserving the things he painted. In [Collections v16](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Collections.command) an invited workshop declares how to recognize its works, order them and find the field to display. The choice of ascending ranks with wrap and continued display after unlisting is a trial design by Codex. See the [technical analysis](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#declaring-collections).
 
 The Python First Mover in `scripts/garden_room.py` reads an `offers-collection` Relation at first seed. `scripts/garden_tide_studio.py` supplies a selector and two new seascapes, Frost and Dusk. The seed adds selectors or selector Properties, offers, controls and Laws in the isolated v16 data tree under `scratch/capture-verification/garden-room-exhibition-v16`, including PixelAtelier, TideStudio and SwatchHouse. Zach’s existing DID is the recorded author, with Codex as injector. The prepared copy carries forward v5 paintings A and B and Ink, with C blank. It does not synchronize later work in other editions. Earlier rooms and the inhabited data home stay separate.
 
@@ -601,7 +601,7 @@ Run `python3 -B scripts/garden_room.py --catalogs --verify`. Ten Home view pairs
 
 ## Grouped sculpture projection
 
-Zach asked to continue generalizing exhibition across Zones while preserving existing work. [Projections v17](../../Run%20Garden%20Room%20Projections.command) separates ranking from publication. Authored Laws accumulate the best rank, then the winner rechecks its eligibility and the display Relation. One group writes the identifier, serial, listing and four display Properties. The direct exhibit path uses the same operation. A standing refresh groups just the four fields. Position and labels follow success.
+Zach asked to continue generalizing exhibition across Zones while preserving existing work. [Projections v17](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Projections.command) separates ranking from publication. Authored Laws accumulate the best rank, then the winner rechecks its eligibility and the display Relation. One group writes the identifier, serial, listing and four display Properties. The direct exhibit path uses the same operation. A standing refresh groups just the four fields. Position and labels follow success.
 
 **Temporary C++ exception.** The old group accepts plain dynamic slots. The existing field and Object setters have additional effects and preconditions. The adapter in `ActionModel.cpp` allows matching whole Object copies for field expression, extent, rotation and color under TransferPolicy. The choices of route, participant, order and exhibited Properties remain authored. A replacement should let each registration declare a prepared write with guaranteed completion and delayed notifications. Require refusal and first-notification tests before extending it to other setters. See the [living report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#grouped-sculpture-projection).
 
@@ -613,7 +613,7 @@ After the direct exhibition test caught an unsupported dotted dynamic source, th
 
 ## Orientation and exhibition feedback
 
-Zach asked to continue the Home work and reported a double-click launch that appeared to do nothing. [Orientation v18](../../Run%20Garden%20Room%20Orientation.command) keeps the prepared launch path. Its separate data root is `scratch/capture-verification/garden-room-exhibition-v18/data`. The initial import matches v17’s initial A, B, C and Ink state. The later v17 A and C canvas records and Ink texture differ. Keep those originals in their edition until a Person chooses what to bring forward.
+Zach asked to continue the Home work and reported a double-click launch that appeared to do nothing. [Orientation v18](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Orientation.command) keeps the prepared launch path. Its separate data root is `scratch/capture-verification/garden-room-exhibition-v18/data`. The initial import matches v17’s initial A, B, C and Ink state. The later v17 A and C canvas records and Ink texture differ. Keep those originals in their edition until a Person chooses what to bring forward.
 
 **Temporary C++ exception.** The authored operation `copyOrientation` uses the existing CodecTransform grammar, TransferPolicy and OntoMath’s selective affine composition. It stages the source basis with the destination scale and translation. The prior Euler setter and other editions retain their behavior. Replace this driver when Laws can describe a transformation over authorized input slots, declare all affected slots and commit a prepared group under one policy revision. Test rotation and transform access independently and reject degenerate or non-TRS inputs.
 
@@ -625,7 +625,7 @@ Run `python3 -B scripts/garden_room.py --orientation --verify`. See the [living 
 
 ## Continuing a saved room
 
-Zach requested the next pass on continuity between editions. [Continuity v19](../../Run%20Garden%20Room%20Continuity.command) starts from the played v17 room. At inspection v18 held its initial seed and v17 held the later artwork. The Python First Mover takes a one-time copy and applies the orientation and notice changes from the v18 declarations. There is no automatic merging or subsequent synchronization.
+Zach requested the next pass on continuity between editions. [Continuity v19](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Continuity.command) starts from the played v17 room. At inspection v18 held its initial seed and v17 held the later artwork. The Python First Mover takes a one-time copy and applies the orientation and notice changes from the v18 declarations. There is no automatic merging or subsequent synchronization.
 
 The only files amended under `scratch/capture-verification/garden-room-exhibition-v19/data` were `garden-room.json`, `homes/SwatchHouse/home.ecform`, and the `law.json` files for `room-solid-search`, `room-exhibit-request`, `room-unlist` and `room-stamp`. Home gains the notice object and its paint. The added Laws are `room-notice-true` and `room-notice-false`. Zach’s existing DID remains the author. The continuity manifest records Codex as injector. The other 622 source files, including the workshop saves and all 179 archive files, were byte-identical at publication. Neither source edition nor the ordinary data home was edited.
 
@@ -637,7 +637,7 @@ See the [technical analysis](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#
 
 Zach requested the next pass toward generalization. I chose to test whether skipping a sculpture whose listing Home cannot read could silently change the answer to **Next solid**. This trial keeps the old selection until Home can account for every other work. A Person could separately author a rotation over only publicly visible listings.
 
-[Run Garden Room Checked.command](../../Run%20Garden%20Room%20Checked.command) continues a closed v19 room once. The patch adds three selector Properties to SwatchHouse, changes the search Law in `laws/room-solid-search/law.json` and updates the candidate and accounting templates in `garden-room.json`. The Law author remains Zach’s existing Garden Room DID. Codex is the First Mover. No artwork was created or replaced. Keep v19 as a separate edition. The launcher never merges later edits.
+[Run Garden Room Checked.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Checked.command) continues a closed v19 room once. The patch adds three selector Properties to SwatchHouse, changes the search Law in `laws/room-solid-search/law.json` and updates the candidate and accounting templates in `garden-room.json`. The Law author remains Zach’s existing Garden Room DID. Codex is the First Mover. No artwork was created or replaced. Keep v19 as a separate edition. The launcher never merges later edits.
 
 The [living report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#checked-sculpture-search) records why the count works here and where it fails. Next, exercise removal and duplicate participation before relying on this method beyond the forge.
 
@@ -647,7 +647,7 @@ The [living report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#checked-s
 
 Zach requested the next pass toward sharing this mechanism across Zones. I chose to reproduce the duplicate contribution risk from v20 with two different Laws speaking for one work. The [native comparison](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#distinct-sculpture-contributions) confirms that the missing contribution was hidden in v20 and detected in v21.
 
-[Run Garden Room Distinct.command](../../Run%20Garden%20Room%20Distinct.command) continues v20 once into its own directory. Only `garden-room.json` changes on preparation. Codex as First Mover revised the accounting Law template and added the reset template under Zach’s existing Garden Room author DID. During use the reset Laws create Home selector Properties named `counted-<source identifier>`. No sculpture needs to accept a write. Preserve both editions. The test duplicates never enter playable data.
+[Run Garden Room Distinct.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Distinct.command) continues v20 once into its own directory. Only `garden-room.json` changes on preparation. Codex as First Mover revised the accounting Law template and added the reset template under Zach’s existing Garden Room author DID. During use the reset Laws create Home selector Properties named `counted-<source identifier>`. No sculpture needs to accept a write. Preserve both editions. The test duplicates never enter playable data.
 
 Next, change participation between ranking and acquisition and check whether evidence still describes a single collection. Investigate an authored collection revision checked at commit and an existing grouped transfer of all required evidence before extending C++.
 
@@ -657,7 +657,7 @@ Next, change participation between ranking and acquisition and check whether evi
 
 Zach requested the next pass toward generalizing Home across Zones. I chose to ask how long Home can trust a work’s exclusion from the rotation. [The comparison](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#rechecking-exclusions) shows both the relisting that v22 catches and the later change it still misses.
 
-[Run Garden Room Recheck.command](../../Run%20Garden%20Room%20Recheck.command) uses an independent copy of v21. In `garden-room.json` Codex as First Mover added the recheck template and amended the candidate condition under Zach’s existing Garden Room author DID. The phase and reset belong to `laws/room-solid-search/law.json`. The SwatchHouse selector in `homes/SwatchHouse/home.ecform` gains `spent` and `rechecked`. No edits to the originals or ongoing synchronization between editions.
+[Run Garden Room Recheck.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Recheck.command) uses an independent copy of v21. In `garden-room.json` Codex as First Mover added the recheck template and amended the candidate condition under Zach’s existing Garden Room author DID. The phase and reset belong to `laws/room-solid-search/law.json`. The SwatchHouse selector in `homes/SwatchHouse/home.ecform` gains `spent` and `rechecked`. No edits to the originals or ongoing synchronization between editions.
 
 Next, test a single validation and publication step. First establish how each relevant writer participates, including creation, withdrawal, reordering and replacement. A revision can establish freshness only if every relevant change invalidates it and no intervening write can occur between comparison and publication. Preserve TransferPolicy checks. Use the late-change witness to reject any proposal that only moves the last read.
 
@@ -667,7 +667,7 @@ Next, test a single validation and publication step. First establish how each re
 
 Zach asked for atomic validation and publication after the v22 late-change counterexample. That required new C++ in the Law engine. A separate Law can finish before the last permission callback runs. A validator inside the existing grouped copy can decide after that callback and immediately before the writes. This is the temporary device-driver boundary. The authored data still chooses the collection, required evidence and ordering.
 
-[Run Garden Room Atomic.command](../../Run%20Garden%20Room%20Atomic.command) uses a one-time independent continuation of v22. Codex as First Mover patched only `garden-room.json` under Zach’s existing Garden Room author DID. Schema 5 adds a read set to the **Next solid** route and wraps the candidate’s seven existing writes in `validatedTogether`. Older trial hosts reject this schema. No originals or source Laws are rewritten.
+[Run Garden Room Atomic.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Atomic.command) uses a one-time independent continuation of v22. Codex as First Mover patched only `garden-room.json` under Zach’s existing Garden Room author DID. Schema 5 adds a read set to the **Next solid** route and wraps the candidate’s seven existing writes in `validatedTogether`. Older trial hosts reject this schema. No originals or source Laws are rewritten.
 
 See [the mechanism and desktop comparison](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#atomic-listing-publication). The next generalization should let an authored Relation supply the participating owners and their lifetime. Before admitting shared cells, test retargeting, weak expiry, ownership changes and revoked read authority. Maintain one authority office and keep comparison inside the publication boundary. Do not infer a network transaction from a synchronous local commit.
 
@@ -677,13 +677,13 @@ See [the mechanism and desktop comparison](../Analysis/GARDEN_ROOM_CROSS_ZONE_AR
 
 Zach asked to extend atomic validation to shared Property cells. The [implementation and evidence](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#shared-cell-publication) use production C++ for generation, ownership and revision checks. The authored scope still chooses what matters. These checks run inside the existing validated group because an earlier Law cannot establish that a later permission callback preserved a binding.
 
-The [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) continues the same room. No schema change, new save or migration. Next, decide when the entire history of a binding matters, including detaching and reattaching the same live cell. If needed, expose a per-binding revision and test every mutation route, including restore and transfer. Keep weak expiry non-owning.
+The [Atomic launcher](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Atomic.command) continues the same room. No schema change, new save or migration. Next, decide when the entire history of a binding matters, including detaching and reattaching the same live cell. If needed, expose a per-binding revision and test every mutation route, including restore and transfer. Keep weak expiry non-owning.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T11:48:26-08:00 PST.*
 
 ## Relation continuity
 
-Zach requested the next transaction pass. A listing may stay unchanged while the Relation through which Home displays it changes. The [technical report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#relation-continuity) gives the implementation and tests. The existing [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) still opens the same v23 data. No new authored beings or changes to the display contract.
+Zach requested the next transaction pass. A listing may stay unchanged while the Relation through which Home displays it changes. The [technical report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#relation-continuity) gives the implementation and tests. The existing [Atomic launcher](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Atomic.command) still opens the same v23 data. No new authored beings or changes to the display contract.
 
 I extended the C++ validation boundary because the authored predicate cannot by itself protect the interval after its last evaluation. The next step is to distinguish an authored requirement for one particular edge from a requirement for any matching edge. Preserve Zach’s route-sensitive jurisdiction distinction. Only the relevant authored act and route can establish whether two witnesses are interchangeable. Negative predicates need evidence that no matching edge appeared.
 
@@ -693,7 +693,7 @@ I extended the C++ validation boundary because the authored predicate cannot by 
 
 Zach requested the next pass after positive Relation continuity. I chose to test a route whose authored condition requires the absence of a matching edge. The [technical report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#absence-at-publication) records where the predicate applies and how it fails. The C++ change belongs inside grouped validation because an earlier Law cannot rule out a later insertion.
 
-The [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) still uses the same room. Only the verification copy’s `garden-room.json` adds the negative condition to the candidate template under its existing author. Codex stages a synthetic `fixture-suspended` Relation there for the test. No new playable rule or save migration. Next, decide how compound expressions can select alternative sufficient evidence without an unrelated failed branch vetoing publication.
+The [Atomic launcher](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Atomic.command) still uses the same room. Only the verification copy’s `garden-room.json` adds the negative condition to the candidate template under its existing author. Codex stages a synthetic `fixture-suspended` Relation there for the test. No new playable rule or save migration. Next, decide how compound expressions can select alternative sufficient evidence without an unrelated failed branch vetoing publication.
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-23T15:02:21-08:00 PST.*
 
@@ -701,7 +701,7 @@ The [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) still uses the
 
 Zach requested the next pass on alternative sufficient grounds. I chose continuity of an entire initially valid branch for the first trial. A new branch can support a fresh attempt. This preserves the existing principle that different routes may express different acts. Switching an authored logical justification here does not switch the transfer route.
 
-The [living report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#alternative-relation-evidence) records the production C++ change, limits and desktop comparison. Only the disposable copy of the candidate Law gains a test alternative under its existing author. Codex creates the two synthetic fixture Relations in that copy. The [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) resumes the same room.
+The [living report](../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#alternative-relation-evidence) records the production C++ change, limits and desktop comparison. Only the disposable copy of the candidate Law gains a test alternative under its existing author. Codex creates the two synthetic fixture Relations in that copy. The [Atomic launcher](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Atomic.command) resumes the same room.
 
 Before supporting mixed Property predicates, decide whether evaluating additional branches is permissible for each act. Require specific evidence for a denied, unobserved or expired input. Do not infer permission from the existence of a second route.
 

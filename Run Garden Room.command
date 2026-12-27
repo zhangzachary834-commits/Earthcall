@@ -1,4 +1,11 @@
 #!/bin/zsh
-set -eu
-cd "$(dirname "$0")"
-exec python3 scripts/garden_room.py
+set -u
+cd "${0:A:h}" || exit 1
+print 'Starting the Garden Room…'
+python3 -B scripts/garden_one_room.py "$@" || {
+    print -u2 'The Garden Room could not open. See the message above.'
+    if [[ -t 0 ]]; then
+        read -r '?Press Return to close.'
+    fi
+    exit 1
+}

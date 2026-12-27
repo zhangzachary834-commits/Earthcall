@@ -1,8 +1,8 @@
 #!/bin/zsh
 set -u
-cd "${0:A:h}" || exit 1
-print 'Starting Garden Room v19…'
-python3 -B scripts/garden_room.py --continuity --play-prepared || {
+cd "${0:A:h}/.." || exit 1
+print 'Starting Garden Room v22…'
+python3 -B scripts/garden_room.py --recheck --play-prepared || {
     print -u2 'Garden Room could not open. See the message above.'
     if [[ -t 0 ]]; then
         read -r '?Press Return to close.'

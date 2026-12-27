@@ -42,8 +42,8 @@ class Canvas(unittest.TestCase):
             pieces = being(doc, name)["canvas"]["v"]["astDefinition"]["pieces"]
             pieces[0]["mathNode"], pieces[17]["mathNode"], pieces[255]["mathNode"] = map(canvas.vec, (RED, WHITE_INK, (0., 0., 0.)))
             for key, value in being(doc, name).items():
-                if key.startswith("undo") and value["t"] == "string":
-                    value["v"] = "an old step"
+                if key in canvas.HISTORY:
+                    value["v"] = canvas.archive(cls.first, being(doc, name)["canvas"]["v"])
         bridge.store(cls.first/ATELIER, doc)
         shutil.copytree(cls.first, cls.sized)
         cls.kept = canvas.give(cls.sized)
@@ -79,7 +79,19 @@ class Canvas(unittest.TestCase):
             painted = {(i, j): ink for j, row in enumerate(inks) for i, ink in enumerate(row) if ink != canvas.PAPER}
             self.assertEqual(painted, {(0, 0): 0xFF0080, (1, 1): 0xF5F5F7, (15, 15): 0})
             self.assertEqual([being(self.after, name)[k]["v"] for k in canvas.SIZE], [16, 16])
-            self.assertFalse([k for k, v in being(self.after, name).items() if k.startswith("undo") and v["v"] == "an old step"])
+            for key in canvas.HISTORY:
+                step = being(self.after, name)[key]["v"]
+                self.assertEqual(canvas.read(canvas.snapshot(self.sized, step), 16, 16), inks)
+
+    def test_bad_history_refuses_before_publication(self):
+        data = self.copy(self.first)
+        ref = being(self.before, "atelier-artwork")["undo"]["v"]
+        file = data/"field-archive"/ref[9:]
+        file.write_bytes(file.read_bytes()+b"extra")
+        before = bridge.inventory(data)
+        with self.assertRaises(ValueError):
+            canvas.give(data)
+        self.assertEqual(before, bridge.inventory(data))
 
     def test_no_picture_is_left_in_the_first_form(self):
         left = []

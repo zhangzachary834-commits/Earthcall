@@ -59,7 +59,7 @@ Zach commissioned a digital Home where people can create, exhibit, return and co
 | Scope | Current boundary |
 |---|---|
 | Source | Main checkout on `sync-from-earthcall-main`. v20 through v23 prepared over `da39ac109`. v17 through v19 developed over `2e8769fb8`. Earlier checkpoints include `3d2d49705` and `fdb453ed3`. |
-| Runtime | Separate macOS WebGPU trial via [Run Garden Room Atomic.command](../../Run%20Garden%20Room%20Atomic.command). No inference about an installed app, a shared network session or a Person’s acceptance. |
+| Runtime | Separate macOS WebGPU trial via [Run Garden Room Atomic.command](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Atomic.command). No inference about an installed app, a shared network session or a Person’s acceptance. |
 | Data | The launcher continues v22 once into `scratch/capture-verification/garden-room-exhibition-v23/data`. Reopening an edition preserves it. Later work in other rooms does not automatically follow. |
 | C++ | v23 adds scoped read validation in the engine and an adapter in the launcher. v19 through v22 change the walkthrough only. v18 adds an opt-in orientation operation. v17 extends grouped copying to four native Object Properties. v14 through v16 added walkthrough code only. It still depends on earlier engine extensions and the temporary C++ trial host. The First Mover writes workshop-specific data in Python. |
 | Companion records | The [implementation plan](../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md) preserves dated experiments. The [participant specification](../plans/RELATION_BOUND_LAW_PARTICIPANTS_SPEC_2026-12-14.md) defines resolution and checkpoint witnesses. This report analyzes the claims those experiments support. |
@@ -455,7 +455,7 @@ Zach asked what happens when a Law depends on a Property whose sharing relations
 
 **Limits.** The added checks are constant per watched binding and transfer endpoint. Existing pairwise overlap checks remain quadratic in group width. A revision change can conservatively refuse even when the value returns to its starting point. Unreported mutations can escape detection. The [binding continuity update](#binding-continuity) covers same-cell round trips through the Singular binding API. This remains synchronous local publication. It provides no rollback of independent callback effects, disk writes or concurrent activity. Only the disposable test intentionally changes the listing’s storage.
 
-Run `python3 -B scripts/garden_room.py --atomic --verify` with the recorded v22 source closed. The [Atomic launcher](../../Run%20Garden%20Room%20Atomic.command) uses existing v23 data.
+Run `python3 -B scripts/garden_room.py --atomic --verify` with the recorded v22 source closed. The [Atomic launcher](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Atomic.command) uses existing v23 data.
 
 ## Relation continuity
 
@@ -801,6 +801,18 @@ These are serialized frame costs and scripted input costs. Adding them cannot pr
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-26 12:52 PST.*
 
+## One continuing Garden Room
+
+Zach wanted one place to return to and had begun painting in Reflow. At `48277200d` plus Opus 5.6's pending builder and this pass, [Run Garden Room](../../Run%20Garden%20Room.command) opens `scratch/capture-verification/garden-room-one-v1/data`. Preserve this local directory. The [builder](../../scripts/garden_one_room.py) copies Living Ink once, applies sizes and editable palettes, then imports contiguous new pages from the matching Reflow book under locks. New work belongs in this room. The [28 earlier launchers](../../Older%20Garden%20Rooms) retain independent saves. No subsequent synchronization occurs.
+
+A shared painting key can name two different revisions. Page five differs in 42 cells. The continuing copy starts with Living Ink's version. Reflow retains its own. Page six arrived with its complete Object, bindings, history and associated Relations. This is a specific join of two related saves. Independent collections, arbitrary conflicting edits and larger canvas sizes remain open.
+
+[Canvas migration](../../scripts/garden_canvas.py) retains original archives and rewrites references in authored values and shared bindings. A first trial had correct colors but failed Undo because native conversion checks the exact serialized field. Keeping the native defaults and sorted keys fixed the mismatch. No new C++ or authority path. The launcher still relies on the existing native room driver and First Mover scripts.
+
+The [native walk](../../scripts/garden_one_room_walk.py) on disposable data verified all 1,024 cells, dimensions and identity through Undo, Redo, Save & Home and restart on pages five and six. The probe draws before shutdown because the input-only trial crashed in ImGui cleanup. All 19 focused Python tests passed. A second preparation preserved the full data inventory. Visual acceptance and latency remain separate checks.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 11:24 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -808,6 +820,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-27 · [One continuing Garden Room](#one-continuing-garden-room).** Joined the two painting books and verified history after restart. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 11:24 PST.*
 
 - **2026-12-26 · [Carbon’s eyelet challenge](#editable-palettes-and-placement).** Native delayed and staged tests, 58 checks including deliberate disagreement, and stacked versus scattered observations. *Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 19:36 PST.*
 

@@ -179,7 +179,7 @@ Zach's jurisdiction distinction still governs. Choosing a participant grants no 
 
 ## Reversible exhibition at Home
 
-Zach asked to continue the experiment in sharing originals through Relations while preserving existing worlds. I chose an empty frame as a provisional example of **Home choosing to take a work down**. That choice is local to the [Exhibition trial](../../Run%20Garden%20Room%20Exhibition.command). It leaves the workshop's offer, the original, other viewers and Relation history intact. It settles no question about who may withdraw permission for others.
+Zach asked to continue the experiment in sharing originals through Relations while preserving existing worlds. I chose an empty frame as a provisional example of **Home choosing to take a work down**. That choice is local to the [Exhibition trial](../../Older%20Garden%20Rooms/Run%20Garden%20Room%20Exhibition.command). It leaves the workshop's offer, the original, other viewers and Relation history intact. It settles no question about who may withdraw permission for others.
 
 ### What changes on a click
 

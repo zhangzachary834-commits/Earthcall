@@ -24,6 +24,9 @@ Claude Code / session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-24.
 from __future__ import annotations
 
 import copy
+import hashlib
+import re
+import zlib
 import json
 import os
 from pathlib import Path
@@ -351,6 +354,67 @@ def applied(root):
     return RECORD in room.load(root/room.MANIFEST)
 
 
+# Zach asked for one continuing room without losing the hand's previous marks.
+# Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-27 11:17 PST.
+# Match SaveSystem::readFieldSnapshot. No change to the engine codec.
+HISTORY = {side + suffix for side in ("undo", "redo") for suffix in ("", "2", "3", "4")}
+LIMIT = 16*1024*1024
+
+
+def snapshot(root, ref):
+    if not re.fullmatch("field-z1:[0-9a-f]{64}", ref):
+        raise ValueError("Unknown painting history reference")
+    file = root/"field-archive"/ref[9:]
+    if file.resolve() != file.absolute() or not file.is_file() or file.stat().st_size > LIMIT + 65536:
+        raise ValueError(f"Missing, redirected or oversized history: {file}")
+    data = file.read_bytes()
+    size = int.from_bytes(data[:4], "big")
+    if not 0 < size <= LIMIT:
+        raise ValueError("Invalid painting history length")
+    stream = zlib.decompressobj()
+    try:
+        raw = stream.decompress(data[4:], size+1)
+    except zlib.error as exc:
+        raise ValueError("Corrupt painting history") from exc
+    if (len(raw) != size or not stream.eof or stream.unused_data or
+            hashlib.sha256(raw).hexdigest() != ref[9:]):
+        raise ValueError("Painting history payload mismatch")
+    field = json.loads(raw)
+    if field.get("t") != "vector_field":
+        raise ValueError("Unexpected painting history type")
+    return field["v"]
+
+
+def archive(root, picture_value):
+    # ActionModel::convertField accepts only byte-exact native JSON. Preserve
+    # the VectorField defaults and the native sorted key order, including on undo.
+    raw = json.dumps(dict(t="vector_field", v=picture_value), allow_nan=False,
+                     sort_keys=True, separators=(",", ":")).encode()
+    if len(raw) > LIMIT:
+        raise ValueError("Oversized painting history")
+    digest = hashlib.sha256(raw).hexdigest()
+    path = root/"field-archive"/digest
+    path.parent.mkdir(exist_ok=True)
+    if not path.exists():
+        with path.open("xb") as out:
+            out.write(len(raw).to_bytes(4, "big")+zlib.compress(raw, 1))
+    ref = "field-z1:"+digest
+    if snapshot(root, ref) != picture_value:
+        raise ValueError("History did not round trip")
+    return ref
+
+
+def convert_history(root, ref):
+    old = snapshot(root, ref)
+    if not is_first(old):
+        raise ValueError("Expected a legacy 16 × 16 history picture")
+    new = archive(root, {**old, **grown(old)})
+    rows = read(snapshot(root, new), 16, 16)
+    if sum(rows, []) != first_inks(old):
+        raise ValueError("Undo picture changed during conversion")
+    return new
+
+
 def install(root):
     """Give the room under `root` this edition. Every Law it retires stays on disk, unreferenced."""
     root = Path(root)
@@ -370,7 +434,7 @@ def install(root):
         doc = room.load(path)
         after = _pictures(doc, grown)
         if path in found:
-            _atelier(after, [r["identifier"] for r in new], (root/DRESSED).is_file())
+            _atelier(root, after, [r["identifier"] for r in new], (root/DRESSED).is_file())
         if after != doc:
             room.store(path, after)
     for record in new:
@@ -381,7 +445,7 @@ def install(root):
     room.store(root/room.MANIFEST, manifest)
 
 
-def _atelier(doc, names, dressed):
+def _atelier(root, doc, names, dressed):
     kept = {}                                             # a shared cell's value is also written where it is bound
     for being in _easels(doc):
         props = being["authoredProperties"]
@@ -389,13 +453,11 @@ def _atelier(doc, names, dressed):
         for slot in [props, *({b["property"]: b["value"]} for b in being.get("propertyCellBindings", []) if "value" in b)]:
             for key in list(slot):
                 # docs/Reflections on Earthcall's Progression/The_Small_Difference_That_Carries_the_World.md#act-vi--the-hand-finds-what-another-hand-has-made
-                # check() compares pictures. A future history-preserving upgrade
-                # must also reopen, undo to the earlier image and redo to this one.
-                # An undo step kept in the first form cannot follow the new one, so history begins again.
-                if key.startswith(("undo", "redo")) and slot[key].get("t") == "string":
-                    slot[key]["v"] = ""
-                elif key.startswith(("canUndo", "canRedo")):
-                    slot[key]["v"] = False
+                if key in HISTORY and slot[key].get("t") == "string" and slot[key]["v"]:
+                    ref = slot[key]["v"]
+                    if ref not in kept:
+                        kept[ref] = convert_history(root, ref)
+                    slot[key]["v"] = kept[ref]
         if "caption" in props:
             props["caption"]["v"] = props["caption"]["v"].replace("    /    16 x 16", "")
     easel, = (o for o in doc["world"]["objects"] if o["objectID"] == "atelier-artwork")
@@ -492,5 +554,5 @@ def give(data):
         kept = data.with_name(f"{data.name}-before-sizes-{uuid.uuid4()}")
         os.rename(data, kept)
         os.rename(clone, data)
-    print(f"Paintings can now be 1 to {SIDE} cells a side. Undo begins again from here. The room as it was is kept in {kept}", flush=True)
+    print(f"Paintings can now be 1 to {SIDE} cells a side. Undo and redo pictures were carried forward. The room as it was is kept in {kept}", flush=True)
     return kept

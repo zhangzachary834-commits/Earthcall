@@ -1,5 +1,7 @@
 # Editable palettes and button placement
 
+For everyday painting open [Run Garden Room](../../../../../../Run%20Garden%20Room.command). It includes editable palettes and reflow. Archived rooms save independently. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 11:24 PST.*
+
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
 ## Native Herbarium
@@ -50,7 +52,7 @@ For a disposable hand trial after building `earthcall_webgpu`, run `python3 scra
 
 ## Play
 
-Open **Run Garden Room Palette.command**. Its first launch copies the saved Radiance room under a shared lock into a separate `scratch/capture-verification/garden-room-palette-v1/data`. Close Radiance first. A room predating painting sizes gets the size upgrade on this copy, with a fresh undo history. Originals stay in Radiance. Later launches reopen the same independent room. Changes do not sync back.
+For this independent experiment open **Older Garden Rooms/Run Garden Room Palette.command**. Its first launch copies the saved Radiance room under a shared lock into a separate `scratch/capture-verification/garden-room-palette-v1/data`. Close Radiance first. A room predating painting sizes gets the size upgrade on this copy, with converted undo and redo history. Originals stay in Radiance. Later launches reopen the same independent room. Changes do not sync back.
 
 Choose a hue and saturation on the spectrum, then brightness on the strip. Press **Set slot** to sample the current ink. **Pick slot** means the next quick swatch you press receives the sample. **Cancel change** drops the pending edit. In normal use a swatch recalls its ink. Minus hides the last visible slot and plus restores the next one. Hidden slots retain their colors. Save and return Home to persist. The Pixel Atelier eraser cannot supply a color.
 
@@ -85,7 +87,7 @@ Zone keys are PixelAtelier, BasicPixelChanger and ShapeGarden. See `scripts/gard
 
 ## Try live reflow
 
-Open **Run Garden Room Reflow.command** for an independent copy of Radiance. The launcher supplies [the live example](../../../../../../scripts/garden_live_layout.json). In Pixel Atelier use **Insert** and **Remove** above the spectrum. Use **Flow** and **Fixed** below the palette. Insert puts moss second, keeping the visible limit at twelve. Press plus to see all thirteen. Remove retains the moss color for reinsertion and limits the count to twelve. Fixed leaves a gap. Flow closes it. Choose Set slot to recolor moss just like its neighbors.
+For this independent experiment open **Older Garden Rooms/Run Garden Room Reflow.command** for an independent copy of Radiance. The launcher supplies [the live example](../../../../../../scripts/garden_live_layout.json). In Pixel Atelier use **Insert** and **Remove** above the spectrum. Use **Flow** and **Fixed** below the palette. Insert puts moss second, keeping the visible limit at twelve. Press plus to see all thirteen. Remove retains the moss color for reinsertion and limits the count to twelve. Fixed leaves a gap. Flow closes it. Choose Set slot to recolor moss just like its neighbors.
 
 The JSON optional key names one extra slot. To choose another insertion point, move that identity within order. The initial policy is Flow. Position changes use existing Laws and no new engine C++. These controls are specific to the Pixel Atelier example. *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-24 19:34 PST*
 
