@@ -1,6 +1,9 @@
 """Paint in the Universal Art Math Simulation Zone with a simulated hand. Test only.
 
-    python3 scripts/living_ink_walk.py HAND [FOLDER]
+    python3 scripts/living_ink_walk.py HAND [FOLDER] [--two-sheets]
+
+With --two-sheets it is the first sheet of a desk that has a second. The second has a walk of its own,
+living_ink_space_walk.py.
 
 HAND is the program built from scratch/probes/screen_hand.cpp: the engine's own pointer channel, Laws and
 Screen, with no window. The Zone comes fresh from living_ink.py into a temporary folder; the data home is
@@ -98,9 +101,10 @@ class Hand:
         return held
 
 
-def main(program, keep=None):
+def main(program, keep=None, folded=None):
+    TRACK = p.TRACK if folded is None else p.LEAF_TRACK
     with tempfile.TemporaryDirectory(prefix="living-ink-") as data:
-        for name, content in ink.files([]).items():
+        for name, content in ink.files([], folded).items():
             (Path(data)/name).parent.mkdir(parents=True, exist_ok=True)
             (Path(data)/name).write_bytes(content)
         # Two Zones to leave for: one with nothing on its Screen, and one that binds a picture of its own.
@@ -180,7 +184,7 @@ def main(program, keep=None):
         hand.check("what is seen is the heat equation of what was drawn", worst <= 1.5 and inked > 300, f"{inked} inked pixels, worst {worst:.2f} of 255")
 
         # The timeline: forwards, and back past the drawing's own beginning.
-        track = lambda t: p.TRACK[0] + (WIDE - sum(p.TRACK))*(t - 1)/(t + p.HALF_LIFE - 1)
+        track = lambda t: TRACK[0] + (WIDE - sum(TRACK))*(t - 1)/(t + p.HALF_LIFE - 1)
         hand.press(track(31), p.TIME_AT)
         hand.check("the timeline goes where it is pressed", abs(hand.number("clock") - 31) < .05, f"{hand.number('clock'):.2f} s")
         shot("3-later")
@@ -312,4 +316,5 @@ def main(program, keep=None):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    said = [x for x in sys.argv[1:] if x != "--two-sheets"]
+    main(*said, **(dict(folded=[]) if "--two-sheets" in sys.argv else {}))

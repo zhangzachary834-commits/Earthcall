@@ -169,6 +169,40 @@ Zach asked for the next pass, which was to hang a Living Ink painting in Astra's
 
 *Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:55-08:00.*
 
+## Rung 4 result — 2026-12-26 (the paper's space folds, bends and turns)
+
+Zach: "MAKE AMS EVEN COOLER AND CLOSER TO THE VIDION I WROTE", after conferring with the other robots. His vision asks for "fractals, recursive sequences, topology" that the hand can "smooth ... and sculpt ... and mold", and for physics "compatible with every element of the art", and says that elsewhere "New laws can't be authored at runtime". The means below are mine. No C++ was written, except in a test probe.
+
+**What it is.** Living Ink has a second sheet. Three mirrors cut out one small triangle, and every place on the paper is a reflection of a place in it, so one stroke is repeated by the space it is made in. Two numbers say which space: `petals`, how many mirrors meet in the middle of a tile, and `corners`, how many tiles meet at each corner. Few corners close up into a sphere, some lie flat, and many open into the hyperbolic plane of Escher's Circle Limit. Every value between is a space too, and the painting goes with it. A whirlpool turns the water, and running time back unwinds it. A stroke sings a fifth, a triad or a seventh as there are four, six or eight petals.
+
+**How.** In all three geometries a mirror is a matrix, an absolute value and a matrix, on three numbers (X, Y, T). [`living_ink_space.py`](../../scripts/living_ink_space.py) says it in full. Lengths are measured in units of the tile, which leaves one number, `C = cos(π/corners)/sin(π/petals)`, for the curvature to follow from: below 1 a sphere, 1 flat, above 1 hyperbolic. So bending all of space is one write.
+
+**A Law written at the sentence line while the painting is up drives it.** Said to the engine's own Terminal, in a test, with the Zone open, and answered "live in Universal Art Math Simulation":
+
+```text
+called "Breathe" always if Identity @living-ink and sheet is 1 then Drive <path: "cornersTo", curve: {form: 2, amplitude: 1.5, frequency: 0.1, phase: 0, bias: 4.5}, input: "clock">
+```
+
+`petalsTo` is meant for the same use. Without `Identity @living-ink`, an `always` Law runs once for each being in the Zone, every frame.
+
+**Measured** (M5, offscreen, 2560×1440, not the live app): 18 ms a frame for the folded sheet; its shader takes 4.6 s to compile the very first time and about 0.7 s after that. Laws: 12 ms a frame while drawing, 19 while bending, 1.9 at rest. The first sheet is unchanged. It is 48 marks and four rounds of mirrors because of that compile time.
+
+**Tested.** [`living_ink_space_walk.py`](../../scripts/living_ink_space_walk.py), 29 checks with a simulated hand: 7,313 pixels in each of five spaces, against mathematics written separately in plain Python, with at most 2 pixels in any of them more than 2 levels of 255 off. `living_ink_walk.py --two-sheets`, 46 checks. A frame-by-frame look at the page turning shows no wrong picture.
+
+**Installed** by [`living_ink_second_sheet.py`](../../scripts/living_ink_second_sheet.py), a patch. Every byte of the first painting's picture was the same before and after, on a copy.
+
+### Found on the way, and not patched
+
+14. **A `Let` cannot name a matrix.** Its size is not known when the name is read, and the Screen refuses the form.
+15. **`Clamp` of a vector between two plain numbers** is written as invalid shader text, which aborts the program. Vector limits work. Dividing a vector by a vector does the same.
+16. **A Law that compares two Properties of its own being is woken only by the first.** `corners ≠ cornersTo` slept when `cornersTo` changed. Asking it both ways round works. This one deserves a proper fix: such a Law is deaf without saying so.
+17. **A write that changes a number by less than a millionth is taken for no change**, relative above 1 and absolute below it. A quantity that is small in its units has to be given other units.
+18. **A reciprocal written as `Pow(x, -1)`** instead of a named value to the power -1 hid from the graphics compiler that all marks share one fold. The same picture took 187 ms, not 18.
+19. **`Let` is still pasted as text at every use** (finding 1). It is what limits this sheet to 48 marks. Giving each its own line in the shader would be a small general change in the Screen's writer. It is Zach's decision.
+20. **The microphone gives a level only while it records**, and stopping always writes a file of the Person's voice. So nothing here listens. Ink that answers a voice needs a way to listen without keeping, which is a small channel change and also Zach's decision.
+
+Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-26T15:10-08:00.
+
 ## Limits stated up front
 
 - Single Person, single pointer, one composed direct-Screen field. Multi-source composition is the open [Direct Screen](../Agenda/Tasks/Specific%20Tasks/Rendering%20and%20OntoMath/Direct_Screen_Forms/Direct_Screen_Forms.md#remaining-work) work.

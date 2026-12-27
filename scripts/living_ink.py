@@ -35,10 +35,13 @@ import hashlib
 import json
 import math
 import os
+from dataclasses import dataclass
 from pathlib import Path
 import tempfile
+from typing import Callable
 
 import living_ink_picture as p
+import living_ink_space as space
 from earthcall_data_home import data_root
 from home_swatch_trial import AUTHOR, data_object, law, value, zone
 from law_transfers import bind_together, cell
@@ -57,10 +60,11 @@ STEP, LONGEST, SHORT = 0.010/p.GRAIN, 0.16/p.GRAIN, 0.018/p.GRAIN
 BEND = 0.09                                             # radians between a mark's first heading and its present one
 WHEEL = 0.8                                             # radians a second
 BACK, STILL, ON = -2, 0, 1
-FRESH = "fresh.astDefinition.pieces.0.mathNode"
+FRESH = ".astDefinition.pieces.0.mathNode"
 
 # What a press lands on. Paper is 0 and bare desk is -1.
 WIDTH_OF, PAGE, SURE, TURN, SOUND, PACE_OF, TIME = 11, 20, 22, 21, 23, 31, 40
+LEAF, STIR, PETAL_OF, SHAPE = (24, 26), 25, 51, 60       # on a desk with a second sheet: LEAF is turned from the first, or back
 EAR = 0.2                                               # a mark sings while the clock is within this many seconds after its birth
 
 
@@ -103,10 +107,58 @@ def distance(ax, ay, bx, by):
     return n(15, vec(var(ax), var(ay), 0), vec(var(bx), var(by), 0))
 
 
+def mirrored(axis):
+    """The pointer's place in the first tile of the folded sheet: living_ink_space.place and folded, said to a Law."""
+    across = times(sub(ACROSS, over(var("w"), times(2, var("h")))), 1/p.GRAIN)
+    x, y, m, S = var("px"), var("py"), space.said(), var("S")
+    turn = add(add(times(var("spin"), var("t")), var("lean")),
+               over(add(times(var("whirl"), n(26, var("t"), var("from"), var("until"))), var("wound")), add(1, times(1/space.EDDY**2, var("far")))))
+    steps, v = {}, var("v0")
+    for i in range(space.FOLDS):
+        for a in "ABE":
+            steps[f"v{i}{a}"], v = p.turned(m[a], size(v)), var(f"v{i}{a}")
+    return where(times(S, size(p.part(v, axis))), px=across, py=times(sub(var("V"), space.EASEL.down), 1/p.GRAIN), far=add(times(x, x), times(y, y)),
+                 angle=turn, cos=wave(1, "angle"), sin=wave(0, "angle"), S=times(space.TILE, larger(1, var("C"))), D=sub(1, times(var("C"), var("C"))),
+                 bulge=times(over(var("D"), times(S, S)), times(.25, var("far"))), down=add(1, var("bulge")),
+                 v0=vec(over(add(times(var("cos"), x), times(var("sin"), y)), times(S, var("down"))),
+                        over(sub(times(var("cos"), y), times(var("sin"), x)), times(S, var("down"))), over(sub(1, var("bulge")), var("down"))), **steps)
+
+
+LENS = {k: "lens." + k for k in "csC"}
+WATER = {k: k for k in ("whirl", "from", "until", "wound")}
+
+
+@dataclass(frozen=True, eq=False)
+class Sheet:
+    """A side of the paper: which Properties hold it, and how the hand finds its place there."""
+    mine: str               # the ending of the names of its Laws
+    canvas: str
+    pen: str
+    fresh: str
+    places: dict            # the numbers in each of the three that a Law writes
+    nib: dict
+    pool: dict
+    first: int              # the number of its first mark, and how many pools it has
+    pools: int
+    spot: Callable          # axis -> the pointer's place
+    reads: dict             # and what that must read
+
+
 # ---- the Laws ------------------------------------------------------------------------------------
 
-def laws(places, pen, pool, easel=p.FULL_PAGE):
+def laws(places, pen, pool, easel=p.FULL_PAGE, second=None):
+    """The Laws of the desk and of its sheet, and of a `second` sheet if there is one."""
     made = []
+    front = Sheet("", "canvas", "pen", "fresh", places, pen, pool, 0, p.POOLS, lambda axis: pointed(axis, easel), {})
+    sheets = [front] + ([second] if second else [])
+    track = p.LEAF_TRACK if second else p.TRACK
+    # Only while this sheet is up. With one sheet nothing needs to be asked.
+    up = lambda sheet, being="": [is_(being + "sheet", 0, sheets.index(sheet))] if second else []
+
+    def on_desks(key, write):
+        """The same write on the desk of every sheet."""
+        paths = lambda x: [x] if isinstance(x, str) else x
+        return [write(f"{sheet.canvas}.{path}") for sheet in sheets for path in paths(sheet.places[key])]
     shown = is_(SCREEN + ".output.colorPath", 0, PICTURE)
 
     def declare(name, when, *actions, event=None, level=False, on=INK):
@@ -127,10 +179,11 @@ def laws(places, pen, pool, easel=p.FULL_PAGE):
     lacks = lambda k: dict(kind=5, children=[has(k)])
     make = lambda k, v: dict(kind=12, path=SCREEN, propertyName="output." + k, operand=dict(t="string", v=v))
     screen = f"@{ZONE}.{INK}.screen."
-    for name, when, ready in (("arrive", [has("colorPath"), has("timePath")], []),
-                              ("arrive-timeless", [has("colorPath"), lacks("timePath")], [make("timePath", screen + "still")]),
-                              ("arrive-first", [lacks("colorPath")], [make("timePath", CLOCK), make("colorPath", "")])):
-        declare(name, every(this(ZONE), *when), cell(PICTURE, f"@{ZONE}.{INK}.canvas", "weak"), *ready,
+    ways = (("arrive", [has("colorPath"), has("timePath")], []),
+            ("arrive-timeless", [has("colorPath"), lacks("timePath")], [make("timePath", screen + "still")]),
+            ("arrive-first", [lacks("colorPath")], [make("timePath", CLOCK), make("colorPath", "")]))
+    for sheet, (name, when, ready) in ((sheet, way) for sheet in sheets for way in ways):
+        declare(name + sheet.mine, every(this(ZONE), *when, *up(sheet, f"@{ZONE}.{INK}.")), cell(PICTURE, f"@{ZONE}.{INK}.{sheet.canvas}", "weak"), *ready,
                 bind_together(cell(SCREEN + ".output.timePath", screen + "clock", "copy"), cell(SCREEN + ".output.colorPath", screen + "picture", "copy"),
                               then=[dict(kind=14, path=SCREEN, propertyName="output." + k) for k in ("opacityPath", "opacity", "time")]),
                 event="zone-entered", on=ZONE)
@@ -139,7 +192,7 @@ def laws(places, pen, pool, easel=p.FULL_PAGE):
     declare("time-flows", every(shown, is_("sliding", 0, 0), either(is_("pace", 4, 0), every(is_("pace", 2, 0), is_("clock", 4, 1)))),
             dict(kind=9, path="clock", function=dict(input="pace", pieces=[dict(mathNode=var("pace"))]), bindings=dict(pace="pace")), level=True)
     declare("time-begins", every(is_("pace", 2, 0), is_("clock", 3, 1)), put("clock", 1), put("pace", STILL),
-            put(on_canvas(places["paceAt"]), p.PACE_AT[STILL]))
+            *on_desks("paceAt", lambda at: put(at, p.PACE_AT[STILL])))
 
     # A press: what is under the pointer?
     disc = lambda x, y, r: sub(n(15, vec(ACROSS, var("V"), 0), vec(x, y, 0)), r)
@@ -148,15 +201,25 @@ def laws(places, pen, pool, easel=p.FULL_PAGE):
     buttons += [(TURN, disc(p.LEFT/2, p.WHEEL_AT, .034)), (SOUND, disc(p.LEFT/2, p.SOUND_AT, .032))]
     buttons += [(PACE_OF + k, disc(x, p.TIME_AT, .027)) for k, x in enumerate(p.PACE_AT.values())]
     on_page = disc(p.LEFT/2, p.PAGE_AT, .036)
-    on_track = larger(sub(p.TRACK[0] - .02, ACROSS), larger(sub(ACROSS, sub(over(var("w"), var("h")), p.TRACK[1] - .02)), sub(1 - p.BELOW, var("V"))))
+    on_track = larger(sub(track[0] - .02, ACROSS), larger(sub(ACROSS, sub(over(var("w"), var("h")), track[1] - .02)), sub(1 - p.BELOW, var("V"))))
     on_paper = larger(sub(p.LEFT, ACROSS), sub(var("V"), 1 - p.BELOW))
     if easel.edges:
         left, top, right, bottom = easel.edges
         on_paper = larger(larger(sub(left, var("U")), sub(var("U"), right)), larger(sub(top, var("V")), sub(var("V"), bottom)))
-    declare("press", every(shown, is_(POINTER + "leftDown", 0, True), is_(POINTER + "pointerLocked", 0, False)),
-            reckon("touched", (p.num(0), on_paper), *((p.num(k), region) for k, region in buttons),
-                   (add(PAGE, times(SURE - PAGE, var("asked"))), on_page), (p.num(TIME), on_track), p.num(-1), asked="asked", **WINDOW),
-            say("living-ink-pressed"))
+    papers = {front: (on_paper, [])}
+    if second:
+        from_right = lambda x: sub(over(var("w"), var("h")), x)
+        leaf = lambda i: [(LEAF[i], disc(from_right(p.LEAF_AT), p.TIME_AT, .031))]
+        papers[front] = on_paper, leaf(0)
+        side = [(PETAL_OF + i, disc(from_right(p.LEFT/2), y, .032)) for i, y in enumerate(space.PETALS_AT.values())]
+        side += [(STIR, disc(from_right(p.LEFT/2), space.STIR_AT, .032)),
+                 (SHAPE, larger(sub(size(sub(from_right(p.LEFT/2), ACROSS)), .034), sub(size(sub(var("V"), sum(space.BEND_AT)/2)), (space.BEND_AT[1] - space.BEND_AT[0])/2 + .02)))]
+        papers[second] = larger(on_paper, sub(ACROSS, from_right(p.LEFT))), side + leaf(1)
+    for sheet, (paper, more) in papers.items():
+        declare("press" + sheet.mine, every(shown, *up(sheet), is_(POINTER + "leftDown", 0, True), is_(POINTER + "pointerLocked", 0, False)),
+                reckon("touched", (p.num(0), paper), *((p.num(k), region) for k, region in [*buttons, *more]),
+                       (add(PAGE, times(SURE - PAGE, var("asked"))), on_page), (p.num(TIME), on_track), p.num(-1), asked="asked", **WINDOW),
+                say("living-ink-pressed"))
 
     def pressed(name, when, *actions):
         declare(name, when, *actions, event="living-ink-pressed")
@@ -164,28 +227,33 @@ def laws(places, pen, pool, easel=p.FULL_PAGE):
     # The desk.
     chosen = lambda first, options: [(p.num(v), sub(size(sub(var("k"), first + i)), .25)) for i, v in enumerate(options)]
     pressed("choose-ink", every(is_("touched", 5, 1), is_("touched", 3, len(p.INKS))),
-            *(reckon("fresh." + pool[c], *chosen(1, [ink[i]/p.SOAK for ink in p.INKS.values()]), k="touched") for i, c in enumerate("rgb")),
-            put("dipped", 1), reckon(on_canvas(places["inkAt"]), *chosen(1, p.INK_AT.values()), k="touched"))
+            *(reckon(f"{sheet.fresh}." + sheet.pool[c], *chosen(1, [ink[i]/p.SOAK for ink in p.INKS.values()]), k="touched") for sheet in sheets for i, c in enumerate("rgb")),
+            put("dipped", 1), *on_desks("inkAt", lambda at: reckon(at, *chosen(1, p.INK_AT.values()), k="touched")),
+            *([reckon("inkIs", var("k"), k="touched")] if second else []))
     pressed("choose-brush", every(is_("touched", 5, WIDTH_OF), is_("touched", 3, WIDTH_OF + 2)),
             reckon("width", *chosen(WIDTH_OF, [w/p.GRAIN for w in p.WIDTHS]), k="touched"),
-            reckon(on_canvas(places["widthAt"]), *chosen(WIDTH_OF, p.WIDTH_AT), k="touched"))
+            *on_desks("widthAt", lambda at: reckon(at, *chosen(WIDTH_OF, p.WIDTH_AT), k="touched")))
     pressed("choose-pace", every(is_("touched", 5, PACE_OF), is_("touched", 3, PACE_OF + 2)),
             reckon("pace", *chosen(PACE_OF, p.PACE_AT), k="touched"),
-            reckon(on_canvas(places["paceAt"]), *chosen(PACE_OF, p.PACE_AT.values()), k="touched"))
+            *on_desks("paceAt", lambda at: reckon(at, *chosen(PACE_OF, p.PACE_AT.values()), k="touched")))
     # The wheel starts or stops where it stands: spin * t + lean must not jump.
     pressed("turn-wheel", is_("touched", 0, TURN),
             reckon("nextSpin", (p.num(p.SOME), sub(WHEEL/2, var("spin"))), p.num(WHEEL), spin="spin"),
             reckon("lean", add(var("lean"), times(sub(var("spin"), var("next")), var("t"))), next="nextSpin", **WHEELS),
             cell("spin", "nextSpin", "copy"),
-            *(reckon(on_canvas(path), var(k), **{k: k}) for k in ("spin", "lean") for path in places[k]))
+            *(write for k in ("spin", "lean") for write in on_desks(k, lambda at: reckon(at, var(k), **{k: k}))))
     # A fresh page asks twice, since it cannot be undone.
-    pressed("ask-page", is_("touched", 0, PAGE), put("asked", 1), put(on_canvas(places["warn"]), 1))
-    pressed("fresh-page", is_("touched", 0, SURE), *(cell(on_canvas(slot), FRESH, "copy") for slot in places["pools"]), *silent(range(p.POOLS*p.EACH)),
-            put("clock", 1), put("ear", 1 - EAR), put("pace", ON), put(on_canvas(places["paceAt"]), p.PACE_AT[ON]), put("slot", p.POOLS*p.EACH - 1))
+    pressed("ask-page", is_("touched", 0, PAGE), put("asked", 1), *on_desks("warn", lambda at: put(at, 1)))
+    for sheet in sheets:
+        size_of = sheet.pools*p.EACH
+        pressed("fresh-page" + sheet.mine, every(is_("touched", 0, SURE), *up(sheet)) if second else is_("touched", 0, SURE),
+                *(cell(f"{sheet.canvas}.{slot}", sheet.fresh + FRESH, "copy") for slot in sheet.places["pools"]), *silent(range(sheet.first, sheet.first + size_of)),
+                put("clock", 1), put("ear", 1 - EAR), put("pace", ON), *on_desks("paceAt", lambda at: put(at, p.PACE_AT[ON])), put("slot", sheet.first + size_of - 1),
+                *(still_water(sheet) if sheet is second else []))
     pressed("never-mind", every(is_("asked", 0, 1), either(is_("touched", 2, PAGE), is_("touched", 4, PAGE))),
-            put("asked", 0), put(on_canvas(places["warn"]), p.SOME))
+            put("asked", 0), *on_desks("warn", lambda at: put(at, p.SOME)))
     # The timeline is t = 1 + 60 f/(1 - f): the beginning at its left, one minute in at its middle, and the far future at its right.
-    along = n(26, over(sub(ACROSS, p.TRACK[0]), sub(over(var("w"), var("h")), sum(p.TRACK))), 0, 0.985)
+    along = n(26, over(sub(ACROSS, track[0]), sub(over(var("w"), var("h")), sum(track))), 0, 0.985)
     there = reckon("clock", where(add(1, over(times(p.HALF_LIFE, var("f")), sub(1, var("f")))), f=along), **WINDOW)
     listen = reckon("ear", sub(var("t"), EAR), t="clock")
     pressed("take-time", is_("touched", 0, TIME), there, listen, put("sliding", 1))
@@ -194,7 +262,7 @@ def laws(places, pen, pool, easel=p.FULL_PAGE):
     declare("leave-time", every(is_("sliding", 0, 1), is_(POINTER + "leftDown", 0, False)), put("sliding", 0))
 
     # The hand. held: 0 up, 1 drawing, 2 lifted with its last ink still to lay.
-    now = [reckon("nowX", pointed("x", easel), **WINDOW, **WHEELS), reckon("nowY", pointed("y", easel), **WINDOW, **WHEELS)]
+    now = {sheet: [reckon("now" + axis.upper(), sheet.spot(axis), **WINDOW, **WHEELS, **sheet.reads) for axis in "xy"] for sheet in sheets}
     A = dict(ax="fromX", ay="fromY", bx="nowX", by="nowY")
 
     # living_ink_picture.drawn, said to a Law: the ten numbers of a mark from A to B.
@@ -208,46 +276,56 @@ def laws(places, pen, pool, easel=p.FULL_PAGE):
     fills = dict(sx=c, sy=s, s0=sub(0, add(times(c, mx), times(s, my))), hx=s, hy=sub(0, c), h0=sub(times(c, my), times(s, mx)),
                  l0=sub(sub(var("t"), times(p.REACH**2, times(g, g))), wide), w0=sub(var("t"), wide), born=sub(var("t"), 1/p.DAWN),
                  mass=add(times(times(g, w), 1/math.sqrt(math.pi)), times(p.DOT, wide)))
-    fill = [reckon("pen." + pen[k], numbers(fills[k]), **A, width="width", t="clock") for k in p.KEYS]
+    fill = {sheet: [reckon(f"{sheet.pen}." + sheet.nib[k], numbers(fills[k]), **A, width="width", t="clock") for k in p.KEYS] for sheet in sheets}
 
     # The mark's score, from living_ink_picture.pitch and loudness.
     whole = lambda x: n(3, n(12, vec(x, 0, 0), arg="Floor"), arg="x")
     step = n(26, times(5*p.OCTAVES, sub(.5, times(add(var("ay"), var("by")), .5*p.GRAIN/(1 - p.BELOW)))), 0, 5*p.OCTAVES)
-    fill += [reckon("bornNow", sub(var("t"), 1/p.DAWN), t="clock"), reckon("loudNow", add(p.SOFT, times(p.FULL, w)), width="width"),
-             reckon("noteNow", times(p.LOWEST, p.power(2, times(whole(times(whole(step), 12/5)), 1/12))), ay="fromY", by="nowY")]
+    tune = lambda step, **reads: [reckon("bornNow", sub(var("t"), 1/p.DAWN), t="clock"), reckon("loudNow", add(p.SOFT, times(p.FULL, w)), width="width"),
+             reckon("noteNow", times(p.LOWEST, p.power(2, times(whole(times(whole(step), 12/5)), 1/12))), **reads)]
+    fill[front] += tune(step, ay="fromY", by="nowY")
+    if second:          # its strokes are all in one small tile, so the note is how high the hand is
+        fill[second] += tune(n(26, times(5*p.OCTAVES, sub(1, times(var("v"), 1/(1 - p.BELOW)))), 0, 5*p.OCTAVES), v=POINTER + "pointerV")
 
     # The next place on the page: beside the last, or the oldest pool when this one is full or the ink is new.
     first = times(p.EACH, n(3, n(12, vec(over(var("slot"), p.EACH), 0, 0), arg="Floor"), arg="x"))
     full = smaller(sub(p.EACH - 1.5, sub(var("slot"), first)), sub(.5, var("dipped")))
+    last = lambda sheet: sheet.first + p.EACH*(sheet.pools - 1) - .5          # past this, a full pool is followed by the sheet's first
+    again = [(p.num(0), sub(last(front), var("slot")))]
+    if second:
+        again = [(p.num(second.first), sub(last(second), var("slot"))), (p.num(0), larger(sub(last(front), var("slot")), sub(var("slot"), second.first - .5)))]
     advance = [reckon("opening", (p.num(1), full), p.num(0), slot="slot", dipped="dipped"),
-               reckon("slot", (add(var("slot"), 1), sub(var("full"), .5)), (p.num(0), sub(p.EACH*(p.POOLS - 1) - .5, var("slot"))), add(first, p.EACH),
+               reckon("slot", (add(var("slot"), 1), sub(var("full"), .5)), *again, add(first, p.EACH),
                       slot="slot", full="opening"),
                put("dipped", 0), put("gap", 0), put("bend", 0), put("headX", 0), put("headY", 0)]
-    pressed("touch-paper", is_("touched", 0, 0), *now, bind_together(cell("fromX", "nowX", "copy"), cell("fromY", "nowY", "copy"),
-            then=[put("tipX", 1e6), put("moved", 0), *advance, put("held", 1)]))     # its tip is far away, so a dot is laid at once
-    declare("follow", every(shown, is_("held", 0, 1), is_(POINTER + "leftDown", 0, True)), *now, *fill,
-            reckon("moved", distance("x", "y", "a", "b"), x="nowX", y="nowY", a="tipX", b="tipY"),
-            reckon("gap", distance("ax", "ay", "bx", "by"), **A),
-            reckon("bend", over(size(sub(times(var("hx"), sub(var("by"), var("ay"))), times(var("hy"), sub(var("bx"), var("ax"))))), add(var("g"), 1e-5)),
-                   g="gap", hx="headX", hy="headY", **A), level=True)
+    for sheet in sheets:
+        pressed("touch-paper" + sheet.mine, every(is_("touched", 0, 0), *up(sheet)) if second else is_("touched", 0, 0), *now[sheet], bind_together(cell("fromX", "nowX", "copy"), cell("fromY", "nowY", "copy"),
+                then=[put("tipX", 1e6), put("moved", 0), *advance, put("held", 1)]))     # its tip is far away, so a dot is laid at once
+        declare("follow" + sheet.mine, every(shown, *up(sheet), is_("held", 0, 1), is_(POINTER + "leftDown", 0, True)), *now[sheet], *fill[sheet],
+                reckon("moved", distance("x", "y", "a", "b"), x="nowX", y="nowY", a="tipX", b="tipY"),
+                reckon("gap", distance("ax", "ay", "bx", "by"), **A),
+                reckon("bend", over(size(sub(times(var("hx"), sub(var("by"), var("ay"))), times(var("hy"), sub(var("bx"), var("ax"))))), add(var("g"), 1e-5)),
+                       g="gap", hx="headX", hy="headY", **A), level=True)
     # A mark's heading is taken once it is long enough to have one; the bend is measured from it.
     declare("heading", every(is_("held", 0, 1), is_("gap", 5, SHORT), is_("headX", 0, 0), is_("headY", 0, 0)),
             reckon("headX", over(sub(var("bx"), var("ax")), var("g")), bx="nowX", ax="fromX", g="gap"),
             reckon("headY", over(sub(var("by"), var("ay")), var("g")), by="nowY", ay="fromY", g="gap"), level=True)
-    declare("lift", every(is_("held", 0, 1), is_(POINTER + "leftDown", 0, False)), *now, *fill, put("moved", 1e6), put("held", 2))
-    nib = "pen.astDefinition.pieces.0.mathNode"
-    for pool_at, slot in enumerate(places["pools"]):
-        for mark_at, inside in enumerate(pool["marks"]):
-            declare(f"lay-{pool_at*p.EACH + mark_at}", every(is_("held", 5, 1), is_("opening", 0, 0), is_("slot", 0, pool_at*p.EACH + mark_at), is_("moved", 5, STEP)),
-                    bind_together(*(cell(f"{k}.{pool_at*p.EACH + mark_at}", k + "Now", "copy") for k in ("note", "loud", "born")),
-                                  cell("tipX", "nowX", "copy"), cell("tipY", "nowY", "copy"),
-                                  then=[cell(on_canvas(slot + inside), nib, "copy"), put("moved", 0)]), level=True)
+    for sheet in sheets:
+        declare("lift" + sheet.mine, every(is_("held", 0, 1), is_(POINTER + "leftDown", 0, False), *up(sheet)), *now[sheet], *fill[sheet], put("moved", 1e6), put("held", 2))
+        for pool_at, slot in enumerate(sheet.places["pools"]):
+            for mark_at, inside in enumerate(sheet.pool["marks"]):
+                at = sheet.first + pool_at*p.EACH + mark_at
+                declare(f"lay-{at}", every(is_("held", 5, 1), is_("opening", 0, 0), is_("slot", 0, at), is_("moved", 5, STEP)),
+                        bind_together(*(cell(f"{k}.{at}", k + "Now", "copy") for k in ("note", "loud", "born")),
+                                      cell("tipX", "nowX", "copy"), cell("tipY", "nowY", "copy"),
+                                      then=[cell(f"{sheet.canvas}.{slot + inside}", sheet.pen + FRESH, "copy"), put("moved", 0)]), level=True)
     declare("next-mark", every(is_("held", 0, 1), either(is_("gap", 5, LONGEST), every(is_("gap", 5, 1.6*SHORT), is_("bend", 5, BEND)))),
             bind_together(cell("fromX", "tipX", "copy"), cell("fromY", "tipY", "copy"), then=advance), level=True)
-    for pool_at, slot in enumerate(places["pools"]):
-        declare(f"open-{pool_at}", every(is_("opening", 0, 1), is_("slot", 0, pool_at*p.EACH)), 
-                bind_together(cell(f"sung.{pool_at}", "voice", "copy"),
-                              then=[cell(on_canvas(slot), FRESH, "copy"), *silent(range(pool_at*p.EACH, (pool_at + 1)*p.EACH)), put("opening", 0)]), level=True)
+    for sheet in sheets:
+        for pool_at, slot in enumerate(sheet.places["pools"], sheet.first//p.EACH):
+            declare(f"open-{pool_at}", every(is_("opening", 0, 1), is_("slot", 0, pool_at*p.EACH)),
+                    bind_together(cell(f"sung.{pool_at}", "chord" if sheet is second else "voice", "copy"),
+                                  then=[cell(f"{sheet.canvas}.{slot}", sheet.fresh + FRESH, "copy"), *silent(range(pool_at*p.EACH, (pool_at + 1)*p.EACH)), put("opening", 0)]), level=True)
     declare("rest", every(is_("held", 0, 2), is_("moved", 0, 0)), put("held", 0))
 
     # Sound. The Zone is what sounds, and not the being that holds the painting, which stands nowhere near the Person
@@ -255,17 +333,76 @@ def laws(places, pen, pool, easel=p.FULL_PAGE):
     mine = f"@{ZONE}.{INK}."
     declare("listen", is_("pace", 1, 0), listen, level=True)
     pressed("quiet", is_("touched", 0, SOUND), reckon("sound", sub(1, var("on")), on="sound"),
-            reckon(on_canvas(places["sound"]), larger(var("on"), p.SOME), on="sound"))
+            *on_desks("sound", lambda at: reckon(at, larger(var("on"), p.SOME), on="sound")))
     for i, name in enumerate(p.INKS):
         pressed(f"voice-{name}", is_("touched", 0, i + 1), cell("voice", "voice." + name, "copy"))
-    for at in range(p.POOLS*p.EACH):
+    for sheet, at in ((sheet, sheet.first + i) for sheet in sheets for i in range(sheet.pools*p.EACH)):
         born = f"{mine}born.{at}"
-        declare(f"sing-{at}", every(is_(mine + "sound", 0, 1),
+        declare(f"sing-{at}", every(is_(mine + "sound", 0, 1), *up(sheet, mine),
                                     dict(kind=0, path=born, op=3, operandPath=mine + "clock"), dict(kind=0, path=born, op=4, operandPath=mine + "ear"),
                                     either(is_(mine + "pace", 1, 0), is_(mine + "sliding", 0, 1), every(is_(mine + "held", 5, 1), is_(mine + "slot", 0, at)))),
                 bind_together(cell(mine + "acoustic.form", mine + f"sung.{at//p.EACH}", "copy"),      # in its own voice, or not at all
                               then=[dict(kind=18, path=f"{mine}note.{at}", input=f"{mine}loud.{at}", propertyName=INK)]), on=ZONE)
+    if second:
+        folded_laws(declare, pressed, on_desks, chosen, shown, second)
     return made
+
+
+def still_water(sheet):
+    """The whirlpool as it was before the first stir."""
+    calm = dict(whirl=p.SOME, wound=p.SOME, **{"from": p.SOME}, until=1.0)
+    return [write for k, v in calm.items() for write in (put(k, v), *(put(f"{sheet.canvas}.{at}", v) for at in sheet.places[k]))]
+
+
+def folded_laws(declare, pressed, on_desks, chosen, shown, sheet):
+    """What the second sheet can do. Two numbers are meant for any other Law to write, a Person's own included:
+    `cornersTo` and `petalsTo`. Space goes there by itself, and everything painted goes with it."""
+    on_sheet = lambda key, write: [write(f"{sheet.canvas}.{at}") for at in ([sheet.places[key]] if isinstance(sheet.places[key], str) else sheet.places[key])]
+
+    # Turning the page. Each sheet keeps a clock and a next place of its own, and both are changed over at once.
+    # Its picture goes up in the same act, or the one that is leaving would be seen for a frame at the other's time.
+    for i, canvas in enumerate((sheet.canvas, "canvas")):
+        pressed(f"turn-page-{i}", is_("touched", 0, LEAF[i]), cell(PICTURE, f"@{ZONE}.{INK}.{canvas}", "weak"),
+                *(cell(a, b, "copy") for k in ("clock", "slot") for a, b in (("turn." + k, k), (k, "away." + k), ("away." + k, "turn." + k))),
+                reckon("ear", sub(var("t"), EAR), t="clock"), put("dipped", 1), put("held", 0), put("sheet", 1 - i))
+
+    # The shape of space. The slider is taken as the timeline is; let go, it finds the nearest whole number.
+    pressed("choose-petals", every(is_("touched", 5, PETAL_OF), is_("touched", 3, PETAL_OF + 2)), reckon("petalsTo", *chosen(PETAL_OF, space.PETALS), k="touched"),
+            put("dipped", 1))
+    top, bottom = space.BEND_AT
+    few, many = space.CORNERS[0], space.CORNERS[-1]
+    there = reckon("cornersTo", add(few, times((many - few)/(bottom - top), sub(n(26, var("v"), top, bottom), top))), v=POINTER + "pointerV")
+    pressed("take-space", is_("touched", 0, SHAPE), there, put("bending", 1))
+    declare("bend-space", every(shown, is_("bending", 0, 1), is_(POINTER + "leftDown", 0, True)), there, level=True)
+    declare("leave-space", every(is_("bending", 0, 1), is_(POINTER + "leftDown", 0, False)), put("bending", 0),
+            reckon("cornersTo", p.part(n(12, vec(add(var("q"), .5), 0, 0), arg="Floor"), "x"), q="cornersTo"))
+    # Asked both ways round, because a Law that compares two Properties of its own being is woken only by the first.
+    unlike = lambda *pairs: either(*(dict(kind=0, path=a, op=1, operandPath=b) for pair in pairs for a, b in (pair, pair[::-1])))
+    near = lambda k: reckon(k, (var("to"), sub(size(sub(var("to"), var("at"))), .004)), add(var("at"), times(.14, sub(var("to"), var("at")))), at=k, to=k + "To")
+    declare("space-goes", unlike(("corners", "cornersTo"), ("petals", "petalsTo")), near("corners"), near("petals"), level=True)
+    # living_ink_space.lens, said to a Law. Fewer than two to a corner is no space at all, whatever a Law may have written.
+    a, b = over(math.pi, larger(2, var("petals"))), over(math.pi, larger(2, var("corners")))
+    numbers = dict(c=where(wave(1, "a"), a=a), s=where(wave(0, "a"), a=a), C=where(over(wave(1, "b"), wave(0, "a")), a=a, b=b))
+    declare("space-is", unlike(("corners", "bentCorners"), ("petals", "bentPetals")),
+            *(reckon("lens." + k, add(node, p.SOME), petals="petals", corners="corners") for k, node in numbers.items()),
+            *on_sheet("C", lambda at: cell(at, "lens.C", "copy")),
+            *on_sheet("cornersAt", lambda at: reckon(at, n(26, add(top - few*(bottom - top)/(many - few), times((bottom - top)/(many - few), var("q"))), top, bottom), q="corners")),
+            cell("bentCorners", "corners", "copy"), cell("bentPetals", "petals", "copy"), level=True)
+    first, step = space.PETALS_AT[4], (space.PETALS_AT[8] - space.PETALS_AT[4])/4       # the ring goes with the number, whoever wrote it
+    declare("tile-is", dict(kind=0, path="lens.c", op=1, operandPath="tiled"), *(write for k in "cs" for write in on_sheet(k, lambda at: cell(at, "lens." + k, "copy"))),
+            *on_sheet("petalsAt", lambda at: reckon(at, n(26, add(first - 4*step, times(step, var("q"))), first, first + 4*step), q="petals")),
+            cell("tiled", "lens.c", "copy"), level=True)
+
+    # A stir: the water turns for three seconds of the sheet's own time, from however it lies now. Time must run for that.
+    turned = add(times(var("whirl"), n(26, var("t"), var("from"), var("until"))), var("wound"))
+    pressed("stir", is_("touched", 0, STIR), reckon("wound", sub(turned, times(space.STIR, var("t"))), t="clock", **WATER), put("whirl", space.STIR),
+            cell("from", "clock", "copy"), reckon("until", add(var("t"), space.STIRS), t="clock"),
+            *(write for k in WATER for write in on_sheet(k, lambda at: reckon(at, var("v"), v=k))), put("pace", ON), *on_desks("paceAt", lambda at: put(at, p.PACE_AT[ON])))
+
+    # More mirrors, fuller chords: a fifth, a triad, a seventh.
+    for i, ink in enumerate(p.INKS, 1):
+        for petals in space.PETALS:
+            declare(f"chord-{ink}-{petals}", every(is_("inkIs", 0, i), is_("petalsTo", 0, petals)), cell("chord", f"chord.{ink}.{petals}", "copy"))
 
 
 # ---- the Zone ------------------------------------------------------------------------------------
@@ -285,15 +422,40 @@ def opening():
     return pools
 
 
-def score(pools):
+def score(pools, first=0, size_of=p.POOLS*p.EACH):
     """What `lay` would have left beside each mark of these pools."""
     said = {}
-    for at in range(p.POOLS*p.EACH):
+    for at in range(size_of):
         marks = pools[at//p.EACH][1] if at//p.EACH < len(pools) else []
         m = marks[at % p.EACH] if at % p.EACH < len(marks) else None
         made = m and m["born"] < p.UNBORN/2
-        said.update({f"born.{at}": m["born"] if made else p.UNBORN, f"note.{at}": p.pitch(m) if made else p.LOWEST, f"loud.{at}": p.loudness(m) if made else 0})
+        note = p.step_note(3 + 3*(at//p.EACH) + (at % p.EACH)//2) if first else p.pitch(m) if made else p.LOWEST       # a folded sheet's opening climbs
+        said.update({f"born.{first + at}": m["born"] if made else p.UNBORN, f"note.{first + at}": note if made else p.LOWEST, f"loud.{first + at}": p.loudness(m) if made else 0})
     return said
+
+
+def behind(pools):
+    """The second sheet: its state for the being that holds the desk, and how the Laws find their way in it."""
+    canvas, places = space.canvas([space.pool(*x) [0] for x in pools])
+    at = "astDefinition.pieces.0.mathNode"
+    small = lambda node: dict(t="vector_field", v=dict(mode="AST", astDefinition=dict(input="x", pieces=[dict(mathNode=node)])))
+    nib, pen = p.located(space.mark())
+    well, pool = space.pool(p.INKS["blue"])
+    first = p.POOLS*p.EACH
+    sheet = Sheet("-mirror", "mirror", "mirrorPen", "mirrorFresh", places, {k: at + v for k, v in pen.items()},
+                  dict({k: at + pool[k] for k in "rgb"}, marks=pool["marks"]), first, space.POOLS, mirrored, dict(LENS, **WATER))
+    petals, corners = 6, 4
+    state = {"sheet": 0, "away.clock": 1, "away.slot": first + (len(pools)*p.EACH - 1) % (space.POOLS*p.EACH), "turn.clock": 1, "turn.slot": 0, "bending": 0, "inkIs": 2,
+             "petals": petals, "petalsTo": petals, "bentPetals": petals, "corners": corners, "cornersTo": corners, "bentCorners": corners, "tiled": space.lens(petals, corners)["c"],
+             "whirl": p.SOME, "wound": p.SOME, "from": p.SOME, "until": 1, **{"lens." + k: v or p.SOME for k, v in space.lens(petals, corners).items()}}
+    state.update(score(pools, first, space.POOLS*p.EACH))
+    chord = lambda ink, petals: p.voice(ink, CHORDS[petals])
+    words = {f"chord.{ink}.{petals}": chord(ink, petals) for ink in p.INKS for petals in space.PETALS}
+    words.update({f"sung.{p.POOLS + i}": chord(nearest(pools[i][0]) if i < len(pools) else "blue", petals) for i in range(space.POOLS)}, chord=chord("blue", petals))
+    return sheet, dict(mirror=canvas, mirrorPen=small(nib), mirrorFresh=small(well)), state, words
+
+
+CHORDS = {4: (1, 3/2), 6: (1, 5/4, 3/2), 8: (1, 5/4, 3/2, 15/8)}
 
 
 def nearest(colour):
@@ -301,9 +463,11 @@ def nearest(colour):
     return min(p.INKS, key=lambda k: sum((a - b)**2 for a, b in zip(colour, p.INKS[k])))
 
 
-def seed(pools=None, easel=p.FULL_PAGE):
+def seed(pools=None, easel=p.FULL_PAGE, folded=None):
+    """The Zone and its Laws. `folded` is what is painted on its second sheet; None is a desk without one."""
     pools = opening() if pools is None else pools
-    canvas, places = p.canvas([p.pool(*x)[0] for x in pools], easel=easel)
+    canvas, places = p.canvas([p.pool(*x)[0] for x in pools], easel=easel, leaf=folded is not None)
+    second, fields, more, spoken = (None, {}, {}, {}) if folded is None else behind(folded)
     at = "astDefinition.pieces.0.mathNode"
     nib, pen = p.located(p.mark())
     well, pool = p.pool(p.INKS["blue"])
@@ -322,22 +486,23 @@ def seed(pools=None, easel=p.FULL_PAGE):
     words.update({f"sung.{i}": p.voice(nearest(pools[i][0]) if i < len(pools) else inks[i % len(inks)]) for i in range(p.POOLS)}, voice=p.voice("blue"))
     words.update({"screen.clock": CLOCK, "screen.picture": PICTURE})
     state["screen.still"] = 0
-    words.update({"acoustic.form": p.voice("blue"), "acoustic.timeVariable": "t"})
+    state.update(more)
+    words.update({"acoustic.form": p.voice("blue"), "acoustic.timeVariable": "t"}, **spoken)
     being = data_object(INK, {})
     being["injected_by"] = AGENT
     being["authoredProperties"].update({k: dict(t="double", v=float(v)) for k, v in state.items()},
-                                       canvas=canvas, pen=small(nib), fresh=small(well),
+                                       canvas=canvas, pen=small(nib), fresh=small(well), **fields,
                                        **{k: dict(t="string", v=v) for k, v in words.items()})
     being["authoredProperties"]["authoring.firstMover"] = value(AGENT)
-    rules = laws(places, pen, pool, easel)
+    rules = laws(places, pen, pool, easel, second)
     room = zone(ZONE, [being], [r["identifier"] for r in rules], [])
     room.update(name=NAME, injected_by=AGENT)
     return room, rules
 
 
-def files(pools=None):
+def files(pools=None, folded=None):
     """Every new file by its place under the data home. The Zone is last."""
-    room, rules = seed(pools)
+    room, rules = seed(pools, folded=folded)
     named = {f"laws/{r['identifier']}/law.json": r for r in rules}
     named[f"zones/{ZONE}/zone.json"] = room
     return {k: (json.dumps(v, indent=1, allow_nan=False) + "\n").encode() for k, v in named.items()}

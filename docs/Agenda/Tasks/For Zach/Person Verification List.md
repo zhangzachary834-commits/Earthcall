@@ -23,9 +23,21 @@
 
 ## Universal Art Math Simulation, first version
 
-You tried the first version and said "I TRIED IT AND IT WORKS LIKE U SAID" (2026-12-24). **What is new is sound.** In short: (1) the ink sings as you draw, (2) the painting plays itself back, (3) it sounds good, (4) drawing still keeps up.
+You tried the first version and said "I TRIED IT AND IT WORKS LIKE U SAID" (2026-12-24). **Newest is the folded sheet, then sound.** In short: (1) the page turns and your painting is still there, (2) one stroke fills space, (3) the slider bends space, (4) the whirlpool turns it, (5) a Law you type drives it, (6) the ink sings, (7) drawing keeps up.
 
 **To get in:** use the build in your checkout's `build/` folder, or reinstall the app: the Earthcall in Applications is from 2 November and is too old. F8, then Zones, then double-click **Universal Art Math Simulation**. Press Esc once to close the window.
+
+**The folded sheet**
+
+- [ ] Press the star in the bottom right corner. The page turns to the folded sheet, and strokes draw themselves there. The very first time it may freeze for about five seconds. Press the star again: your own painting is where you left it.
+- [ ] Draw one stroke near the middle. It appears in every tile at once.
+- [ ] Drag the orange knob on the right. Up closes space into a ball, down opens it out until countless tiles crowd to the edge of a circle. Let go and it settles on a tick.
+- [ ] Press the three stars at the top right: four, six or eight petals. Then draw, and listen for fuller chords.
+- [ ] Press the whirlpool. The ink turns for three seconds. Press backward: it unwinds.
+- [ ] Type a Law of your own. In the Terminal, `enter LawLine`, then this on one line: `called "Breathe" always if Identity @living-ink and sheet is 1 then Drive <path: "cornersTo", curve: {form: 2, amplitude: 1.5, frequency: 0.1, phase: 0, bias: 4.5}, input: "clock">`. Space breathes while time runs.
+- [ ] Say whether it is beautiful, and how smooth it feels. I measured the drawing and the Laws apart, never the live app.
+
+**Sound**
 
 - [ ] Turn your sound on and draw. Each piece of a stroke plays a note: high on the page is high, low is low. Curves climb and fall; a level line stays on one note.
 - [ ] Try the six inks. Each has its own voice, and a broad brush is louder than a fine one.
@@ -33,9 +45,9 @@ You tried the first version and said "I TRIED IT AND IT WORKS LIKE U SAID" (2026
 - [ ] The note in the bottom left corner turns sound off and on.
 - [ ] Say whether it is beautiful, or too much. The scale, the voices and what makes a note are my choices, not yours.
 - [ ] Drawing still keeps up with a quick hand. In tests the Laws take about 13 ms a frame while you draw, one more than before.
-- [ ] Anything from the first version you have not tried: the wheel, a fresh page (press twice), M then Save Active Zone and reopening, leaving for another Zone and coming back.
+- [ ] Anything from the first version you have not tried: the wheel, a fresh page (press twice; it clears only the sheet that is up), M then Save Active Zone and reopening, leaving for another Zone and coming back.
 
-**Newest: your painting on Astra's wall.** Double-click **Run Garden Room Living Ink.command** in the checkout. It is a separate room; your Radiance room and your Living Ink Zone are not changed.
+**Your painting on Astra's wall.** Double-click **Run Garden Room Living Ink.command** in the checkout. It is a separate room; your Radiance room and your Living Ink Zone are not changed.
 
 - [ ] Click **Take down painting**, then **Hang live ink**. The painting from your Living Ink Zone hangs in the gilt frame and goes on spreading. After a minute it runs back to the start, faster, then forwards again.
 - [ ] Click **Living Ink** to open the studio. Draw on the easel, then **Save & Home**. The wall shows your new ink from that very moment.
@@ -44,7 +56,7 @@ You tried the first version and said "I TRIED IT AND IT WORKS LIKE U SAID" (2026
 - [ ] Coming home takes about a second and a half here, against under a second in the Radiance room. Say if that bothers you.
 - [ ] Judge how smoothly it runs. I could not measure the live frame rate.
 
-A page holds 96 marks. After that the oldest ink, and its notes, disappear to make room. [What was built and measured](../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rung-3-result--2026-12-24-the-ink-sings). The wall: [record](../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#a-living-painting-on-another-wall--2026-12-24). Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:55-08:00.
+The first sheet holds 96 marks and the folded one 48. After that the oldest ink, and its notes, disappear to make room. [What was built and measured](../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rung-3-result--2026-12-24-the-ink-sings). The wall: [record](../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#a-living-painting-on-another-wall--2026-12-24). Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:55-08:00. The folded sheet: [record](../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rung-4-result--2026-12-26-the-papers-space-folds-bends-and-turns), same session, 2026-12-26.
 
 ## Surfaces without the Blinn-Phong highlight
 

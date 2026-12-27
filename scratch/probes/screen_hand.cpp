@@ -5,10 +5,13 @@
 //     read PATH         print a property as JSON                 cost     mean and worst Law time of the frames since
 //     heard             the notes since last asked: [time, hertz, loudness]      sounds FILE   all of them, mixed, 48 kHz float
 //     deny NAME | allow   refuse every write to a Screen property of this name, or none
+//     write PATH NUMBER   as another Law would
+//     say LINE          type a line at the engine's Terminal, as the Zone's owner; its answers go to standard error
 //     shot FILE         append the raw RGBA picture to FILE      save | go ZONE
 // Claude Code / Claude Opus 5.6 / 2026-12-24
 #include "support/test_harness.hpp"
 #include "Singularity/Screen/ScreenChannel.hpp"
+#include "Singularity/Terminal/TerminalChannel.hpp"
 #include "Singularity/Audio/AudioChannel.hpp"
 #include "Singularity/Audio/AudioSystem.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ActiveZones.hpp"
@@ -36,6 +39,11 @@ int main(int argc, char** argv) try {
     const auto enter = [&](const std::string& id) {
         require(engine.zones.switchTo(engine.zones.findZoneIndex(id)), "enter " + id);
     };
+    engine.zones.bindLive();
+    Singularity::Terminal::TerminalChannel::syncRegister(engine.lawManager);
+    auto* terminal = Singularity::Terminal::TerminalChannel::find(engine.lawManager);
+    terminal->setSink([](const std::string& answer) { std::cerr << "terminal: " << answer << std::endl; });
+    terminal->setPresenceCheckForTests([&](const Person& p) { return &p == &engine.player; });
     OffscreenTarget target;
     target.start();
     using Clock = std::chrono::steady_clock;
@@ -106,6 +114,14 @@ int main(int argc, char** argv) try {
         } else if (verb == "save") {
             const bool saved = engine.zones.persistActiveZone();          // it speaks too, so ask before answering
             std::cout << "@@ " << (saved ? "true" : "false") << std::endl;
+        } else if (verb == "say") {
+            std::getline(in >> std::ws, word);
+            terminal->inject(word);
+            for (int i = 0; i < 3; ++i) { terminal->sense(engine.lawManager); engine.lawManager.tick(); terminal->act(engine.lawManager); }
+        } else if (verb == "write") {
+            double v; in >> word >> v;
+            const auto done = lawSetValue(engine.zones.active(), PropertyPath::parse(word), PropertyValue(v));
+            require(done == PropertyPath::PathResult::Ok || done == PropertyPath::PathResult::Unchanged, "write " + word);
         } else if (verb == "deny") {
             in >> word;
             PolicyRule no;

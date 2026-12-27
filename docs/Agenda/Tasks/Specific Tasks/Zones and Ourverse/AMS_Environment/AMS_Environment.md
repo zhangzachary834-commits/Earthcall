@@ -8,6 +8,8 @@
 
 **First version:** the Zone **Universal Art Math Simulation** is in the data home. [What it is, what was measured, its limits and the seven gaps found](../../../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rungs-1-and-2-result--2026-12-24-the-zone-exists). Zach, 2026-12-24: "I TRIED IT AND IT WORKS LIKE U SAID". **It now has sound:** [a painting is its own score](../../../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rung-3-result--2026-12-24-the-ink-sings). The sound awaits [Zach's own ear](../../../For%20Zach/Person%20Verification%20List.md#universal-art-math-simulation-first-version).
 
+**It now has a second sheet** whose space folds, bends and turns, and which a Law written at the sentence line can drive: [result, 2026-12-26](../../../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#rung-4-result--2026-12-26-the-papers-space-folds-bends-and-turns). It awaits Zach.
+
 **Current rung:** [Living Ink plan](../../../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md). Freehand strokes are exact heat-kernel terms written by authored Laws into a direct-Screen `VectorField`; ink diffuses in closed form over authored time.
 
 ## Status
@@ -22,12 +24,14 @@
 1. Read both result sections linked above first, then Zach's verdict in the verification list. Feel comes before features.
 2. **To change the Zone once it is installed, patch it.** Zach's paintings live in its `zone.json`. `living_ink.py install` refuses to run a second time for that reason; do not work around it by deleting the Zone. `living_ink_sound.py` shows how to patch it. Note finding 10: the canvas may be saved in two places.
 3. **A painting now hangs elsewhere:** [in Astra's Garden Room, still spreading](../../../../../plans/AMS_RUNG_0_LIVING_INK_PLAN_2026-10-17.md#a-living-painting-on-another-wall--2026-12-24). Zach has not seen it yet. To offer another work that lives in time, declare `screen-vector-v3` on it and use `garden_invite.py`; read findings 11 to 13 there first.
-4. **Other physics (rung 4)** is a different authored term in `mark()` in `living_ink_picture.py`: drift shifts the centre, a ring makes a wave.
+4. **More of the vision, not begun:** ink that answers a voice, and more than 48 folded marks. Each waits on one small engine change that is Zach's to decide (findings 19 and 20). Waves are a different authored term in `mark()`.
 5. More marks need gaps 1 and 3 closed in general, for every field. Do not trim this Zone alone to buy frame rate.
 
-To test without a window, build the two probes against the engine's test harness and run `living_ink_check.py` and `living_ink_walk.py`; each says how in its first lines.
+To test without a window, build the two probes against the engine's test harness and run `living_ink_check.py`, `living_ink_walk.py` (also with `--two-sheets`) and `living_ink_space_walk.py`; each says how in its first lines.
 
 *Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T14:05-08:00.*
+
+*Second sheet: Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-26T15:10-08:00.*
 
 *Step 3: Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:55-08:00.*
 

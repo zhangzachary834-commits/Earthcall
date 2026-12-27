@@ -58,7 +58,8 @@ def hanging(base):
         return None, {}
     being, = (o for o in room.load(found[0])["world"]["objects"] if o["objectID"] == ink.INK)
     numbers = being["authoredProperties"]
-    return painted(canvases(being)[0], p.canvas([])[1]), {k: numbers[k] for k in ("clock", "slot") if k in numbers}
+    away = "away." if numbers.get("sheet", {}).get("v") == 1 else ""      # with its second sheet up, the first one's are laid by
+    return painted(canvases(being)[0], p.canvas([])[1]), {k: numbers[away + k] for k in ("clock", "slot") if away + k in numbers}
 
 
 def studio(pools=None, state=()):

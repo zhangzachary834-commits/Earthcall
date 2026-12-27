@@ -186,9 +186,9 @@ def mark(v=None):
                  e=times(dot(by_parts(var("m"), var("m")), var("T")), var("i")))
 
 
-def pool(ink=(SOME,)*3, marks=()):
+def pool(ink=(SOME,)*3, marks=(), kind=mark):
     """Eight marks of one ink. `ink` is what a unit of it takes out of red, green and blue light."""
-    made = [located(mark(marks[k] if k < len(marks) else None))[0] for k in range(EACH)]
+    made = [located(kind(marks[k] if k < len(marks) else None))[0] for k in range(EACH)]
     total, paths = summed(made, 5)
     node, places = located(times(vec(*(held(c/SOAK, k) for c, k in zip(ink, "rgb"))), total))
     return node, dict(places, marks=[".children.1" + p for p in paths])
@@ -226,21 +226,30 @@ PACE_AT = {-2: 0.16, 0: 0.215, 1: 0.27}                 # backwards, still, forw
 SOUND_AT = TIME_AT                                      # its button is in the corner where the strips meet
 TRACK = (0.345, 0.07)                                   # the timeline's start, and its end from the right
 HALF_LIFE = 60.0                                        # seconds at the timeline's middle
+LEAF_AT, LEAF_TRACK = LEFT/2, (0.345, 0.125)            # a desk with a second sheet: the button that turns to it, from the right
 
 
 def seen(ink): return tuple(p*(1 + i*1.15/SOAK)**-SOAK for p, i in zip(PAPER, ink))
 
 
-def desk(ink_at, width_at, pace_at, warn=SOME, spin=SOME, lean=SOME, sound=1.0):
+def disc_of(place, middle, r): return sub(far(place, middle), r)
+
+
+def lay(shape, colour, under=DESK):
+    """How a shape changes the colour under it, where it covers the pixel. `shape` is a distance, below 0 inside."""
+    return times(vec(*(c - u for c, u in zip(colour, under))), unit(sub(0.5, times(shape, var("height")))))
+
+
+def desk(ink_at, width_at, pace_at, warn=SOME, spin=SOME, lean=SOME, sound=1.0, leaf=False):
     """The two strips where inks, brushes and time are chosen. Returns [(node, region)], [places].
 
     Each strip is the desk's colour plus, for each shape, how much of the pixel it covers times how far its
     colour is from what is under it. No two shapes cross, unless one lies wholly on another."""
     at = lambda x, y: vec(x, y, 0)
-    disc = lambda x, y, r: sub(far(var("a"), at(x, y)), r)
+    disc = lambda x, y, r: disc_of(var("a"), at(x, y), r)
     ring = lambda x, y, r: sub(size(disc(x, y, r)), 0.0016)
     box = lambda x, y, w, h: larger(sub(size(sub(var("X"), x)), w), sub(size(sub(var("Y"), y)), h))
-    lay = lambda shape, colour, under=DESK: times(vec(*(c - u for c, u in zip(colour, under))), unit(sub(0.5, times(shape, var("height")))))
+    track = LEAF_TRACK if leaf else TRACK
     X, Y = over(var("x"), var("height")), over(var("y"), var("height"))
     mid = LEFT/2
     left = [vec(*DESK)]
@@ -264,13 +273,19 @@ def desk(ink_at, width_at, pace_at, warn=SOME, spin=SOME, lean=SOME, sound=1.0):
         ahead, aside = times(way, sub(var("X"), x)), size(sub(var("Y"), TIME_AT))
         return larger(sub(-0.0085, ahead), add(times(0.87, aside), sub(times(0.5, ahead), 0.0055)))
     still = PACE_AT[0]
-    long = sub(over(var("width"), var("height")), sum(TRACK))
-    knob = disc(add(TRACK[0], times(var("long"), over(sub(var("t"), 1), add(var("t"), HALF_LIFE - 1)))), TIME_AT, 0.0125)
-    line = larger(larger(sub(TRACK[0], var("X")), sub(var("X"), add(TRACK[0], var("long")))), sub(size(sub(var("Y"), TIME_AT)), 0.0014))
+    long = sub(over(var("width"), var("height")), sum(track))
+    knob = disc(add(track[0], times(var("long"), over(sub(var("t"), 1), add(var("t"), HALF_LIFE - 1)))), TIME_AT, 0.0125)
+    line = larger(larger(sub(track[0], var("X")), sub(var("X"), add(track[0], var("long")))), sub(size(sub(var("Y"), TIME_AT)), 0.0014))
     under = [vec(*DESK), lay(arrow(PACE_AT[1], 1), RIM), lay(arrow(PACE_AT[-2], -1), RIM),
              lay(box(still - 0.006, TIME_AT, 0.0028, 0.0115), RIM), lay(box(still + 0.006, TIME_AT, 0.0028, 0.0115), RIM),
              lay(ring(held(pace_at, "paceAt"), TIME_AT, 0.0245), RIM),
              lay(larger(line, sub(0, knob)), (0.42, 0.42, 0.44)), lay(knob, (0.97, 0.72, 0.30))]
+    if leaf:                                                # a leaf, folded in six: the paper's other side
+        bx = sub(sub(over(var("width"), var("height")), LEAF_AT), var("X"))
+        by = sub(var("Y"), TIME_AT)
+        fold = smaller(size(by), smaller(size(add(times(.866, bx), times(.5, by))), size(sub(times(.866, bx), times(.5, by)))))
+        out = root(add(times(bx, bx), times(by, by)))
+        under += [lay(sub(size(sub(out, 0.0235)), 0.0016), RIM), lay(larger(sub(fold, 0.0015), sub(out, 0.0165)), RIM)]
     names = dict(X=X, Y=Y, a=vec(var("X"), var("Y"), 0))
     made = [located(where(summed(left, 8)[0], **names)), located(where(summed(under, 8)[0], **names, long=long))]
     return list(zip((node for node, _ in made), (sub(X, LEFT), sub(1 - BELOW, Y)))), [places for _, places in made]
@@ -287,9 +302,9 @@ def around(easel):
     return where(lit, a=out((left + right)/2, (right - left)/2, "x", "width"), b=out((top + bottom)/2, (bottom - top)/2, "y", "height"), d=d)
 
 
-def canvas(pools=(), ink="blue", width=1, pace=1, warn=SOME, spin=SOME, lean=SOME, sound=1.0, easel=FULL_PAGE):
+def canvas(pools=(), ink="blue", width=1, pace=1, warn=SOME, spin=SOME, lean=SOME, sound=1.0, easel=FULL_PAGE, leaf=False):
     """Everything shown, and the path of every number a Law may write in it."""
-    strips, (left, under) = desk(INK_AT[ink], WIDTH_AT[width], PACE_AT[pace], warn, spin, lean, sound)
+    strips, (left, under) = desk(INK_AT[ink], WIDTH_AT[width], PACE_AT[pace], warn, spin, lean, sound, leaf)
     node, places = page(pools, spin, lean, easel)
     root_of = "astDefinition.pieces.{}.mathNode".format
     out = {k: root_of(0) + p for k, p in left.items() if k not in ("spin", "lean")}
@@ -347,19 +362,22 @@ VOICES = dict(ink=((1, .62), (2, .16)), blue=((1, .56), (2, .06), (3, .16)), ros
 LOWEST, OCTAVES, RINGS, DIES = 110.0, 3, 0.9, 5.5       # hertz; a note's seconds; how fast the lowest fades, a second
 
 
-def voice(name):
-    """An ink's waveform as the engine keeps one: mathematics, written out as text."""
+def voice(name, chord=(1,)):
+    """An ink's waveform as the engine keeps one: mathematics, written out as text. A chord is several at once, as loud
+    together as one alone at the loudest."""
     import json
-    tones = [dict(c=c, factors={}, trans=[dict(kind=2, var="t", scale=-DIES*k**.5), dict(kind=0, var="t", scale=math.tau*LOWEST*k)])
-             for k, c in VOICES[name]]
+    tones = [dict(c=c/len(chord), factors={}, trans=[dict(kind=2, var="t", scale=-DIES*k**.5), dict(kind=0, var="t", scale=math.tau*LOWEST*k*above)])
+             for above in chord for k, c in VOICES[name]]
     return json.dumps(dict(input="t", pieces=[dict(mathNode=dict(op=0, scalarForm=dict(terms=tones)))]))
 
 
 def pitch(m):
     """The note of a mark: how high its middle is on the paper, in steps of a five-note scale."""
     down = -(m["s0"]*m["sy"] + m["h0"]*m["hy"])*GRAIN
-    step = math.floor(max(0, min(5*OCTAVES, 5*OCTAVES*(.5 - down/(1 - BELOW)))))
-    return LOWEST*2**(math.floor(12*step/5)/12)
+    return step_note(math.floor(max(0, min(5*OCTAVES, 5*OCTAVES*(.5 - down/(1 - BELOW))))))
+
+
+def step_note(step): return LOWEST*2**(math.floor(12*step/5)/12)
 
 
 SOFT, FULL = .12, .07                                   # how loud the finest brush could be, and more for each GRAIN of width
