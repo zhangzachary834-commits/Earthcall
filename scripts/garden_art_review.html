@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garden Room • The other rooms</title>
+<style>
+*{box-sizing:border-box}body{background:#141c22;color:#f9f2df;margin:auto;width:min(92%,1100px);padding:48px 0;font:16px/1.5 system-ui}
+h1,h2{font:normal 48px Georgia;margin:4px 0 12px}h2{font-size:31px;margin-top:34px}
+small,summary,a{color:#a6ddc8}small{letter-spacing:.16em;text-transform:uppercase}p{color:#c2cbd0;margin:8px 0 20px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
+article{padding:16px;background:#223039;border-radius:16px;overflow-wrap:anywhere}
+canvas{display:block;width:100%;height:auto;margin:0 auto 12px}
+.pixel{image-rendering:pixelated;background:repeating-conic-gradient(#394750 0 25%,#45525b 0 50%) 0/24px 24px}
+details,a{font-size:14px;margin-top:10px}summary{cursor:pointer}
+#forms{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px}
+#forms article{font-size:14px;padding:12px}button{background:#b3ebc7;color:#132b28;border:0;border-radius:24px;padding:12px 20px;font:inherit;cursor:pointer}
+button[aria-pressed=false]{background:#34454d;color:white}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+</style>
+<small>Earthcall &nbsp; / &nbsp; Garden Room &nbsp; / &nbsp; Saved works</small>
+<header><h1>The other rooms</h1><button aria-pressed="false">Include current room</button></header>
+<p id="note"></p>
+<h2>Pixel Atelier</h2>
+<p>Matching dimensions and visible pixels share a preview. Expand the sources to see separate saves. Checks mark empty paper. PNGs preserve the original grid with transparent paper.</p>
+<section id="art"></section>
+<h2>Shape Garden</h2>
+<p>Grouped by gallery edition and serial. Study views use saved form, size, orientation and first face color under a common light. They omit scene placement and native materials. Floors are excluded.</p>
+<section id="forms"></section>
+<details><summary>Rooms inspected</summary><div id="list"></div></details>
+<script>
+const data=/*INVENTORY*/;
+const find=id=>document.getElementById(id);
+function add(parent,tag,label=''){
+  const el=document.createElement(tag);el.textContent=label;parent.append(el);return el
+}
+const label=s=>s.room.replace(/^garden-room-?/,'').replace('palette-v1-aac307a03117b537','Reflow')||'first';
+const rgb=v=>[v>>16,v>>8&255,v&255];
+function paint(c,p){
+  c.width=p.w;c.height=p.h;c.className='pixel';
+  const g=c.getContext('2d'),im=g.createImageData(p.w,p.h);
+  p.pixels.forEach((v,i)=>{if(v!==16777216) im.data.set([...rgb(v),255],4*i)});
+  g.putImageData(im,0,0)
+}
+// Only the three exact generator expressions recognized by the reader are previewed.
+function shape(c,s){
+  const n=144,g=c.getContext('2d'),m=s.matrix,color=rgb(s.color),a=s.scale;
+  c.width=c.height=n;
+  if(s.form==='UNKNOWN'){g.fillStyle='white';g.fillText('Unrecognized field',16,60);return}
+  function field(x,y,z){
+    if(s.form==='BOX')return Math.max(Math.abs(x),Math.abs(y),Math.abs(z))-.66*a;
+    if(s.form==='SPHERE')return Math.sqrt(x*x+y*y+z*z)-.72*a;
+    const r=Math.sqrt(x*x+z*z)-.7*a;return Math.sqrt(r*r+y*y)-.23*a
+  }
+  function local(x,y,z){
+    return [0,4,8].map(k=>m[k]*x+m[k+1]*y+m[k+2]*z)
+  }
+  const right=local(.8,0,-.6),up=local(-.36,.8,-.48),eye=local(.48,.6,.64),light=local(-.22,.91,.35);
+  const im=g.createImageData(n,n);
+  for(let i=0;i<n*n;i++){
+    const u=(i%n+.5-n/2)*3.34/n,v=(n/2-Math.floor(i/n)-.5)*3.34/n;
+    let [x,y,z]=eye.map((e,k)=>e*3+right[k]*u+up[k]*v);
+    for(let j=0,t=0;j<80&&t<6;j++){
+      const d=field(x,y,z);
+      if(d<.002){
+        const e=.001,normal=[field(x+e,y,z)-d,field(x,y+e,z)-d,field(x,y,z+e)-d];
+        const shade=.4+.7*Math.max(0,normal.reduce((b,q,k)=>b+q*light[k],0)/(Math.hypot(...normal)||1));
+        im.data.set([...color.map(q=>q*shade),255],4*i);break
+      }
+      x-=d*eye[0];y-=d*eye[1];z-=d*eye[2];t+=d
+    }
+  }
+  g.putImageData(im,0,0)
+}
+function draw(all){
+  for(const id of ['art','forms'])find(id).replaceChildren();
+  for(const [type,id] of [['paintings','art'],['sculptures','forms']]){
+    for(const item of data[type]){
+      if(!all&&item.current)continue;
+      const s=item.sources.find(x=>x.room===data.current)||item.sources[0];
+      const card=add(find(id),'article'),c=add(card,'canvas');
+      if(id==='art'){
+        paint(c,item);
+        const title=label(s)+(s.page?' · p. '+s.page:'');
+        add(card,'b',title);
+        add(card,'div',item.w+' × '+item.h+' · revision '+s.revision);
+        const link=add(card,'a','Save PNG');link.href=c.toDataURL();link.download=s.room+'-'+s.id+'.png';
+      }else{
+        shape(c,s);add(card,'b',label(s)+' · '+item.serial);
+        add(card,'div',s.form+' × '+s.scale);
+      }
+      const d=add(card,'details');add(d,'summary',item.sources.length+' saved source'+(item.sources.length===1?'':'s'));
+      if(item.edition)add(d,'p',item.edition);
+      for(const r of item.sources)add(d,'p',r.room+' / '+r.id+(r.key?' / '+r.key:'')+(r.matrix?' / '+r.matrix.slice(12,15).map(v=>v.toFixed(2)).join(', '):''))
+    }
+  }
+  find('note').textContent=data.rooms.length+' rooms inspected   ·   '+find('art').childElementCount+' painting previews   ·   '+find('forms').childElementCount+' sculptures   ·   '+(all?'All rooms':'Only works absent from the continuing room')
+}
+for(const room of data.rooms)add(find('list'),'div',room);
+const button=document.querySelector('button');
+button.onclick=()=>{const all=button.getAttribute('aria-pressed')==='false';button.setAttribute('aria-pressed',all);button.textContent=all?'Show missing only':'Include current room';draw(all)};
+draw(false);
+</script></html>

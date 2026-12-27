@@ -813,6 +813,18 @@ The [native walk](../../scripts/garden_one_room_walk.py) on disposable data veri
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 11:24 PST.*
 
+### Artwork outside the continuing room
+
+Zach asked to keep going after the launcher consolidation. At `f2389d475`, the [read-only inventory](../../scripts/garden_art_review.py) found 34 local room directories with Shape Garden or Pixel Atelier. Run `python3 -B scripts/garden_art_review.py` with rooms closed for a stable view. Open `scratch/capture-verification/art-review/index.html` locally. The output contains private art and source identifiers. It has no network dependency or save writer.
+
+Three of nine visible painting grids are absent from the continuing copy. Exhibition v4 holds an eight-color 16 × 16 painting at revision 301 matching Zach’s earlier screenshot by visual inspection. Other saves hold an earlier page A and page 5 at revision 83. Dimensions and packed pixels determine preview equality. This preserves source lists even for identical images. It says nothing about identity, hidden cells, undo histories or which version Zach prefers.
+
+The prior count treated floors as artwork. Reading the authored flags yields 48 generated works in Exhibition v4, zero in Two Paintings v5 and one in Garden Room v1. These 49 gallery edition and serial pairs are absent from the current ten. The [offline viewer](../../scripts/garden_art_review.html) approximates recognized Shape Garden fields with the saved orientation, scale and first face color. Matching serials within one edition share a preview, so this cannot audit every transform or material change. No engine change, import or overwrite.
+
+[Three fixture tests](../../tests/zones/garden_art_review_test.py) cover grouping, floor exclusion and dimensions. Headless Chrome showed 3 grids and 49 sculptures, then 9 and 59 with the current room included, then 3 and 49 again. All nine PNG links carried image data. The next author decision is which works to bring in as separate additions.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 12:28 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -820,6 +832,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-27 · [Private artwork review](#artwork-outside-the-continuing-room).** Corrected floor counts and found three older painting grids. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 12:28 PST.*
 
 - **2026-12-27 · [One continuing Garden Room](#one-continuing-garden-room).** Joined the two painting books and verified history after restart. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 11:24 PST.*
 
