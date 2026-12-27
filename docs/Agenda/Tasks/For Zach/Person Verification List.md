@@ -2,7 +2,9 @@
 
 ## One continuing Garden Room
 
-- [ ] Open `scratch/capture-verification/art-review/index.html` and compare the three older grids and 49 older sculptures with **Include current room**. Identify any to import separately by source and page or serial. [Review scope](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#artwork-outside-the-continuing-room). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 12:28 PST.*
+- [ ] After Zach’s full import, check pages 7–9 with Next, then Add sculpture to inspect the two side groups. Judge visibility and startup delay. The [import report](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#bringing-the-reviewed-works-home) supersedes the earlier choice of which works to bring in. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 13:22 PST.*
+
+- Superseded by Zach’s full import. Original check was to open `scratch/capture-verification/art-review/index.html` and compare the three older grids and 49 older sculptures with **Include current room**. Identify any to import separately by source and page or serial. [Review scope](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#artwork-outside-the-continuing-room). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 12:28 PST.*
 
 - [ ] Double-click [Run Garden Room](../../../../Run%20Garden%20Room.command), open Edit Painting and check page 5, then Next for page 6. Confirm the unfinished 32×32 picture looks right. Save & Home, quit and reopen to check the selection. Historical launcher checks below now start in Older Garden Rooms. [Details](../Specific%20Tasks/Zones%20and%20Ourverse/One_Garden_Room/One_Garden_Room.md).
 

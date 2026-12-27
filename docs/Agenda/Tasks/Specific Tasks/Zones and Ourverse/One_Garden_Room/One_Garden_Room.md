@@ -66,7 +66,7 @@ Suggested order: opening and saving with a readable outcome, then messages, then
 ## Left to do
 
 1. Zach: decide on compiling Laws in batches.
-2. Ask Zach which works to import after the [private artwork review](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#artwork-outside-the-continuing-room). Correction on December 27: Exhibition v4 has 48 generated works and one floor, Two Paintings v5 only a floor, and Garden Room v1 one additional work. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 12:28 PST.*
+2. Improve selection of distant works and profile launch costs after [the full import](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#bringing-the-reviewed-works-home). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 13:22 PST.* Correction on December 27: Exhibition v4 has 48 generated works and one floor, Two Paintings v5 only a floor, and Garden Room v1 one additional work. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 12:28 PST.*
 3. Later: open the room from the main app, after the behaviors below have moved into Laws.
 
 *Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-26T12:40-08:00.*

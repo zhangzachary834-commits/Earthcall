@@ -20,7 +20,7 @@ button[aria-pressed=false]{background:#34454d;color:white}header{display:flex;ju
 <p>Matching dimensions and visible pixels share a preview. Expand the sources to see separate saves. Checks mark empty paper. PNGs preserve the original grid with transparent paper.</p>
 <section id="art"></section>
 <h2>Shape Garden</h2>
-<p>Grouped by gallery edition and serial. Study views use saved form, size, orientation and first face color under a common light. They omit scene placement and native materials. Floors are excluded.</p>
+<p>Grouped by original gallery edition and serial, including documented copies. Study views use saved form, size, orientation and first face color under a common light. They omit scene placement and native materials. Floors are excluded.</p>
 <section id="forms"></section>
 <details><summary>Rooms inspected</summary><div id="list"></div></details>
 <script>
@@ -81,12 +81,12 @@ function draw(all){
         add(card,'div',item.w+' × '+item.h+' · revision '+s.revision);
         const link=add(card,'a','Save PNG');link.href=c.toDataURL();link.download=s.room+'-'+s.id+'.png';
       }else{
-        shape(c,s);add(card,'b',label(s)+' · '+item.serial);
+        shape(c,s);add(card,'b',label(s)+' · '+s.local[1]);
         add(card,'div',s.form+' × '+s.scale);
       }
       const d=add(card,'details');add(d,'summary',item.sources.length+' saved source'+(item.sources.length===1?'':'s'));
       if(item.edition)add(d,'p',item.edition);
-      for(const r of item.sources)add(d,'p',r.room+' / '+r.id+(r.key?' / '+r.key:'')+(r.matrix?' / '+r.matrix.slice(12,15).map(v=>v.toFixed(2)).join(', '):''))
+      for(const r of item.sources)add(d,'p',r.room+' / '+r.id+(r.key?' / '+r.key:'')+(r.local?' / '+r.local.join(' · '):'')+(r.matrix?' / '+r.matrix.slice(12,15).map(v=>v.toFixed(2)).join(', '):''))
     }
   }
   find('note').textContent=data.rooms.length+' rooms inspected   ·   '+find('art').childElementCount+' painting previews   ·   '+find('forms').childElementCount+' sculptures   ·   '+(all?'All rooms':'Only works absent from the continuing room')
@@ -94,5 +94,6 @@ function draw(all){
 for(const room of data.rooms)add(find('list'),'div',room);
 const button=document.querySelector('button');
 button.onclick=()=>{const all=button.getAttribute('aria-pressed')==='false';button.setAttribute('aria-pressed',all);button.textContent=all?'Show missing only':'Include current room';draw(all)};
-draw(false);
+if([...data.paintings,...data.sculptures].every(x=>x.current))button.click();
+else draw(false);
 </script></html>

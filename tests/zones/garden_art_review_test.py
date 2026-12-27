@@ -50,6 +50,22 @@ class Inventory(unittest.TestCase):
         self.assertEqual(sorted((w['current'], len(w['sources'])) for w in works), [(False, 1), (True, 2)])
         self.assertEqual(before, {f: f.read_bytes() for f in self.rooms.rglob('*.json')})
 
+    def test_documented_copy_preserves_both_identities(self):
+        for name, edition, serial in [(self.old, 'original', 2), (self.current, 'local', 11)]:
+            o = obj('a', **{'shapeGardenGenerated': True, 'gallery.edition': edition, 'gallery.serial': serial})
+            o.update(field={'expr': 'unknown'}, faceColors=[[1, 0, 0]], transform=[0]*16)
+            self.store(name, 'ShapeGarden', [o])
+        path = self.rooms/self.current/'data'/review.one.RECORD
+        row = dict(id='a', localSerial=11, edition='original', serial=2)
+        path.write_text(json.dumps(dict(artReview20261227=dict(sculptures=[row]))))
+        work, = review.collect(self.rooms)['sculptures']
+        self.assertTrue(work['current'])
+        self.assertEqual((work['edition'], work['serial']), ('original', 2))
+        self.assertEqual({s['local'] for s in work['sources']}, {('local', 11), ('original', 2)})
+        row['localSerial'] = 12
+        path.write_text(json.dumps(dict(artReview20261227=dict(sculptures=[row]))))
+        self.assertEqual(len(review.collect(self.rooms)['sculptures']), 2)
+
     def test_dimensions(self):
         with self.assertRaises(ValueError):
             review.picture(dict(canvas={}, columns=33, rows=1))

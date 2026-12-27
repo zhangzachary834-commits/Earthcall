@@ -48,6 +48,11 @@ def collect(rooms):
         if not paths:
             continue
         scanned.append(edition)
+        origins = {}
+        if edition == one.EDITION and (root/one.RECORD).exists():
+            receipt = one.room.load(root/one.RECORD).get('artReview20261227', {})
+            for entry in receipt.get('sculptures', []):
+                origins[(entry['id'], entry['localSerial'])] = (entry['edition'], entry['serial'])
         for path in paths:
             for obj in one.room.load(path)['world']['objects']:
                 p = {k: a['v'] for k, a in obj.get('authoredProperties', {}).items() if 'v' in a}
@@ -62,7 +67,10 @@ def collect(rooms):
                     if not key[0] or not key[1]:
                         raise ValueError(f'Unresolved sculpture in {edition}')
                     form, scale = KNOWN.get(obj['field']['expr'], ('UNKNOWN', 1))
-                    shapes[key].append(dict(room=edition, id=ident, form=form, scale=scale,
+                    # Local copies have new identities. Group the review by documented
+                    # lineage while retaining each live identity and source.
+                    origin = origins.get((ident, key[1]), key)
+                    shapes[origin].append(dict(room=edition, id=ident, local=key, form=form, scale=scale,
                         color=canvas.packed(obj['faceColors'][0]), matrix=obj['transform']))
     if one.EDITION not in scanned:
         raise ValueError('Prepare the continuing room first')

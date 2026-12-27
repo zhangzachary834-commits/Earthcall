@@ -825,6 +825,26 @@ The prior count treated floors as artwork. Reading the authored flags yields 48 
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 12:28 PST.*
 
+### Bringing the reviewed works home
+
+Zach asked to bring everything in the preceding review. On `ae2505a2a` plus this pass the [importer](../../scripts/garden_art_import.py) appended three independent pages and 49 generated solids. The scope was the reviewed grids and edition/serial pairs. Separate histories with identical visible pixels remain in their original rooms.
+
+| Page | Source | Revision | Undo steps retained |
+|---|---|---:|---:|
+| 7 | Exhibition v4, original eight-color grid | 301 | 1 |
+| 8 | Two Paintings v5, earlier A | 861 | 1 |
+| 9 | Exhibition v17, earlier page 5 | 83 | 4 |
+
+Where matching grids existed we chose the copies with history. Page 8 matches the v10 grid, page 9 the Reflow variant. Each uses a fresh painting key, the existing book, prototype and authorship Relations, and local values for normal selection Laws to share. The original selection and Home listings stay as saved.
+
+Shape Garden accepts its own edition under the existing Laws. The copies have independent names, materials and local serials 11–59. The first 48 came from Exhibition v4, the last from v1. Side rows keep the central forge lanes open. `garden-upgrades.json` records both identities and the original positions. The review follows this lineage while retaining the local identifiers. No new C++ or bypass of exhibition guards. The fixed camera can obscure distant pieces and the larger collection adds per-work Law binding costs. This pass did not benchmark latency or test selecting every solid.
+
+The [native walk](../../scripts/garden_art_import_walk.py) exercised all six recovered Undo steps, Redo, page selection, both Zone saves and a second process. It compared all 59 fields, poses, colors, authored properties and materials after each save. The first process took roughly half a minute to reach the first painting check in this hidden-window run. Four review tests passed. A new scan found no absent works and Chrome displayed all 68 cards.
+
+The macOS directory exchange installed the verified candidate under `scratch/capture-verification/garden-room-one-v1/data`. Zach is the author and Astra the injecting agent. The changes are in `zones/PixelAtelier/zone.ecform`, `zones/ShapeGarden/zone.ecform`, `field-archive/` and the upgrade record. The prior data is beside it in `before-art-20261227-132213`. The tested copy matched the published inventory after launcher preparation and the source inventories were unchanged. Keep private data and the backup outside Git.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 13:22 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -832,6 +852,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-27 · [Bringing the reviewed works home](#bringing-the-reviewed-works-home).** Nine pages and 59 sculptures in the continuing room. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 13:22 PST.*
 
 - **2026-12-27 · [Private artwork review](#artwork-outside-the-continuing-room).** Corrected floor counts and found three older painting grids. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 12:28 PST.*
 
