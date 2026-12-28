@@ -17,7 +17,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def test(stage, exe):
+def setup(stage):
     root = stage/'data'
     for name in ('src','imgui'):
         (stage/name).symlink_to(walk.REPO/name)
@@ -25,6 +25,86 @@ def test(stage, exe):
     (stage/'AGENTS.md').write_text('Disposable close-up trial')
     if not view.applied(root):
         view.install(root)
+    if not view.live(root):
+        view.synchronize(root)
+
+
+def sparse(stage, exe):
+    """Exercise gaps, missing selection, wrap, duplicates and live changes on a copy."""
+    root = stage/'data'
+    setup(stage)
+    path = one.g.saved(root, 'zones', 'ShapeGarden')
+    doc = one.room.load(path)
+    keep = {3, 11, 59}
+    def serial(o):
+        return o.get('authoredProperties', {}).get('gallery.serial', {}).get('v')
+    rows = doc['world']['objects']
+    works = {serial(o):o['objectID'] for o in rows if serial(o) in keep}
+    require(set(works) == keep, 'This fixture needs serials 3, 11 and 59')
+    # Keep forge.count as originally recorded. No special count or sort order.
+    doc['world']['objects'] = [o for o in rows if serial(o) is None or serial(o) in keep]
+    one.room.store(path, doc)
+    for visit in range(2):
+        with (stage/f'sparse-{visit}.log').open('w') as log:
+            h = walk.Hand(exe, stage, log)
+            def read(key):
+                return h.ask('read @'+key)
+            def select(x, n):
+                h.click(x,610)
+                require(h.value('@room-show.serial') == n and h.value('@room-show.selected') == works[n],
+                        'Expected serial '+str(n))
+                require(h.value('@solid-closeup.position.y') > 0, 'Preview dismissed')
+            key = works[59]
+            try:
+                h.shot(stage/'home.raw')
+                h.click(220,620)
+                require(h.ask('zone') == 'ShapeGarden','Workshop')
+                if visit:
+                    require(read(key+'.color') == painted, 'Repaint did not survive restart')
+                    select(510,3)
+                    select(350,59)
+                else:
+                    if h.value('@room-show.serial') != 1:
+                        h.tell('write @room-show.serial 1')
+                    for x,n in [(510,3),(510,11),(510,59),(510,3),(350,59),(350,11),(350,3),(350,59)]:
+                        select(x,n)
+                    print('PASS both sparse directions and wrap')
+                    before = read('solid-closeup.color')
+                    h.shot(stage/'before.raw')
+                    h.tell('deny solid-closeup color')
+                    h.click(560,65)
+                    painted = read(key+'.color')
+                    require(before != painted, 'Choose different forge ink for this fixture')
+                    require(read('solid-closeup.color') == before, 'Denied color leaked')
+                    h.tell('allow')
+                    h.frames(5)
+                    require(read('solid-closeup.color') == painted and h.value('@solid-closeup.position.y') > 0,
+                            'Recovery without reselecting')
+                    h.shot(stage/'after.raw')
+                    h.click(1080,64)
+                    require(h.ask('zone') == 'SwatchHouse','Save')
+                    print('PASS repaint, denial and recovery')
+                    continue
+                initial = read(key+'.rotation')
+                h.tell('write @'+key+'.rotation.y 50')
+                h.frames(5)
+                require(initial != read(key+'.rotation') == read('solid-closeup.rotation'), 'Live pose')
+                h.tell('write @'+key+'.gallery.serial 11')
+                h.tell('write @room-show.serial 3')
+                h.click(510,610)
+                require(h.value('@solid-closeup.browseMatches') == 2 and h.value('@room-show.serial') == 3,
+                        'Ambiguous winner published')
+                h.click(640,610)
+                h.frames(4)
+                require(h.value('@solid-closeup.position.y') < 0, 'Closed view returned')
+                print('PASS restart, rotation, duplicate refusal and Close')
+            finally:
+                require(h.close() == 0, 'Native exit')
+
+
+def test(stage, exe):
+    setup(stage)
+    root = stage/'data'
     def originals():
         doc = one.room.load(one.g.saved(root, 'zones', 'ShapeGarden'))
         return {o['objectID']: o for o in doc['world']['objects']
@@ -96,6 +176,7 @@ def test(stage, exe):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
+    parser.add_argument('--sparse',action='store_true')
     parser.add_argument('--probe',type=Path)
     parser.add_argument('--keep',type=Path)
     args = parser.parse_args()
@@ -106,4 +187,4 @@ if __name__ == '__main__':
         before = one.room.inventory(src)
         shutil.copytree(src,stage/'data',symlinks=True)
         require(before == one.room.inventory(stage/'data') == one.room.inventory(src),'Changed during copy')
-        test(stage,args.probe.resolve() if args.probe else walk.build(stage/'probe'))
+        (sparse if args.sparse else test)(stage,args.probe.resolve() if args.probe else walk.build(stage/'probe'))

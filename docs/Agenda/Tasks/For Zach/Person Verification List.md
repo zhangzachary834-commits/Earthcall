@@ -2,6 +2,8 @@
 
 ## One continuing Garden Room
 
+- [ ] In Shape Garden, use Previous or Next and try Repaint selected on a work you want to recolor. Check that the preview updates in place and Close stays closed. The repaint changes the original. [Live view tests](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#live-close-ups-and-gaps-in-the-workshop). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:42 PST.*
+
 - [ ] Open **Add sculpture**, try **Previous** from the first work, then **Next** and **Close**. Check the largest blue box fits, the original stays selected and the delay feels acceptable. [Native results](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#browsing-all-59-works-and-timing-the-first-view). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:17 PST.*
 
 - [ ] After Zach’s full import, check pages 7–9 with Next, then Add sculpture to inspect the two side groups. Judge visibility and startup delay. The [import report](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#bringing-the-reviewed-works-home) supersedes the earlier choice of which works to bring in. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 13:22 PST.*

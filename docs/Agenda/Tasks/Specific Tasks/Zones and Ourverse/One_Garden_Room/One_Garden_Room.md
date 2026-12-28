@@ -67,6 +67,8 @@ Suggested order: opening and saving with a readable outcome, then messages, then
 
 Open Add sculpture, then Previous or Next. Close hides the close-up while keeping the selected work. [Measurements, limits and backup](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#browsing-all-59-works-and-timing-the-first-view). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:17 PST.*
 
+Previous and Next now skip gaps and wrap. Repaint selected keeps the preview open. [Live view, permissions, tests and backup](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#live-close-ups-and-gaps-in-the-workshop). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:42 PST.*
+
 ## Left to do
 
 1. Zach: decide on compiling Laws in batches.

@@ -101,3 +101,123 @@ def install(root):
     doc['injected_by'] += ' / '+AGENT
     room.store(path,doc)
     room.store(root/room.MANIFEST,manifest)
+
+
+# Zach requested live synchronization and browsing through missing serials.
+# Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-27 16:39 PST.
+LIVE_AGENT = AGENT.replace('13:43', '16:39')
+LIVE_TAG = 'liveSculptureCloseup'
+
+
+def live(root):
+    return room.load(root/room.MANIFEST).get(LIVE_TAG) == 1
+
+
+def better_serial(rank, origin, best, forward):
+    """First prefer the requested side, then nearness on that side, then wrap.
+    Use positive comparisons throughout. A failed read cannot prove an order.
+    """
+    ahead, behind, nearer = (4, 3, 2) if forward else (2, 5, 4)
+    def compare(left, op, right):
+        return dict(kind=0, path=left, op=op, operandPath=right)
+    new_side = compare(rank, ahead, origin)
+    old_side = compare(best, ahead, origin)
+    new_wrap = compare(rank, behind, origin)
+    old_wrap = compare(best, behind, origin)
+    closer = compare(rank, nearer, best)
+    return dict(kind=4, children=[
+        dict(kind=0, path=best, op=0, operand=dict(t='double', v=0.)),
+        all_of(new_side, old_wrap), all_of(new_side, old_side, closer),
+        all_of(new_wrap, old_wrap, closer)])
+
+
+def synchronize(root):
+    """Upgrade v1 on the staged room only. Preserve the old Law files for history."""
+    manifest = room.load(root/room.MANIFEST)
+    path = invite.saved(root, 'zones', g.SHOP)
+    doc = room.load(path)
+    if (manifest.get(TAG) != 1 or LIVE_TAG in manifest or
+            manifest['author'] != AUTHOR or doc['owner'] != AUTHOR):
+        raise ValueError('Expected the original close-up and workshop author')
+    view, = [o for o in doc['world']['objects'] if o['objectID'] == VIEW]
+    props = view['authoredProperties']
+    for key in ('browseOrigin','browseEmpty','browseMatches'):
+        if key in props:
+            raise ValueError('Occupied search property '+key)
+        props[key] = dict(t='double',v=0.)
+    refs = doc['lawRefs']
+    for key in ('solid-hide-ink','solid-previous-step','solid-previous-wrap','solid-next-step','solid-next-wrap'):
+        refs.remove(key)
+    templates = manifest['templates'][g.SHOP]
+    def template(name):
+        item, = [r for r in templates if r['identifier'] == name+'-'+g.W]
+        return item
+    brush = template('room-brush')
+    actions = brush['law']['actionModel']['children']
+    if actions[-1] != put(PREFIX+'position',(0.,-50.,0.)):
+        raise ValueError('Repaint behavior changed')
+    actions.pop()
+    brush['injected_by'] += ' / '+LIVE_AGENT
+    show = template('solid-view')
+    match = show['law']['conditionModel']['children'][1]
+    valid, winner = match['children']
+    match['children'].append(dict(kind=0,path='browseMatches',op=0,operand=dict(t='double',v=1.)))
+    show['injected_by'] += ' / '+LIVE_AGENT
+
+    def declare(name, target, condition, commands, event=None, *, per_work=True):
+        if per_work:
+            name += '-'+g.W
+        row = law(name,target,all_of(identity(target),condition),commands,event=event)
+        row['injected_by'] = LIVE_AGENT
+        if event:
+            row['law']['scope'] = 0
+        else:
+            row['law']['activation'] = 1
+        if per_work:
+            templates.append(row)
+        else:
+            write(root,'law',name,row)
+            refs.append(name)
+
+    rank = g.work+'gallery.serial'
+    # Rank using metadata only. A denied visual transfer must not make a
+    # farther work win. The original template still guards final acquisition.
+    eligible = all_of(eq(g.work+'shapeGardenGenerated',True),
+                      eq(g.work+'gallery.edition',room.stamp(root)),
+                      dict(kind=0,path=rank,op=4,operand=dict(t='double',v=0.)))
+    tally = 'solid-rank-chosen'
+    def publish(event):
+        return dict(kind=10,eventType=event,publishSubject=VIEW)
+    for forward, direction in enumerate(('previous','next')):
+        event = 'solid-'+direction+'-requested'
+        button_id = 'solid-'+direction
+        reset = dict(kind=5,bindTogether=[
+            cell(PREFIX+'browseOrigin', g.choice+'serial','copy'),
+            cell(PREFIX+'cursor',PREFIX+'browseEmpty','copy'),
+            cell(PREFIX+'browseMatches',PREFIX+'browseEmpty','copy')])
+        phases = dict(kind=5,children=[publish(event),publish(tally),publish(BROWSE)])
+        declare(button_id+'-search',button_id,identity(button_id),
+                [dict(kind=5,afterWrite=[reset,phases])],'object-clicked',per_work=False)
+        declare(button_id+'-rank',VIEW,
+                all_of(eligible,better_serial(rank,'browseOrigin','cursor',forward)),
+                [cell('cursor',rank,'copy')],event)
+    # Duplicate winning serials are ambiguous. Neither copy may publish.
+    declare('solid-count-winners',VIEW,all_of(eligible,winner),
+            [dict(kind=1,path='browseMatches',operand=dict(t='double',v=1.))],tally)
+
+    # Follow the original by ID AND birth serial. Never rely on the search
+    # cursor after a refusal. Refresh visuals only, never the Home listing.
+    writes = show['law']['actionModel']['children'][0]['afterWrite'][0]['bindTogether']
+    visuals = [deepcopy(w) for w in writes if w['path'] in ('field.expr','field.extent','rotation','color')]
+    if len(visuals) != 4:
+        raise ValueError('Unexpected close-up projection')
+    different = dict(kind=4,children=[dict(kind=0,path=w['path'],op=1,operandPath=g.work+w['path'])
+                                     for w in visuals])
+    selected = all_of(dict(kind=0,path='position.y',op=4,operand=dict(t='double',v=0.)),
+                      eq(g.choice+'selected',g.W),dict(kind=0,path=g.choice+'serial',op=0,operandPath=rank),
+                      valid,different)
+    declare('solid-follow',VIEW,selected,[dict(kind=5,bindTogether=visuals)])
+    doc['injected_by'] += ' / '+LIVE_AGENT
+    manifest[LIVE_TAG] = 1
+    room.store(path,doc)
+    room.store(root/room.MANIFEST,manifest)

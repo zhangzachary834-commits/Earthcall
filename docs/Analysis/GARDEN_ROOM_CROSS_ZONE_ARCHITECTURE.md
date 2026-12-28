@@ -861,6 +861,20 @@ This is a snapshot with the source's field and color, not a second gallery entry
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:17 PST.*
 
+### Live close-ups and gaps in the workshop
+
+Zach asked for live synchronization and browsing past missing serial numbers. Starting from `aec2d2473`, [the upgrade](../../scripts/garden_closeup.py) keeps the existing controls and authors both behaviors in Laws. No new C++. The existing host still instantiates per-work templates when it binds the active view.
+
+**Order.** Previous and Next copy the selected serial into a separate origin and reset the candidate and tally together. Only a successful reset publishes the search. Each generated work in this edition with positive serial compares its rank to the current best. Next prefers the smallest greater serial, wrapping to the smallest. Previous prefers the largest smaller serial, wrapping to the largest. A missing cursor position is a valid boundary. No arithmetic step or forge count determines the answer. The ranking uses metadata. A second event counts matching winners and the existing projection is guarded by exactly one match. Empty and tied results do not publish. A denied winning projection leaves the previous selection in place. These are local workshop rules. The separate Home offer search still has its own accounting conditions.
+
+**Live view.** While visible, the projection follows the selected identifier and birth serial under the existing edition and validity checks. A difference in field expression, extent, orientation or color requests one grouped visual copy. The display has its own position and material. Repaint and Apply Home ink no longer dismiss it. A denied refresh can leave the last permitted image visible until a later tick succeeds. If the source disappears, the last frame may remain until Close or another selection. There is no claim of support for arbitrary material textures, or atomicity of every selection metadata write.
+
+**Evidence.** The [native test](../../scripts/garden_closeup_walk.py) traversed all 59 works, tested denial and restarted. With `--sparse`, a disposable copy kept only 3, 11 and 59 without renumbering. Both directions, wrap, starting in a gap, denied color, recovery without another click, saving the original's repaint, reopening, rotation, an ambiguous winning rank and Close passed. The [order test](../../tests/zones/garden_closeup_test.py) checks the emitted conditions over permutations, missing cursors, empty sets and singletons. Seven existing room tests passed. Person acceptance and full-scale timing remain open.
+
+**Local data.** The continuing room under `scratch/capture-verification/garden-room-one-v1/data` received two search Laws, three scratch Properties on the existing preview in `zones/ShapeGarden/zone.ecform`, updated templates in `garden-room.json` and the upgrade entry in `garden-upgrades.json`. Five superseded Law references were retired. Their files remain. Zach is the author and Astra the injecting agent. Backup `before-upgrade-20261227-164148-415641` sits beside data. The fixture repaint did not change Zach’s art.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:42 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -868,6 +882,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-27 · [Live close-ups and gaps](#live-close-ups-and-gaps-in-the-workshop).** Authored refresh and sparse ordering. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:42 PST.*
 
 - **2026-12-27 · [Sculpture browsing and identity checks](#browsing-all-59-works-and-timing-the-first-view).** Close-up controls and native timing. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:17 PST.*
 
