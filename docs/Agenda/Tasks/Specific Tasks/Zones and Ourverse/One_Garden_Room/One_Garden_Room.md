@@ -69,6 +69,8 @@ Open Add sculpture, then Previous or Next. Close hides the close-up while keepin
 
 Previous and Next now skip gaps and wrap. Repaint selected keeps the preview open. [Live view, permissions, tests and backup](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#live-close-ups-and-gaps-in-the-workshop). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:42 PST.*
 
+If the preview can no longer verify the selected work, it closes and the cursor stays available for navigation. [Visibility rule and checks](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#closing-a-view-when-its-source-disappears). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 20:16 PST.*
+
 ## Left to do
 
 1. Zach: decide on compiling Laws in batches.

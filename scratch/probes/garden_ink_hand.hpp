@@ -3,6 +3,7 @@
 // standard input are followed one frame at a time, through the host's own routes, saves and Laws.
 //     hand X Y DOWN     one frame of 1/60 s with the pointer at X, Y in her 1280 x 720 points
 //     read PATH | zone | heard | cost | refusal     answer with JSON
+//     remove ID          remove an owned Object from the active disposable Zone
 //     write PATH NUMBER   set a number, to save waiting for it
 //     deny ID PATTERN | weak ID PATTERN | allow     refuse writes to, or weak loans from, a being's Property; or nothing
 //     ticks             16 offscreen frame times in ms, including device completion (garden_click_cost.py)
@@ -73,6 +74,9 @@ static void run(Session& session, const std::string&) {
             in >> word;
             PropertyValue v;
             answer(lawGetValue(mgr.active(), PropertyPath::parse(word), v) ? propertyValueToJson(v) : Json());
+        } else if (verb == "remove") {
+            in >> word;
+            answer(!word.empty() && mgr.active().removeObjectById(word));
         } else if (verb == "write") {
             double number;
             in >> word >> number;

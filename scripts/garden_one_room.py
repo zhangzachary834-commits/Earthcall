@@ -65,6 +65,7 @@ UPGRADES = [
     Upgrade("Editable palettes", garden_palette.AGENT, lambda root: (root/"palette.json").is_file(), palettes),
     Upgrade("Sculpture close-up", garden_closeup.AGENT, garden_closeup.applied, garden_closeup.install),
     Upgrade("Live sculpture browsing", garden_closeup.LIVE_AGENT, garden_closeup.live, garden_closeup.synchronize),
+    Upgrade("Close-up source visibility", garden_closeup.WATCH_AGENT, garden_closeup.guarded, garden_closeup.guard),
 ]
 
 

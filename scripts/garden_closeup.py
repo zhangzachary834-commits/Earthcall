@@ -221,3 +221,43 @@ def synchronize(root):
     manifest[LIVE_TAG] = 1
     room.store(path,doc)
     room.store(root/room.MANIFEST,manifest)
+
+
+# Zach's next pass after live browsing. The view owns its visibility even
+# when the host has retired every template for its former source.
+# Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-27 20:14 PST.
+WATCH_AGENT = LIVE_AGENT.replace('16:39', '20:14')
+WATCH_TAG = 'guardedSculptureCloseup'
+
+
+def guarded(root):
+    return room.load(root/room.MANIFEST).get(WATCH_TAG) == 1
+
+
+def guard(root):
+    manifest = room.load(root/room.MANIFEST)
+    path = invite.saved(root, 'zones', g.SHOP)
+    doc = room.load(path)
+    name = 'solid-hide-unverified'
+    if (manifest.get(LIVE_TAG) != 1 or WATCH_TAG in manifest or
+            manifest['author'] != AUTHOR or doc['owner'] != AUTHOR or name in doc['lawRefs']):
+        raise ValueError('Expected the live workshop before adding the visibility guard')
+    # Visual reads are intentionally absent. Refusing a color refresh does
+    # not withdraw membership. An unresolved identity can hide the view but
+    # cannot delete the original, unlist it or erase the selection cursor.
+    source = all_of(eq('shapeGardenGenerated', True),
+                    eq('gallery.edition', room.stamp(root)),
+                    dict(kind=0,path='gallery.serial',op=0,operandPath=g.choice+'serial'),
+                    dict(kind=0,path='offerKey',op=0,operandPath=g.choice+'selected'))
+    found = dict(kind=9,beingKind=1,children=[source])
+    visible = dict(kind=0,path='position.y',op=4,operand=dict(t='double',v=0.))
+    row = law(name,VIEW,all_of(identity(VIEW),visible,dict(kind=5,children=[found])),
+              [put('position',(0.,-50.,0.))])
+    row['injected_by'] = WATCH_AGENT
+    row['law']['activation'] = 1
+    write(root,'law',name,row)
+    doc['lawRefs'].append(name)
+    doc['injected_by'] += ' / '+WATCH_AGENT
+    manifest[WATCH_TAG] = 1
+    room.store(path,doc)
+    room.store(root/room.MANIFEST,manifest)

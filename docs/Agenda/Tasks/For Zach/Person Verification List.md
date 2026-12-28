@@ -2,6 +2,8 @@
 
 ## One continuing Garden Room
 
+- [ ] Check that an ordinary Shape Garden close-up remains steady while browsing. If its source becomes unavailable, judge whether keeping the browsing position feels natural. Do not delete artwork for this check. [Removal was tested on copies](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#closing-a-view-when-its-source-disappears). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 20:16 PST.*
+
 - [ ] In Shape Garden, use Previous or Next and try Repaint selected on a work you want to recolor. Check that the preview updates in place and Close stays closed. The repaint changes the original. [Live view tests](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#live-close-ups-and-gaps-in-the-workshop). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:42 PST.*
 
 - [ ] Open **Add sculpture**, try **Previous** from the first work, then **Next** and **Close**. Check the largest blue box fits, the original stays selected and the delay feels acceptable. [Native results](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#browsing-all-59-works-and-timing-the-first-view). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:17 PST.*

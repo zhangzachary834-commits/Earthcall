@@ -27,6 +27,8 @@ def setup(stage):
         view.install(root)
     if not view.live(root):
         view.synchronize(root)
+    if not view.guarded(root):
+        view.guard(root)
 
 
 def sparse(stage, exe):
@@ -90,6 +92,8 @@ def sparse(stage, exe):
                 h.frames(5)
                 require(initial != read(key+'.rotation') == read('solid-closeup.rotation'), 'Live pose')
                 h.tell('write @'+key+'.gallery.serial 11')
+                h.frames(5)
+                require(h.value('@solid-closeup.position.y') < 0, 'Reused name with new serial')
                 h.tell('write @room-show.serial 3')
                 h.click(510,610)
                 require(h.value('@solid-closeup.browseMatches') == 2 and h.value('@room-show.serial') == 3,
@@ -98,6 +102,21 @@ def sparse(stage, exe):
                 h.frames(4)
                 require(h.value('@solid-closeup.position.y') < 0, 'Closed view returned')
                 print('PASS restart, rotation, duplicate refusal and Close')
+                h.tell('write @'+key+'.gallery.serial 59')
+                select(510,11)
+                require(h.ask('remove '+key), 'Remove unrelated work')
+                h.frames(5)
+                require(h.value('@solid-closeup.position.y') > 0, 'Unrelated removal dismissed preview')
+                require(h.ask('remove '+works[11]), 'Remove selected work')
+                h.frames(5)
+                require(h.value('@solid-closeup.position.y') < 0, 'Removed work remained visible')
+                require(h.value('@room-show.serial') == 11, 'Lost browsing cursor')
+                select(510,3)
+                require(h.ask('remove '+works[3]), 'Remove final work')
+                h.frames(5)
+                h.click(350,610)
+                require(h.value('@solid-closeup.position.y') < 0, 'Empty workshop displayed stale image')
+                print('PASS unrelated removal, selected removal, surviving work and empty workshop')
             finally:
                 require(h.close() == 0, 'Native exit')
 

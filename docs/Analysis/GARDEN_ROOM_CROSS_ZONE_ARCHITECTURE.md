@@ -875,6 +875,20 @@ Zach asked for live synchronization and browsing past missing serial numbers. St
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:42 PST.*
 
+### Closing a view when its source disappears
+
+Zach requested the next pass after live browsing. At `3f3ab06fb` plus this pass, the [guard](../../scripts/garden_closeup.py) belongs to the preview. A per-work Law alone cannot hide a stale projection after its own retirement. When the preview is open, `solid-hide-unverified` checks for an Object in the current Universe bearing the generated flag, workshop edition, birth serial and offer key matching the selection. If none can be verified the Law hides the preview. It leaves the browsing cursor, listing and original untouched.
+
+This is a rule about visibility. Unreadable identity metadata can also close the view and does not prove destruction. Denying color updates alone preserves the previous appearance and the live refresh can recover. The search trusts the authored identity tuple. It cannot distinguish perfect duplicate copies of those credentials in other loaded Zones. This pass does not add a deletion control or a production C++ path.
+
+[Native verification](../../scripts/garden_closeup_walk.py) uses the [test-only hand](../../scratch/probes/garden_ink_hand.hpp) on disposable copies. Both the full 59-work walk and `--sparse` passed including restart. The sparse walk changed the serial under the same name, removed an unrelated work, removed the selected work, navigated from the preserved cursor to the last survivor and removed that survivor. The empty workshop stayed clear. Eight Python checks passed.
+
+**Cost.** Two local runs of the hidden hand on 59-work copies measured input observation and Law tick only. Each number is the median of five 30-frame means after ten settling frames. In two open positions the original measured 2.792 and 2.879 ms per frame, the guarded copy 3.030 and 3.032. Closed measurements were 2.724 and 2.809 versus 2.839 and 2.905. Single-order measurements include noise and exclude rendering. Revisit the visible Universe scan if collections grow.
+
+**Local installation.** Added `laws/solid-hide-unverified/law.json`, appended its reference to `zones/ShapeGarden/zone.ecform` and updated the two room manifests under `scratch/capture-verification/garden-room-one-v1/data`. Zach is the author and Astra the injecting agent. Backup `before-upgrade-20261227-201552-815968` is beside data. Removing the new reference and injection attribution in memory recovers the original Zone document exactly.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 20:16 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -882,6 +896,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-27 · [Closing stale views](#closing-a-view-when-its-source-disappears).** Source visibility, removal and recovery checks. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 20:16 PST.*
 
 - **2026-12-27 · [Live close-ups and gaps](#live-close-ups-and-gaps-in-the-workshop).** Authored refresh and sparse ordering. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:42 PST.*
 
