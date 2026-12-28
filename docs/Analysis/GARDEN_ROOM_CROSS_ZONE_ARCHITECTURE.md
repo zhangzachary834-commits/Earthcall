@@ -845,6 +845,22 @@ The macOS directory exchange installed the verified candidate under `scratch/cap
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 13:22 PST.*
 
+### Browsing all 59 works and timing the first view
+
+Zach requested the next pass after bringing the sculpted works home. At `1ade0d637` plus this pass, [the authored upgrade](../../scripts/garden_closeup.py) adds Previous, Next and Close to Shape Garden. The controls traverse the current edition's contiguous birth serials, wrapping at the forge count. A browse request uses a separate cursor. The matching template projects field, extent, color, orientation and selection serial through the existing grouped write. On success the remaining selection actions address the original and the preview appears. Closing hides the view and leaves the original selected. Repainting hides the snapshot. The camera, Person and original transforms stay in place.
+
+This is a snapshot with the source's field and color, not a second gallery entry or a live material link. The recipe assumes unique, contiguous serials. A future removal or sparse catalogue needs an authored search over surviving offers. One denied color was tested. Separate follow-up writes still need their own denial coverage. The existing C++ host continues to instantiate templates per object.
+
+**Engine cost.** A temporary instrumented build counted 307 identity refills taking 18.51 of 18.79 seconds of refill work across startup, workshop entry and return. The [compiled identity leaf](../../src/ZonesOfEarth/AuthorsOfLaw/ConditionModel.cpp) previously constructed an [Event](../../src/Time/Event/Event.cpp) with a fresh occurrence UUID for every candidate state fact. Both execution paths now compare the live identifier through the same helper. The state and subject guards, fact order, network and actual occurrences are unchanged. There is no cache or new invalidation rule. Batching remains a separate question.
+
+**One paired measurement.** Using the same hidden native hand on fresh copies of the installed room, optimized first, the old build reached Home in 22.035 s and the new one in 7.016 s. Entering Shape Garden took 11.762 s and 2.62 s respectively. Timers span process start to the first Zone response and click to Zone response, excluding the separate screenshot calls. This is a local observation with uncontrolled cache and load, not an interactive frame-rate claim. The SHA-256 digests of both captured RGBA frames matched across builds.
+
+[Native walk](../../scripts/garden_closeup_walk.py) on a private copy covered all 59 selections, wrap, empty initial selection, denial of preview color, Close, save and restart. It checked source geometry, poses, materials by identifier, face colors and listing status. [Rete regression](../../tests/law/rete_compile_test.cpp) covers late binding, missing subjects, non-state facts, empty identifiers and a stale subject ID after rename. Five native Rete tests and 23 focused Python tests passed.
+
+**Local change.** In `scratch/capture-verification/garden-room-one-v1/data`, the upgrade adds three controls, their materials, one preview and seven event Laws to Shape Garden, plus the browse template and dismissal actions in `garden-room.json`. Zach is the author and Astra the injecting agent. The upgrade record is in `garden-upgrades.json`. Backup: `before-upgrade-20261227-161643-896142` beside data. No paintings or prior works edited.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:17 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -852,6 +868,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-27 · [Sculpture browsing and identity checks](#browsing-all-59-works-and-timing-the-first-view).** Close-up controls and native timing. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:17 PST.*
 
 - **2026-12-27 · [Bringing the reviewed works home](#bringing-the-reviewed-works-home).** Nine pages and 59 sculptures in the continuing room. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 13:22 PST.*
 

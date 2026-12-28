@@ -2,6 +2,8 @@
 
 ## One continuing Garden Room
 
+- [ ] Open **Add sculpture**, try **Previous** from the first work, then **Next** and **Close**. Check the largest blue box fits, the original stays selected and the delay feels acceptable. [Native results](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#browsing-all-59-works-and-timing-the-first-view). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:17 PST.*
+
 - [ ] After Zach’s full import, check pages 7–9 with Next, then Add sculpture to inspect the two side groups. Judge visibility and startup delay. The [import report](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#bringing-the-reviewed-works-home) supersedes the earlier choice of which works to bring in. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 13:22 PST.*
 
 - Superseded by Zach’s full import. Original check was to open `scratch/capture-verification/art-review/index.html` and compare the three older grids and 49 older sculptures with **Include current room**. Identify any to import separately by source and page or serial. [Review scope](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#artwork-outside-the-continuing-room). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 12:28 PST.*

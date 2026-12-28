@@ -18,6 +18,12 @@
 #include <cmath>
 #include <utility>
 
+// Both the ordinary condition and its Rete leaf consult the live subject.
+// A fact's saved subjectId can outlive a rename.
+static bool matchesIdentity(const Singular& target, const std::string& id) {
+    return !id.empty() && target.getIdentifier() == id;
+}
+
 // Only the existing Related predicate chooses a witness. Remember the
 // successful edge within this dispatch, without owning it or changing its
 // lifetime. A provider with no Formation ownership cannot prove continuity.
@@ -599,7 +605,7 @@ ECA::ConditionPredicate ConditionNode::compile() const {
             // This one specific being, and no other.
             const std::string id = otherId;
             return [id](const ECA::Event&, const Singular& target) {
-                return !id.empty() && target.getIdentifier() == id;
+                return matchesIdentity(target, id);
             };
         }
         case Kind::ForAny:
@@ -867,9 +873,13 @@ std::vector<std::size_t> ConditionNode::compileToRete(ReteNetwork& rete,
     // pure function of that text, so two leaves with the same key really do
     // want the same node.
     std::size_t alphaId = rete.internAuthoredAlpha(this->toJson().dump(), desc,
-        [orig, targetAttr, rootOf, typedEdge = kind == Kind::Related && !relationType.empty()](const FactPtr& fact) {
+        [orig, targetAttr, rootOf, identity = kind == Kind::Identity, id = otherId,
+         typedEdge = kind == Kind::Related && !relationType.empty()](const FactPtr& fact) {
             if (!fact->isState) return false;
             if (!fact->subject) return false;
+            // Identity ignores the event. Constructing a dummy Event here would
+            // mint an occurrence UUID per state fact on every refill (Garden Room).
+            if (identity) return matchesIdentity(*fact->subject, id);
             // A Formation may publish its edge before its Zone enters the
             // active graph. A false graph lookup then would be retained even
             // after mounting, since seeding deduplicates (endpoint, type).

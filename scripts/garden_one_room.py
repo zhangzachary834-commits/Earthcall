@@ -33,6 +33,7 @@ import tempfile
 from typing import Callable, NamedTuple
 
 import garden_canvas
+import garden_closeup
 import garden_continuity as room
 import garden_invite as g
 import garden_living_ink as living
@@ -62,6 +63,7 @@ UPGRADES = [
     Upgrade("Living Ink studio", living.AGENT, lambda root: (root/living.RECORD).is_file(), living.join),
     Upgrade("Paintings of any size", garden_canvas.AGENT, garden_canvas.applied, garden_canvas.give),
     Upgrade("Editable palettes", garden_palette.AGENT, lambda root: (root/"palette.json").is_file(), palettes),
+    Upgrade("Sculpture close-up", garden_closeup.AGENT, garden_closeup.applied, garden_closeup.install),
 ]
 
 

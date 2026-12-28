@@ -91,6 +91,37 @@ int main() {
     }
     glfwMakeContextCurrent(window);
 
+    // Identity has no occurrence input. Check refill and incremental matching
+    // with a stale fact identifier, an event, a missing subject and a rename.
+    {
+        Object subject;
+        subject.setObjectID("garden-first");
+        ReteNetwork rete;
+        auto send = [&](Object* who, bool state) {
+            auto fact = std::make_shared<ReteFact>();
+            fact->type = state ? "property-state" : "clicked";
+            fact->subject = who;
+            fact->subjectId = "garden-first";
+            fact->isState = state;
+            rete.assertFact(fact);
+        };
+        send(&subject, true);
+        send(&subject, false);
+        send(nullptr, true);
+        for (const std::string id : {"garden-first", "", "garden-second"}) {
+            auto terms = ConditionNode::identity(id).compileToRete(rete, id + "-law");
+            if (terms.size() != 1) return 2;
+            rete.bindLawToAlpha(id + "-law", terms.front());
+        }
+        if (rete.nodeMemoryFootprint() != 1) return 3;
+        subject.setObjectID("garden-third");
+        send(&subject, true);
+        if (rete.nodeMemoryFootprint() != 1) return 4;
+        subject.setObjectID("garden-second");
+        send(&subject, true);
+        if (rete.nodeMemoryFootprint() != 2) return 5;
+    }
+
     {
         Object author;
         Object both;        // satisfies BOTH clauses
