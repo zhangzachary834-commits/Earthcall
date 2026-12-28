@@ -154,12 +154,15 @@ def walk(exe, stage, plain, keep):
     h = Hand(exe, plain, log)
     h.frames(20)
     h.shot(at("plain"))
+    hung = h.value(WALL + "pin"), h.value(WALL + "wantsPainting")
     print("       Home's Laws before, ms a frame (mean, worst):", h.ask("cost"))
     h.close()
     h = Hand(exe, stage, log)
     h.frames(20)
     h.shot(at("joined"))
-    check("the painting that hung there is there, pixel for pixel", h.value(WALL + "pin") == "C" and square(at("plain")) == square(at("joined")))
+    check("the wall is as it was left, pixel for pixel", (h.value(WALL + "pin"), h.value(WALL + "wantsPainting")) == hung and square(at("plain")) == square(at("joined")), f"{hung[0]}, {'hung' if hung[1] else 'taken down'}")
+    if not hung[1]:                                     # on a bare wall the same button hangs the last work again
+        h.click(*TAKE_DOWN)
     check("a still painting does not start the wall's clock", h.value(WALL + "wallPace") == 0 and h.value(WALL + "wallTime") == 1)
 
     # Paint first, then hang it.
@@ -277,7 +280,8 @@ def main():
             for name in ("src", "imgui"):
                 (stage/name).symlink_to(REPO/name, target_is_directory=True)
             subprocess.run(["cp", "-cR", str(said.room), str(stage/"data")], check=True)
-        living.join(stages[1]/"data", base=temp/"nothing")
+        if not (stages[1]/"data"/living.RECORD).is_file():
+            living.join(stages[1]/"data", base=temp/"nothing")
         exe = said.hand or build(temp/"host")
         raise SystemExit(not walk(exe, stages[1], stages[0], keep))
 

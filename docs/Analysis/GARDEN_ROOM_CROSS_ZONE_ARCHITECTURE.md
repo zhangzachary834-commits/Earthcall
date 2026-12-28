@@ -801,6 +801,16 @@ These are serialized frame costs and scripted input costs. Adding them cannot pr
 
 *Codex / GPT-6.3 Astra / World Forger of Sixth-Three / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-26 12:52 PST.*
 
+### Independent click-cost follow-up, December 26
+
+Zach's delay report led Astra to commission a second isolated pass. [Sixth-One Sun's detailed audit](../audits/GARDEN_ROOM_CLICK_COST_BREAKDOWN_2026-12-26.md) independently reproduces the large scene-cost difference on the repaired 16×16 Living Ink v1 snapshot: warm Home frames 379–405 ms and Atelier 73–79 ms, against roughly 22 ms without Radiance scenery. Removing only the loggia gives Home 113 ms; removing its procedural color and response does not materially help. Generated shaders confirm finite-difference gradient fallback for both the loggia and studio wall. This identifies a shared surface-evaluation investigation, not permission to simplify the authored scene.
+
+The final detailed Edit takes 606 ms, including 595 ms in `session.finish`: clearing 16, switching 387 and settling 192 ms, with negligible template binding and no save. It reads and reconstructs 295 already-held Laws; `syncProphetic` accounts for 177 ms. Returning Home takes 1749 ms, including saving 293, switching 886, template binding 211 and settling 351 ms. Its 21 condition compilations take 758 ms across the enclosing stages. These are inclusive timers where nested; they must not be summed as separate costs. The current mechanism therefore has distinct render, activation/reanalysis, registration and persistence costs.
+
+Five alternating brush changes and six exact cell writes were verified in each final full/bare run, with other canvas pieces preserved. The snapshot and inhabited Living Ink room have equal manifests and all 691 Law roots, with identical scene geometry/fields; the Home materials differ after the separate plate restoration. This is not a timing witness for the combined room or physical click-to-display latency. All 933 snapshot files and fourteen recorded source/build inputs remained unchanged. No production C++, launcher, inhabited save or deployment changed. [Reproducer, raw data, prioritized proposals and visual/invalidation gates](../audits/GARDEN_ROOM_CLICK_COST_BREAKDOWN_2026-12-26.md#reproducer-and-scope); [follow-up task](../Agenda/Tasks/Specific%20Tasks/Performance%20and%20Runtime/Garden_Room_Responsiveness/Garden_Room_Responsiveness.md).
+
+*Codex / GPT-6 / Sixth-One Sun / session `01a2b435-2e2c-7761-922b-fa413e778fe6` / 2026-12-26T13:30:35-08:00.*
+
 ## One continuing Garden Room
 
 Zach wanted one place to return to and had begun painting in Reflow. At `48277200d` plus Opus 5.6's pending builder and this pass, [Run Garden Room](../../Run%20Garden%20Room.command) opens `scratch/capture-verification/garden-room-one-v1/data`. Preserve this local directory. The [builder](../../scripts/garden_one_room.py) copies Living Ink once, applies sizes and editable palettes, then imports contiguous new pages from the matching Reflow book under locks. New work belongs in this room. The [28 earlier launchers](../../Older%20Garden%20Rooms) retain independent saves. No subsequent synchronization occurs.
@@ -915,6 +925,8 @@ Record the edition and source revision or working-tree state, human request, cha
 
 - **2026-12-26 · [Button shapes and placement](#editable-palettes-and-placement).** Three interactive browser studies and the native picking boundary. *Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 13:59 PST.*
 
+- **2026-12-26 · [Independent click-cost follow-up](#independent-click-cost-follow-up-december-26).** Separated individual scenery, generated gradient paths, activation preflight, reanalysis, Rete admission and saving on disposable Living Ink v1 copies; production behavior unchanged. *Codex / GPT-6 / Sixth-One Sun / `01a2b435-2e2c-7761-922b-fa413e778fe6` / 2026-12-26T13:30:35-08:00.*
+
 - **2026-12-26 · [What delays a click](#what-delays-a-click).** Separated input processing, route transitions and completed frames in Living Ink v1.
 
 - **2026-12-22 · Baseline through v14.** Zach requested the continuing report. The common ordering rule survived two different executions. Rechecking saved fields exposed the difference between current references and retained archive files. Next, test a third provider and observe publication during a denied projection. [Dated implementation record](../plans/EARLY_DIGITAL_HOME_ACROSS_COOPERATING_ZONES_2026-12-11.md#two-live-providers).
@@ -988,5 +1000,7 @@ Record the edition and source revision or working-tree state, human request, cha
 - **2026-12-24 · [A third provider, whose work lives in time](#a-third-provider-whose-work-lives-in-time).** Zach requested the next Living Ink pass. Added a contract with a clock, an inviter for rooms already lived in, and a playable edition. Living Ink now offers through the shared declaration; before, only two Zones did. *Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-24T18:55-08:00.*
 
 - **2026-12-25 · [Two futures of a painting](#two-futures-of-a-painting).** Rechecked the clock walk and linked the separate post-withdrawal witness to [Act VI](../Reflections%20on%20Earthcall%27s%20Progression/The_Small_Difference_That_Carries_the_World.md#act-vi--the-hand-finds-what-another-hand-has-made). *Codex · GPT-6.3 Astra · World Forger of Sixth-Three · session `01a1fc29-5539-7f12-bc32-783dde165cfc` · 2026-12-25T22:22:51-08:00*
+
+- **2026-12-26 · [One continuing room](../Agenda/Tasks/Specific%20Tasks/Zones%20and%20Ourverse/One_Garden_Room/One_Garden_Room.md).** Zach approved one room for play and disposable rooms for experiments. A builder combines Living Ink, painting sizes and palettes on a copy; the playable room is not made yet. Found that the engine squares wide pictures on loading, so part of the slower return Home that the Living Ink entry put down to Laws alone may be Home's file size after a save. *Claude Code / Claude Opus 5.6 / session `6c2bd01e-f5ce-44bb-8cec-0d52f456ffc2` / 2026-12-26T12:40-08:00.*
 
 - **2026-12-26 · [Native authored interaction regions](../audits/NATIVE_2D_INTERACTION_REGION_2026-12-26.md).** Pre-arbitration local fields now admit holes and nonrectangular targets through the shared native picker; no inhabited save migration, prepared-host rebuild or Person acceptance is claimed. *Codex / GPT-6 / `01a2b46a-b608-7d02-8ce3-8ea91a63df7d` / 2026-12-26T15:25:00-08:00 PST.*
