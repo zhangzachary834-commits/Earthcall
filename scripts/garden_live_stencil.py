@@ -92,7 +92,7 @@ def serve(sock, root, resets):
                         header = dict(side=side, region=region)
                         pixels = raw
                     else:
-                        header = dict(error="Blank painting")
+                        header = dict(empty=True)
                 except (ValueError, KeyError, IndexError, TypeError, OSError) as error:
                     print("Cannot project stencil:", error, flush=True)
                     header = dict(error="Invalid snapshot")
@@ -115,3 +115,70 @@ def channel(root, env):
         env["EARTHCALL_PROJECTION_FD"] = str(child.fileno())
         yield (child.fileno(),)
     worker.join(timeout=2)
+
+
+# Zach's migration toward ordinary Laws. The remaining channel receives
+# actual participants. It must never infer an action from a button name.
+# Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-29 15:56 PST
+LAW_AGENT = AGENT.replace("15:47", "15:56")
+LAW_RECORD = "garden-surface-laws.json"
+
+
+def laws_applied(root):
+    return (root/LAW_RECORD).is_file()
+
+
+def author_routes(root):
+    from home_exhibition_trial import all_of, eq, identity, law, put
+
+    zone = saved(root, "zones", palette.PIXEL)
+    doc = room.load(zone)
+    roster = room.load(root/mosaic.RECORD)["roster"]
+    if not roster or len(set(roster)) != len(roster) or set(roster) != set(room.load(root/RECORD)["resets"]):
+        raise ValueError("Review the surface participants")
+    for stone in roster:
+        obj = select(doc, stone)
+        fields = obj["authoredProperties"]
+        if "projectionMaterial" in fields or obj["materialId"] != "garden-inlay-"+stone:
+            raise ValueError("Review the authored plate on "+stone)
+        fields["projectionMaterial"] = value(obj["materialId"])
+
+    def declare(name, event, guard, actions):
+        path = root/room.law_file(name)
+        if path.exists() or name in doc["lawRefs"]:
+            raise ValueError("Occupied surface Law "+name)
+        rec = law(name, key, all_of(identity(key), guard), actions, event=event)
+        rec.update(injected_by=LAW_AGENT)
+        rec["law"].update(scope=0, activation=0)
+        room.store(path, rec)
+        doc["lawRefs"].append(name)
+
+    for key, success in ((CUT, "Shape applied"), ("garden-stencil-round", "Round restored")):
+        obj = select(doc, key)
+        fields = obj["authoredProperties"]
+        if key != CUT:
+            if "imprint" in fields:
+                raise ValueError("Existing reset payload")
+            fields["imprint"] = value("")
+        path = root/room.law_file(key+"-request")
+        rec = room.load(path)
+        group, notify = rec["law"]["actionModel"]["children"][0]["afterWrite"]
+        if (rec["law"]["targets"] != [key] or
+                group["bindTogether"][0] != old.cell(QUEUE+"liveTarget", mosaic.STATE+"moving", "copy") or
+                notify["children"] != [dict(kind=10, eventType="surface-projection-requested", publishSubject=key)]):
+            raise ValueError("Review changed surface capture")
+        notify["children"] = [put("@"+STATUS+".displayName", "Awaiting surface"),
+                              dict(kind=10, eventType="surface-captured", publishSubject=key)]
+        rec.update(routed_by=LAW_AGENT)
+        room.store(path, rec)
+        # Only the admitted snapshot chooses the destination. A later change
+        # to the moving selection cannot redirect this request.
+        for i, stone in enumerate(roster):
+            declare(key+"-route-"+str(i), "surface-captured", eq(QUEUE+"liveTarget", stone),
+                    [dict(kind=10, eventType="surface-projection-requested",
+                          publishSubject=key, publishObject=stone)])
+        for event, text in (("surface-projected", success), ("surface-projection-empty", "Blank painting"),
+                            ("surface-projection-refused", "Shape refused")):
+            declare(key+"-"+event, event, identity(key), [put("@"+STATUS+".displayName", text)])
+    room.store(zone, doc)
+    room.store(root/LAW_RECORD, dict(authors=[palette.AUTHOR], injected_by=LAW_AGENT))

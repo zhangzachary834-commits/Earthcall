@@ -2,6 +2,8 @@
 
 ## One continuing Garden Room
 
+- [ ] Try Cut and Round on two different stones. Check each label and report any **Awaiting surface** message that persists after release. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*
+
 - [ ] [Cut a stone](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#paint-a-button) and try its hole immediately after Done. Judge the delay and whether the receipt and gold socket make the change clear. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:51 PST.*
 
 - [ ] [Paint a button](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#paint-a-button), test the hole and dot after reopening, and judge whether selecting the shape again for Round feels easy. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:58 PST.*

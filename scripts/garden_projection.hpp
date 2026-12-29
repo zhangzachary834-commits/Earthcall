@@ -36,10 +36,10 @@ static void transfer(int fd, void* p, size_t size, bool sending=false) {
     }
 }
 
-static void apply(Singular& actor, Singular& queue, Object& obj, const std::string& operation) {
+static bool apply(Singular& actor, Object& obj) {
     const auto key=obj.getIdentifier();
     auto name=std::get<std::string>(read(actor,obj,"material"));
-    require(name=="garden-inlay-"+key,"Unexpected material");
+    require(name==std::get<std::string>(read(actor,obj,"projectionMaterial")),"Unexpected material");
     auto mat=materials.get(name);
     require(mat && mat->faceTextures.size()==1,"Expected one face");
     for (auto& zone:mgr.zones()) if (zone) for (auto& other:zone->getOwnedObjects())
@@ -51,10 +51,11 @@ static void apply(Singular& actor, Singular& queue, Object& obj, const std::stri
     auto slot=region.resolve(obj,0);
     require(slot.owner==&obj && !slot.cellId.valid() && obj.isPlainDynamicSlot(slot.rootPropertyId),
             "Expected local region");
-    Json request={{"key",key},{"operation",operation}};
-    if (operation=="cut") {
-        request["imprint"]=std::get<std::string>(read(actor,queue,"imprint"));
-        for (auto axis:{"columns","rows"}) request[axis]=propertyValueToJson(read(actor,queue,axis)).at("v");
+    Json request={{"key",key},{"operation",std::get<std::string>(read(actor,actor,"intent"))}};
+    const auto imprint=std::get<std::string>(read(actor,actor,"imprint"));
+    if (!imprint.empty()) {
+        request["imprint"]=imprint;
+        for (auto axis:{"columns","rows"}) request[axis]=propertyValueToJson(read(actor,actor,axis)).at("v");
     }
     auto msg=request.dump()+"\n";
     const auto* inherited=std::getenv("EARTHCALL_PROJECTION_FD");
@@ -80,6 +81,7 @@ static void apply(Singular& actor, Singular& queue, Object& obj, const std::stri
     std::string header(length,' ');
     transfer(fd,header.data(),length);
     auto reply=Json::parse(header);
+    if (reply.value("empty",false)) { frame.complete=true; return false; }
     if (reply.contains("error")) {
         frame.complete=true;
         throw std::runtime_error(reply.at("error").get<std::string>());
@@ -125,5 +127,6 @@ static void apply(Singular& actor, Singular& queue, Object& obj, const std::stri
     for (auto path:{"interaction.region","stencilSource","face.0.resolution","textureResolution"})
         Singular::notifyPropertyChanged(&obj,path);
     Singular::notifyPropertyChanged(mat.get(),"textureResolution");
+    return true;
 }
 }

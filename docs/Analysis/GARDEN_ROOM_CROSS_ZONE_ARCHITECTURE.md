@@ -989,6 +989,8 @@ Zach asked for the Pixel Atelier painting itself to determine button hits. On ba
 
 ## Live painted controls
 
+The following describes the initial live host. [Authored surface routes](#authored-surface-routes) replace its Garden-specific routing and labels.
+
 Zach asked to continue the painted-button work on base `686cb8736`. [The guide](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#paint-a-button) shows the receipt. Cut now applies the current snapshot on release. Round restores the stone’s original surface. Save & Home keeps the result. Later painting strokes have no effect until another Cut.
 
 **Temporary C++ dependency.** [The Garden host](../../scripts/garden_room_main.cpp) recognizes the two controls in PixelAtelier. [Its driver](../../scripts/garden_projection.hpp) handles local unshared region and source slots on a dedicated single-face material, CPU publication, GPU upload and notifications. This pilot hardcodes participant names, release matching, the material convention and the pairing of the hit field with face zero. The engine did not change. Existing grouped Maps can capture the canvas. The pixel writer takes a point and RGB. We found no grouped Law operation for this paired RGBA and region replacement.
@@ -1003,6 +1005,22 @@ Zach asked to continue the painted-button work on base `686cb8736`. [The guide](
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:51 PST.*
 
+## Authored surface routes
+
+Zach clarified that the destination is ordinary live engine Laws, with no bespoke compiler imported into the engine. On base `9900b4b7a`, [author_routes](../../scripts/garden_live_stencil.py) patches the two capture Laws and supplies 26 destination Laws and six receipt Laws. Existing native Law machinery executes them. No engine source changed.
+
+1. A successful grouped capture writes **Awaiting surface** and publishes `surface-captured`. A denied capture cannot send a later request. The prior label can remain visible.
+2. The initiating control’s Law matches the captured key and publishes `surface-projection-requested` with the control as subject and the stone itself as object. Changing the current selection cannot redirect a captured key. The roster is finite, with one route per control and stone. Native Publish still resolves identifiers through its existing lookup. The host checks both actual participants against the active Zone.
+3. [The existing host](../../scripts/garden_room_main.cpp) checks the matching local release and reports projected, empty or refused. [Its adapter](../../scripts/garden_projection.hpp) reads authored intent and the expected material. Garden Zone names, button names, the stone prefix and display messages no longer choose the request in C++. The worker still interprets Cut and Round. The receipt Laws choose what the Person sees.
+
+**Evidence boundary.** [The isolated routing walk](../../scripts/garden_surface_laws_walk.py) ran with the December 27 hand executable predating the projection listener and with no socket. Test Laws read the actual event object, rejected a different stone and issued a synthetic completion for a match. This establishes Law dispatch in a native harness. It does not establish painted pixels in standalone Earthcall. [The full native walk](../../scripts/garden_stencil_walk.py) with the adapter passed blank, veto, two-stone, Round and restart checks. The regular Garden launcher built. Upgrading a saved live fixture preserved materials, regions and source records and a second upgrade did nothing. The inhabited room was untouched.
+
+**Still outside Laws.** The Python worker compiles horizontal runs and texels from the archive or returns a saved original. The socket and temporary C++ host still publish the region and plate. The existing [Object projection](../../src/ConstructedBeing/Singular/Object/ObjectRender.cpp) accepts RGB and [FaceTexture::writeSamples](../../src/ConstructedBeing/Singular/Object/Object/FaceTexture.cpp) sets written alpha to 255. Painting blank texels that way would fill every hole. Grouped field codecs also cannot commit a face plate alongside a scalar field. No new codec was added.
+
+**Next removal test.** Start with a previously authored hollow surface and a solid one. Require ordinary Laws to switch both visibility and hit geometry together, including a veto on the last destination and a restart. A separate shape engine, a per-button opcode or direct writes into renderer memory would leave the original dependency in place. Keep the worker until that witness and arbitrary painted masks both work on the standard path.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -1010,6 +1028,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [Authored surface routes](#authored-surface-routes).** Ordinary capture, delivery and receipt Laws, with separate verification of the remaining driver. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*
 
 - **2026-12-29 · [Live painted controls](#live-painted-controls).** Same-session Cut and Round, temporary host driver and saved continuity. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:51 PST.*
 

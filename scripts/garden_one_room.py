@@ -80,6 +80,7 @@ UPGRADES = [
     Upgrade("Mosaic stone dimensions", garden_mosaic_geometry.AGENT, garden_mosaic_geometry.applied, garden_mosaic_geometry.give),
     Upgrade("Painted stone shapes", garden_stencil.AGENT, garden_stencil.applied, garden_stencil.give),
     Upgrade("Live painted surfaces", garden_live_stencil.AGENT, garden_live_stencil.applied, garden_live_stencil.give),
+    Upgrade("Authored surface routes", garden_live_stencil.LAW_AGENT, garden_live_stencil.laws_applied, garden_live_stencil.author_routes),
 ]
 
 

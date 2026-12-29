@@ -15,6 +15,8 @@ Zach asked to paint the clickable shape itself. In **Run Garden Room → Edit Pa
 3. Press **Done**. Click the dot or ring to choose the pigment. Try the center. It leaves the pigment alone.
 4. Keep drawing if you like. Cut took a snapshot. Use **Save & Home** to keep the painting and button shapes for next time.
 
+If **Awaiting surface** stays visible, the request went out and the room has no completion receipt yet. Check for **Shape applied** or **Round restored** before relying on the change. [How the Laws route the request](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#authored-surface-routes). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*
+
 ![Cut, Round and the live receipt](Garden_stencil_live.png)
 
 ![One painting cut into two separate pigment buttons, each keeping its own color](Garden_stencil_pair.png)

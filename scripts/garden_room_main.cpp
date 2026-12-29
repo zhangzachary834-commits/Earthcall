@@ -314,24 +314,20 @@ struct Session {
         if (dirty) bind();
         auto work=std::exchange(projections,{});
         if (release && fired.empty() && work.size()==1 && pressed.size()==1 &&
-            work.front().subject==pressed.front().subject && mgr.active().getIdentifier()=="PixelAtelier") {
+            work.front().subject==pressed.front().subject && work.front().subject) {
             auto* source=work.front().subject;
+            auto* receiver=dynamic_cast<Object*>(work.front().object);
+            const char* outcome="surface-projection-refused";
             try {
-                auto* queue=target("garden-stencil-cut");
-                const bool cut=source==queue;
-                require(cut || source==target("garden-stencil-round"),"Unexpected request");
-                auto id=std::get<std::string>(GardenProjection::read(*source,*queue,"liveTarget"));
-                auto* obj=dynamic_cast<Object*>(target(id));
-                require(obj && id.rfind("garden-orbit-",0)==0,"Unexpected destination");
-                GardenProjection::apply(*source,*queue,*obj,cut ? "cut" : "round");
-                PropertyPath::parse("displayName").setValue(*target("garden-stencil-status"),
-                    PropertyValue(std::string(cut ? "Shape applied" : "Round restored")));
+                require(receiver && source==target(source->getIdentifier()) &&
+                        receiver==target(receiver->getIdentifier()),"Unresolved surface participants");
+                outcome=GardenProjection::apply(*source,*receiver) ?
+                    "surface-projected" : "surface-projection-empty";
             } catch (const std::exception& e) {
                 lastRefusal=e.what();
                 std::cerr<<"Projection refused: "<<lastRefusal<<std::endl;
-                PropertyPath::parse("displayName").setValue(*target("garden-stencil-status"),
-                    PropertyValue(std::string(lastRefusal=="Blank painting" ? "Blank painting" : "Shape refused")));
             }
+            bus.publish(ECA::Event{outcome,source,receiver,std::time(nullptr)});
             return;
         }
         if (fired.empty()) {
