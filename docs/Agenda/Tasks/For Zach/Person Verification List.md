@@ -2,6 +2,8 @@
 
 ## One continuing Garden Room
 
+- [ ] In Edit Painting try [Leaves, Orbit and Nibs](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#switch-palettes-while-painting) on one page. Judge whether the compact dials and top strip are comfortable at drawing speed and whether switching adds noticeable delay. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*
+
 - [ ] Reopen [Run Garden Room](../../../../Run%20Garden%20Room.command) and try [the leaf palette, Undo and Redo arcs, and sculpture ribbons](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#the-button-garden-in-the-continuing-room). Judge whether the colors are easy to find after Insert and whether the openings feel natural at drawing speed. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:00 PST.*
 
 - [ ] Check that an ordinary Shape Garden close-up remains steady while browsing. If its source becomes unavailable, judge whether keeping the browsing position feels natural. Do not delete artwork for this check. [Removal was tested on copies](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#closing-a-view-when-its-source-disappears). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 20:16 PST.*

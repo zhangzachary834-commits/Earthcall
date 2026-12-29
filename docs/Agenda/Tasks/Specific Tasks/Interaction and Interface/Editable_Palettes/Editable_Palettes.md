@@ -4,6 +4,24 @@ For everyday painting open [Run Garden Room](../../../../../../Run%20Garden%20Ro
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## Switch palettes while painting
+
+Zach asked to integrate the earlier Button Garden designs with One Room. Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command) and choose **Edit Painting**. Use the buttons above the page controls. The first upgrade opens with Leaves. Save & Home records the arrangement for the next visit.
+
+![Three palette buttons above the page controls](Garden_choices.png)
+
+**Leaves** puts the pigments back on the stem. **Orbit** places six stones around the upper compass and up to seven around the lower one. **Nibs** gives the top edge to the pigments so the size buttons stay accessible below the canvas. The engraved slit is part of a nib. Its transparent corners let clicks through.
+
+![Native Orbit palette with moss out](Garden_orbit.png)
+
+![Native Nibs palette with a green second pigment](Garden_nibs.png)
+
+Choose a spectrum color and press Set slot, then click a stone. Find its color again in Nibs. Draw with it, switch to Leaves and undo. Try Insert and Remove with Fixed to reserve the moss position, then Flow to close it. Changing arrangements keeps your current brush and any armed Set slot. The arrangements change the palette only. The rest of the editor stays in place.
+
+See [shared pigment behavior and verification](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#three-arrangements-for-one-palette).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*
+
 ## The Button Garden in the continuing room
 
 Zach asked to bring the earlier designs into the latest Garden passes. Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command). One Room adds the controls during its next checked upgrade. The separate Herbarium experiment below remains a historical comparison.

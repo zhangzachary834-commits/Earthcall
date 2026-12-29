@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"scripts"))
 import garden_interface as garden
+import garden_layouts as layouts
 
 
 def evaluate(node, uv):
@@ -24,12 +25,14 @@ def evaluate(node, uv):
 
 class Controls(unittest.TestCase):
     def test_alpha_and_eligibility(self):
-        for field in [garden.cartouche, *(partial(garden.ribbon, direction=d) for d in (-1, 0, 1)),
+        for field in [layouts.stone, layouts.nib, garden.cartouche, *(partial(garden.ribbon, direction=d) for d in (-1, 0, 1)),
                       *(partial(garden.orbit, top=t) for t in (True, False)),
                       *(partial(garden.herb.leaf, left=t) for t in (True, False))]:
             with self.subTest(field=field):
                 w, h = 48, 28
-                if getattr(field, "func", None) == garden.herb.leaf:
+                if field in (layouts.nib, layouts.stone):
+                    texture = layouts.pigment_plate(w, h, field)
+                elif getattr(field, "func", None) == garden.herb.leaf:
                     texture = garden.herb.plate(w, h, field.keywords["left"])
                 else:
                     texture = garden.enamel(w, h, (.1, .2, .3), field)
@@ -60,6 +63,23 @@ class Controls(unittest.TestCase):
             model["children"] = children
             with self.assertRaisesRegex(ValueError, "pointer conditions"):
                 garden.follow_press(record, "atelier-undo", box())
+
+    def test_palette_seats_leave_canvas_and_neighbors_clear(self):
+        for coords in (layouts.strip, layouts.bearings):
+            seats = [coords(i) for i in range(13)]
+            for index, (x, y, w, h) in enumerate(seats):
+                if coords == layouts.strip:
+                    self.assertLessEqual(y+h, 60)
+                    self.assertTrue(190 <= x and x+w < 1075)
+                else:
+                    self.assertTrue(18 <= x and x+w <= 174 and 275 <= y and y+h < 638)
+                for a, b, aw, ah in seats[:index]:
+                    if coords == layouts.bearings:
+                        # Diagonal neighbors have overlapping bounding boxes.
+                        # Even the full inscribed disks must have a clear gap.
+                        self.assertGreater((x-a)**2+(y-b)**2, w*w)
+                    else:
+                        self.assertTrue(x+w <= a or a+aw <= x or y+h <= b or b+ah <= y)
 
     def test_opposed_openings(self):
         for u in (.05, .5, .95):

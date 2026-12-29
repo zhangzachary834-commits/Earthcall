@@ -921,6 +921,18 @@ Zach asked to bring the earlier interface studies into the current workshops. On
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:00 PST.*
 
+## Three arrangements for one palette
+
+Zach wanted the Button Garden studies brought into the continuing workshops. On base `0aeecbcbd`, [the next One Room upgrade](../../scripts/garden_layouts.py) gives Pixel Atelier [three live arrangements](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#switch-palettes-while-painting). Nibs moved to the upper edge to leave the canvas sizing controls alone. The two compass centers are decorative. Action and history controls stay put. Other editors retain their own interfaces.
+
+**Authored state.** The existing Set slot Object carries `arrangement`. Each original swatch still owns one `swatchColor`. Thirteen stones and thirteen nibs address those Properties through ordinary Maps. Three selector Objects and a compass backing complete the 30 additions. Existing slot order and the Flow, Fixed and inserted ranks feed the placement Laws. Hidden controls move offscreen. The upgrade adds 185 Laws, qualifies the old leaf placement conditions and patches Set slot handling. These are generated data in PixelAtelier, its Materials, the Law files, `garden-palettes.json` and the continuing upgrade ledger. Zach is recorded through the room's existing author identity and the generator is identified in the records. The launcher stages a checked copy with a sibling backup. No new C++ or separate playable edition.
+
+**Evidence and limits.** A single copy Map followed by a sequence failed the existing afterWrite contract. Grouped plain copies refused the RGB vector as unsupported storage. The final Laws request the vector write, then check all three stored components against the sample before tinting the three Materials and completing Set slot. A different denied color leaves Set slot armed. Equality proves a value, including a preexisting equal value, and cannot certify that a particular write was authorized. Later tint writes remain independently governed. Denial of an individual Material write can leave its appearance stale. Placement across controls is also not a single transaction. This pass makes no latency claim.
+
+**Reproduce.** With the prepared December 29 room and native probe, run [garden_layouts_walk.py](../../scripts/garden_layouts_walk.py) on its disposable copy. The walk checks repeated upgrade, compass and nib picking, refusal and retry, Flow and Fixed, then an Orbit stroke, Nibs undo, Leaves redo and all 1,024 cells after restart in Orbit. The earlier [interface walk](../../scripts/garden_interface_walk.py) retained 47 passing checks and the focused six Python suites passed 34 tests. The captures in the guide are native readbacks. The old Leaf fixture assumes its original visible count, colors and initial arrangement. Preserve that fixture when the inhabited room moves on.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -928,6 +940,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [Three arrangements for one palette](#three-arrangements-for-one-palette).** Live layout selection, shared colors and history. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*
 
 - **2026-12-29 · [The Button Garden in One Room](#the-button-garden-in-one-room).** Native controls and the history rectangle repair. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:00 PST.*
 
