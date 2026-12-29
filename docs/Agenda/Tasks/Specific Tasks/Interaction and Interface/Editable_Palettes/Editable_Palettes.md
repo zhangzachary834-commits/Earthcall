@@ -4,6 +4,26 @@ For everyday painting open [Run Garden Room](../../../../../../Run%20Garden%20Ro
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## Paint a button
+
+Zach asked to paint the clickable shape itself. In **Run Garden Room → Edit Painting**, start a new picture or use an existing one. Paint a ring with a separate dot in the corner. Leave the center untouched or use the eraser. White paint counts as ink.
+
+![Test painting made through native clicks](Garden_stencil_source.png)
+
+1. Choose **Mosaic → Arrange** and click the pigment stone you want to shape.
+2. Press **Cut painting**. Look for the reopen message. You can keep drawing. The last successful Cut or Round wins for the whole room.
+3. Press **Done → Save & Home**, quit Garden Room and reopen it. Return to **Edit Painting**. Click the dot or ring to choose the pigment. Try the center. It leaves the pigment alone.
+
+![Cut, Round and the request receipt](Garden_stencil_tools.png)
+
+![The result beside a round white pigment](Garden_stencil.png)
+
+The stone keeps its palette color. The whole canvas stretches across its dimensions on each Mosaic page and in Orbit. A blank cut leaves the previous surface intact. To undo the shape, select a solid part in **Arrange**, press **Round**, save and reopen. The size controls remain independent. Give tiny marks enough area to select comfortably.
+
+[How the two surfaces agree](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#painted-button-stencils).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:58 PST.*
+
 ## Shape a Mosaic stone
 
 Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command) → **Edit Painting** → **Mosaic**. Pick a numbered layout, press **Arrange**, then select a stone. Five controls appear above the canvas.

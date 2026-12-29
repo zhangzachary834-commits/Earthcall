@@ -969,6 +969,22 @@ The checked upgrade patches PixelAtelier, adds five controls and Materials, adds
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:23 PST.*
 
+## Painted button stencils
+
+Zach asked for the Pixel Atelier painting itself to determine button hits. On base `0a2eba80c`, Astra chose a snapshot shared across a pigment’s Mosaic pages and Orbit. [Native example and instructions](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#paint-a-button).
+
+**Capture.** [The First Mover](../../scripts/garden_stencil.py) adds Cut, Round and a receipt in PixelAtelier. The selected stone identifier, intent, dimensions and immutable field archive key publish together through the existing Law executor. A plain grouped vector copy refused as unsupported in the first trial. The existing `fieldToArchive` codec let us use the same checked archive as undo. A denied imprint write refused the group. One pending request survives save. Later strokes leave its source intact.
+
+**Opening.** [One Room](../../scripts/garden_one_room.py) checks pending work under the existing room lock and publishes through its backup and copy path. This is a trusted offline First Mover edit. Runtime transfer admission covers the request. The offline editor does not replay TransferPolicy for the destination. There is no new C++. Live authorized publication of a general field to both a texture and a hit region remains open.
+
+**Geometry.** Each painted horizontal run becomes a closed UV box. The maximum of its four signed edge distances accepts points inside. The minimum across boxes accepts their union. Erased paper contributes no box. The same mask supplies white texels for material tint and transparent holes. Boundaries belong to ink. Native filtering and pointer sampling can differ at subpixel edges. A blank mask leaves the old shape intact. Round restores the original plate and region held in `garden-stencil.json`.
+
+**Restart finding.** A 96-square plate on an 84-resolution Object looked correct for one visit. [Object::setTextureResolution](../../src/ConstructedBeing/Singular/Object/ObjectRender.cpp) resampled it onto a different material, breaking the named tint path. We now match both resolution declarations and use a square multiple of both cell counts. The largest permitted coprime pair 31 × 32 needs a 992-square plate. A checkerboard can produce 512 runs. Costs at those extremes remain unmeasured.
+
+**Evidence.** [Disposable native walk](../../scripts/garden_stencil_walk.py) takes a fresh stage directory and Garden hand executable. With default seats it paints a 16-square ring and corner, denies the final write, retries, paints the center after Cut and saves. On restart the center shows background and misses while the rim and isolated corner hit. After Round and another restart the center hits and corner misses. The walk checks framebuffer samples and hovered identifiers. Separate generator checks cover blank and rectangular masks. No claim of a lower button acting through a hole or of Person acceptance.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:58 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -976,6 +992,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [Painted button stencils](#painted-button-stencils).** Archived Cut, Round, native pixels and picking. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:58 PST.*
 
 - **2026-12-29 · [Editable geometry](#editable-mosaic-geometry).** Independent stone dimensions, native picking and migration. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:23 PST.*
 
