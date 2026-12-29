@@ -38,6 +38,7 @@ import garden_continuity as room
 import garden_invite as g
 import garden_living_ink as living
 import garden_palette
+import garden_interface
 import garden_room
 import home_swatch_trial as sw
 import living_ink as ink
@@ -66,6 +67,7 @@ UPGRADES = [
     Upgrade("Sculpture close-up", garden_closeup.AGENT, garden_closeup.applied, garden_closeup.install),
     Upgrade("Live sculpture browsing", garden_closeup.LIVE_AGENT, garden_closeup.live, garden_closeup.synchronize),
     Upgrade("Close-up source visibility", garden_closeup.WATCH_AGENT, garden_closeup.guarded, garden_closeup.guard),
+    Upgrade("Herbarium, history arcs and sculpture ribbons", garden_interface.AGENT, garden_interface.applied, garden_interface.give),
 ]
 
 

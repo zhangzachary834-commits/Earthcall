@@ -71,6 +71,13 @@ def sparse(stage, exe):
                     for x,n in [(510,3),(510,11),(510,59),(510,3),(350,59),(350,11),(350,3),(350,59)]:
                         select(x,n)
                     print('PASS both sparse directions and wrap')
+                    if one.garden_interface.applied(root):
+                        for x,y in [(424,614),(449,614),(595,595)]:
+                            h.click(x,y)
+                            require(h.value('@room-show.serial') == 59 and
+                                    h.value('@solid-closeup.position.y') > 0,
+                                    'A ribbon notch or empty seal corner caught the click')
+                        print('PASS both ribbon notches and the seal corner')
                     before = read('solid-closeup.color')
                     h.shot(stage/'before.raw')
                     h.tell('deny solid-closeup color')

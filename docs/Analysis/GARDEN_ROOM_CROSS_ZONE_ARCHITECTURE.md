@@ -909,6 +909,18 @@ For the Garden Room I compared 305 Atelier Law bodies across disposable seeds wi
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-28 21:36 PST.*
 
+## The Button Garden in One Room
+
+Zach asked to bring the earlier interface studies into the current workshops. On base `d57270244`, [One Room](../../scripts/garden_one_room.py) now applies a [First Mover upgrade](../../scripts/garden_interface.py) after the visibility guard. [Native captures and play instructions](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#the-button-garden-in-the-continuing-room) show 13 leaf slots including optional moss, eight palette controls, two history arcs and three sculpture controls. Existing positions, identities, shelf ordering and publication Laws remain in place. No new C++ was required.
+
+**The hole that still undid a stroke.** The first test clicked inside the visually open upper arc at (1142, 170) and page five changed. The legacy tools read normalized pointer rectangles directly. We now replace just those four comparisons in each tool with the native press identity. This preserves the canvas, chrome, lock, left-down and history conditions. Starting a press elsewhere and dragging onto the arc no longer initiates an undo. The lower opening is tested at (1142, 212). A changed legacy predicate stops the upgrade for review.
+
+**Storage and scope.** The checked copy adds a stem and dedicated Materials in PixelAtelier and ShapeGarden. Existing Materials stay intact. Thirteen Set slot Laws now tint their leaves using the saved swatch color without overwriting the alpha mask. The author is Zach under the existing room identity. Agent provenance is in the upgrade record, `garden-interface.json`, new Materials and patched Law records. The stem uses the original Herbarium attribution. The existing launcher retains a sibling `before-upgrade-*` backup. This pass exercised copies only.
+
+**Reproduction.** Run `python3 -B tests/zones/garden_interface_test.py` for sampled AST and alpha agreement, orientation and gate checks. Run [garden_interface_walk.py](../../scripts/garden_interface_walk.py) with the native hand probe and December 27 fixtures for two upgraded copies and a fresh Living Ink/Reflow join. The walk checks repeated upgrades, tint and stroke through restart, gaps at 3/11/59, denial and recovery, withdrawal, both notches, the seal corner, and the page 5/6 history sequence. The math is sampled into each texture at authoring time. Editing a field later still requires rebuilding its plate. Native timing, Person acceptance, other studios and switching complete layouts remain open.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:00 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -916,6 +928,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [The Button Garden in One Room](#the-button-garden-in-one-room).** Native controls and the history rectangle repair. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:00 PST.*
 
 - **2026-12-28 · [One source and independent recipients](#one-source-and-independent-recipients).** Reusable view Laws and a denied chess revision. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-28 21:36 PST.*
 

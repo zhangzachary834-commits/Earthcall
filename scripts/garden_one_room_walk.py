@@ -46,7 +46,12 @@ def test(stage, exe):
                     verify(current+1)
                     h.click(730, 214)
                 verify(current)
+                # The dial has a real opening, even within the original bounds.
+                h.click(1142, 170)
+                verify(current)
                 h.click(1120, 132)
+                verify(current, "undo")
+                h.click(1142, 212)
                 verify(current, "undo")
                 h.click(1120, 224)
                 verify(current)

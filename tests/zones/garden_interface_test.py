@@ -1,0 +1,75 @@
+"""Zach's Button Garden. Sample emitted field data independently of the plate compiler.
+Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-29 00:58 PST.
+"""
+import base64
+from functools import partial
+import operator
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"scripts"))
+import garden_interface as garden
+
+
+def evaluate(node, uv):
+    op = node["op"]
+    if op == 0:
+        return node["scalarForm"]["terms"][0]["c"]
+    if op == 1:
+        return uv[node["var"]]
+    operation = {4: operator.add, 5: operator.sub, 6: operator.mul, 25: abs}[op]
+    return operation(*(evaluate(child, uv) for child in node["children"]))
+
+
+class Controls(unittest.TestCase):
+    def test_alpha_and_eligibility(self):
+        for field in [garden.cartouche, *(partial(garden.ribbon, direction=d) for d in (-1, 0, 1)),
+                      *(partial(garden.orbit, top=t) for t in (True, False)),
+                      *(partial(garden.herb.leaf, left=t) for t in (True, False))]:
+            with self.subTest(field=field):
+                w, h = 48, 28
+                if getattr(field, "func", None) == garden.herb.leaf:
+                    texture = garden.herb.plate(w, h, field.keywords["left"])
+                else:
+                    texture = garden.enamel(w, h, (.1, .2, .3), field)
+                props = {}
+                obj = dict(objectID="sample", authoredProperties=props)
+                doc = dict(world=dict(objects=[obj]), materials=[])
+                garden.dress(doc, "sample", field, texture, [1., 1., 1.])
+                ast = props["interaction.region"]["v"]["astDefinition"]["pieces"][0]["mathNode"]
+                alpha = base64.b64decode(doc["materials"][0]["faceTextures"][0]["pixelsB64"])[3::4]
+                self.assertEqual(set(alpha), {0, 255})
+                self.assertEqual(alpha, bytes(255 if evaluate(ast, {"u": (i+.5)/w, "v": (j+.5)/h}) <= 0
+                                              else 0 for j in range(h) for i in range(w)))
+                with self.assertRaisesRegex(ValueError, "Existing authored"):
+                    garden.dress(doc, "sample", field, texture, [1., 1., 1.])
+
+    def test_only_the_legacy_box_is_retired(self):
+        def box():
+            return garden._pointer_in_rect(.84, .153, .945, .247)
+        old = box()
+        enabled = garden.palette.eq("canUndo", True)
+        model = dict(kind=3, children=[old, enabled])
+        record = {"law": {"conditionModel": model}}
+        garden.follow_press(record, "atelier-undo", box())
+        self.assertEqual(model["children"], [
+            dict(kind=3, children=box()["children"][:3]+[
+                garden.palette.eq("@interaction-channel.pressedId", "atelier-undo")]), enabled])
+        for children in ([enabled], [box(), box()], [garden._pointer_in_rect(.1, .1, .2, .2)]):
+            model["children"] = children
+            with self.assertRaisesRegex(ValueError, "pointer conditions"):
+                garden.follow_press(record, "atelier-undo", box())
+
+    def test_opposed_openings(self):
+        for u in (.05, .5, .95):
+            for y in (.1, .5, .9):
+                self.assertAlmostEqual(garden.ribbon(u, y, 1), garden.ribbon(1-u, y, -1))
+                self.assertAlmostEqual(garden.orbit(u, y, True), garden.orbit(u, 1-y, False))
+        self.assertGreater(garden.orbit(.5, .9, True), 0)
+        self.assertGreater(garden.ribbon(.05, .5, 1), 0)
+        self.assertLess(garden.ribbon(.95, .5, 1), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

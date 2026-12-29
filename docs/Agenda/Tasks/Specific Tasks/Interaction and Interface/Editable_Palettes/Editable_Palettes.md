@@ -4,6 +4,28 @@ For everyday painting open [Run Garden Room](../../../../../../Run%20Garden%20Ro
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## The Button Garden in the continuing room
+
+Zach asked to bring the earlier designs into the latest Garden passes. Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command). One Room adds the controls during its next checked upgrade. The separate Herbarium experiment below remains a historical comparison.
+
+| Pixel Atelier | Shape Garden |
+|---|---|
+| ![Upper Undo and lower Redo arcs with an open middle](Garden_history.png) | ![Outward browsing ribbons and an oval Close seal](Garden_ribbons.png) |
+
+**Edit Painting.** Pick a leaf, draw a stroke, then use the upper arc for Undo and lower arc for Redo. The openings inside the arcs should do nothing. Insert adds moss. Try Flow and Fixed after Remove. Select a color on the spectrum and use Set slot on a leaf. Its veins should survive recoloring and Save & Home. The leaf orientation follows its original identity through reflow.
+
+<details><summary>See the native palette with moss withdrawn</summary>
+
+![The spectrum, Set slot, gold stem and editable pigments](Garden_branch.png)
+
+</details>
+
+**Shape Garden.** The Print Shop's opposing directions now follow the surviving sculptures. Previous and Next point away from each other. Pressing the cutout of either ribbon should leave the selection alone. Close dismisses the representation. All three images are details of native frame captures on disposable copies.
+
+**For authors.** [The integration](../../../../../../scripts/garden_interface.py) keeps control identities and placement. It draws on the Herbarium branch, Observatory history arcs and Print Shop arrows in a single arrangement. The browser study remains the place to switch among three full layouts. When changing a silhouette, check every Law that reads pointer coordinates directly. Those reads can bypass a perfectly good pick field. See the [implementation and evidence](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#the-button-garden-in-one-room).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:00 PST.*
+
 ## Native Herbarium
 
 Zach commissioned the first native experiment after the council and Sun's [native picker](../../../../../audits/NATIVE_2D_INTERACTION_REGION_2026-12-26.md). Double-click [Try Herbarium.command](../../../../../../scripts/Try%20Herbarium.command) in scripts, then choose Edit Painting. The left palette has twelve leaves. Insert adds moss in the second place. Press + to see all thirteen. Fixed preserves a vacancy on Remove, Flow compacts. A leaf carries its orientation with it. Choose a spectrum color, press Set slot, then a leaf. Try a transparent corner before selecting its center. Save & Home keeps changes **only in this trial**.
