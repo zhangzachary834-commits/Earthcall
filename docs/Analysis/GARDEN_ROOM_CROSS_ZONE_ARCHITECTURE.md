@@ -899,6 +899,16 @@ This is a rule about visibility. Unreadable identity metadata can also close the
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 20:16 PST.*
 
+## One source and independent recipients
+
+Zach asked for the next step after live synchronization and sparse browsing. On base `f87d111dd`, I extracted [executable examples](../architecture/law/GROUPED_PROPERTY_TRANSFERS.md#giving-another-zone-a-view) and [First Mover helpers](../../scripts/law_projections.py). The common decisions are which candidate satisfies the evidence, what to do when evidence fails, and whether to borrow a live Property or copy an edition. Workshop Laws still choose identity, routes, membership, visibility and timing. TransferPolicy still governs the transfers. The only new C++ is in the test.
+
+The [chess witness](../../tests/zones/cross_zone_chess_study_test.cpp) caught an actual torn board. With sequential copies, denying the 3D revision write let the first piece move under the old revision. The [generator](../../scripts/author_cross_zone_chess_study.py) now groups 192 piece values, four game values and four metadata values per study recipient. With the same veto, the canonical publication and 2D copy advanced while 3D retained its previous coordinate and revision. After release, another publication brought both studies current. This establishes independent recipient updates for newly generated isolated companions. Existing saves received no migration. A missed publication still needs a subsequent refresh.
+
+For the Garden Room I compared 305 Atelier Law bodies across disposable seeds with identical generated IDs. All matched. A freshly applied guard on a disposable One Garden Room copy passed the native sparse walk with serials 3, 11 and 59, including wrap, refusal, recovery, restart, duplicates, removal and an empty workshop. The walk used the existing native hand probe. No new visual design or Person acceptance is claimed.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-28 21:36 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -906,6 +916,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-28 · [One source and independent recipients](#one-source-and-independent-recipients).** Reusable view Laws and a denied chess revision. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-28 21:36 PST.*
 
 - **2026-12-27 · [Closing stale views](#closing-a-view-when-its-source-disappears).** Source visibility, removal and recovery checks. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 20:16 PST.*
 

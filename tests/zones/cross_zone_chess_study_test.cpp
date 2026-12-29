@@ -252,6 +252,40 @@ void exercise(const std::string& mode) {
         return;
     }
 
+    // Zach's cross-Zone projection pass. Deny a late destination while a
+    // coordinate changes. The other lane may still accept the publication.
+    // Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-28 21:32 PST.
+    if (mode == "--denied-consumer") {
+        request(app, adapter, prefix + "-requested");
+        auto& blocked = object(zone(app, "chess-study-3d"), "chess-study-3d-artifact");
+        auto& peer = object(zone(app, "chess-study-2d"), "chess-study-2d-artifact");
+        const auto revision = integer(canonical, "revision");
+        const auto x = integer(blocked, "p0.gridX");
+        require(revision == initialRevision + 1 && integer(blocked, "revision") == revision,
+                "consumer received the baseline");
+        auto& piece = object(source, std::get<std::string>(read(canonical, "pieceIdentity.0")));
+        const int moved = (x + 1) % 8;
+        require(PropertyPath::parse("gridX").setValue(piece, PropertyValue(moved)) == PropertyPath::PathResult::Ok,
+                "change a source coordinate on the scratch game");
+        PolicyRule deny;
+        deny.targetBearer = &blocked;
+        deny.pathPattern = "revision";
+        deny.op = AccessOp::Write;
+        deny.allow = false;
+        TransferPolicy::instance().addPolicyRule(deny);
+        request(app, adapter, prefix + "-requested");
+        require(integer(canonical, "revision") == revision + 1 &&
+                integer(peer, "revision") == revision + 1 && integer(peer, "p0.gridX") == moved,
+                "canonical publication and independent peer advanced");
+        require(integer(blocked, "revision") == revision && integer(blocked, "p0.gridX") == x,
+                "denied revision preserves previous coordinates");
+        TransferPolicy::instance().clearPolicyRules();
+        request(app, adapter, prefix + "-requested");
+        verifyArtifacts(app, canonical, source, stateId, revision + 2);
+        std::cout << checks << " denied-consumer checks passed\n";
+        return;
+    }
+
     if (mode == "--denied-publish") {
         // Publish valid baseline revision first, then deny writing one canonical field via TransferPolicy.
         request(app, adapter, prefix + "-requested");
@@ -399,7 +433,7 @@ int main(int argc, char** argv) {
             return 0;
         }
         Scratch scratch;
-        for (const auto* mode : {"--3d", "--2d", "--reload", "--missing-piece", "--denied-publish",
+        for (const auto* mode : {"--3d", "--2d", "--reload", "--missing-piece", "--denied-publish", "--denied-consumer",
                                  "--gesture-baseline-3d", "--gesture-bridge-3d",
                                  "--gesture-baseline-2d", "--gesture-bridge-2d"}) {
             const auto command = quote(fs::absolute(argv[0]).string()) + " " + mode + " " + quote(scratch.path.string());

@@ -24,6 +24,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from author_basic_material_color_picker import object_2d  # noqa: E402
+from law_projections import any_object, snapshot, unverified
 from law_transfers import cell  # noqa: E402
 from home_swatch_trial import tool_document  # noqa: E402
 
@@ -219,7 +220,7 @@ def build(root):
             "status": "not-invoked",
         }
         other_state = next(state for _, other, state in SOURCES if other != zid)
-        active_state = lambda name: {"kind": 9, "beingKind": 1, "children": [identity(name)]}
+        active_state = lambda name: any_object(identity(name))
         available = all_of(
             active_state(state_id),
             {"kind": 5, "children": [active_state(other_state)]},
@@ -281,7 +282,7 @@ def build(root):
             event=f"chess-study-{lane}-verify")
 
         outputs[f"laws/{unavailable_id}/law.json"] = law(
-            unavailable_id, adapter, all_of(subject, {"kind": 5, "children": [available]}),
+            unavailable_id, adapter, unverified(subject, evidence=available),
             [set_value("status", "source-or-record-unavailable")],
             event=f"chess-study-{lane}-requested")
 
@@ -293,9 +294,13 @@ def build(root):
         )
         outputs[f"laws/{consume_id}/law.json"] = law(
             consume_id, adapter, consumer_condition,
-            [cell(artifact_path(key), canonical_path(key), "copy") for key in {**fields, **metadata}],
+            # Each lane can refuse independently. A blocked revision must not
+            # leave new coordinates behind under the previous revision.
+            [snapshot({**fields, **metadata}, artifact_path, canonical_path)],
             event="chess-study-snapshot-published")
 
+        outputs[f"laws/{consume_id}/law.json"]["injected_by"] += (
+            " / Codex GPT-6.3 Astra 01a1fc29-5539-7f12-bc32-783dde165cfc 2026-12-28 21:33 PST")
         relations = [relation(adapter, RECORD, "chess-study-publishes-into"),
                      relation(adapter, zid, "chess-study-observes-zone"),
                      relation(artifact, RECORD, "chess-study-artifact-of")]

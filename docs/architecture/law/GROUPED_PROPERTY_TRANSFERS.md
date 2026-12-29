@@ -64,6 +64,36 @@ The helper borrows into the proposed view and copies the supplied path strings. 
 * **Disclose a missing operation before writing C++.** Follow [Zach’s rule](../../AGENT_COMPASS.md#disclosing-a-gap-in-the-general-architecture). Never silently substitute a sequential fallback.
 * **Where a slot may not exist yet, make it first with a value that changes nothing seen, and clear old slots only in `then`.** The helper cannot make those acts atomic, but this order leaves nothing half-done to see. [Living Ink's arrival](../../../scripts/living_ink.py) does it for a Screen with both slots, one, or neither, and its [walk](../../../scripts/living_ink_walk.py) refuses the last write in three prior states. Granting a slot that exists skips TransferPolicy, so grant only what is missing. *(Claude Opus 5.6, 2026-12-24.)*
 
+## Giving another Zone a view
+
+Zach asked how another workshop can inherit what we built. [law_projections.py](../../../scripts/law_projections.py) emits ordinary Law trees. Start with two decisions. What evidence identifies a qualifying source? Should this recipient follow a live value or keep a complete edition?
+
+Put the comparisons inside **one** search. Two separate searches could find the right number on one Object and the right key on another. Add the workshop’s own eligibility conditions as positional arguments. Use `source_match` directly when the Law already runs on each candidate.
+
+    >>> from law_projections import any_object, observe_then, snapshot
+    >>> found = any_object(equal_paths=[("serial", "@view.number"), ("key", "@view.selected")])
+    >>> len(found["children"][0]["children"])
+    2
+
+Existence alone establishes neither uniqueness nor permission. Author the participant, route, membership and duplicate handling separately. Use `unverified(recipient_condition, evidence=found)` to scope a fallback. Shape Garden hides an unverified preview. A study can report unavailability while retaining its last edition. Neither observation proves deletion.
+
+For live borrowing, confirm only after a successful weak binding. The Relation must already resolve under the authored scope. The confirmation has its own failure semantics.
+
+    >>> event = dict(kind=10, eventType="view-bound", publishSubject="view")
+    >>> live = observe_then("preview", "@viaZone(provider).work.field", event)
+    >>> live["afterWrite"][0]["bindings"]["_cell_src"]["mode"]
+    'weak'
+
+For a copied edition, include the version in the same group. Supply plain paths accepted by `bind_together`. Resolve indirect participants separately. Repeat per independently governed recipient.
+
+    >>> edition = snapshot(["position", "revision"], lambda k: k, lambda k: "@study." + k)
+    >>> [write["path"] for write in edition["bindTogether"]]
+    ['position', 'revision']
+
+[Chess study](../../../scripts/author_cross_zone_chess_study.py) exercises this with 200 fields per recipient. Run `build/cross_zone_chess_study_test` after building that target. Its denied-consumer phase blocks a revision, checks both boards and publishes again after release. Grouping covers one recipient’s writes. Independent publications, later actions and disk saves each have their own boundaries.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-28 21:36 PST.*
+
 ## Reproduce the evidence
 
 Run `python3 -B tests/law/law_transfers_test.py` for authoring checks. Follow the [build guide](../../BUILD_AND_ENVIRONMENT.md) to build and run `action_model_test` for native veto, stale binding and lifetime cases. With the Garden Room desktop prerequisites, `python3 -B scripts/garden_room.py --atomic --verify --verify-canvas` runs the isolated Screen experiment. The Chess Conservatory [authoring example](../../../scripts/author_chess_conservatory.py) uses the same helper for Folio snapshots. Generating its Laws does not verify a playable chess session.
