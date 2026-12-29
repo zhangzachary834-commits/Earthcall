@@ -4,6 +4,18 @@ For everyday painting open [Run Garden Room](../../../../../../Run%20Garden%20Ro
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## Keep three Mosaic arrangements
+
+Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command) → **Edit Painting** → **Mosaic**. The three numbers below the stones select different arrangements of the same pigments. Angle brackets show which one is active. Each starts with a copy of your existing positions. **Set slot** changes a pigment everywhere. When Set slot is waiting for a choice, the page buttons give way to **Cancel change**.
+
+Try **2** → **Arrange** → click a stone → click an empty ring → **Done**. Press **1** to return to the original arrangement, then **2** to see your edit. You can switch during Arrange too. Finish a move before switching if you want to keep it. A successful switch releases the gold selection ring. **Save & Home** keeps all three layouts and the active number. Painting pages have their own separate controls.
+
+![Native Mosaic with page 3 selected and the white pigment moved into the middle](Garden_mosaic_pages.png)
+
+Zach requested the next step in authoring the interface. Astra chose three numbered pages to keep the controls within the existing palette area. [Transfer and verification notes](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#three-saved-mosaic-arrangements).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 03:34 PST.*
+
 ## Arrange your own Mosaic
 
 Zach wanted to author how controls are organized. Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command), choose **Edit Painting**, then **Mosaic** above Undo.
@@ -15,7 +27,7 @@ Zach wanted to author how controls are organized. Open [Run Garden Room](../../.
 3. Press **Done**. Your visibility settings return. Selecting a stone now chooses its pigment again. Set slot still edits the shared color.
 4. **Save & Home** keeps your placements. Leaves, Orbit and Nibs keep their own positions. In Mosaic, a hidden pigment keeps its place until you show it again.
 
-![Native Mosaic editing view with the black stone selected](Garden_mosaic.png)
+![First Mosaic prototype before page controls, with the black stone selected](Garden_mosaic.png)
 
 The grid gives each stone a fixed home. Arrange and Done occupy the space normally used by Flow and Fixed. This first editor changes positions within a 3 × 7 region. Shape, palette capacity and the other controls remain authored in the room recipe. [Mechanism and native checks](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#authoring-a-fourth-arrangement-in-pixel-atelier).
 

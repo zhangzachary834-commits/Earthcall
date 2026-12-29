@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"scripts"))
 import garden_interface as garden
 import garden_layouts as layouts
 import garden_mosaic as mosaic
+import garden_mosaic_pages as pages
 
 
 def evaluate(node, uv):
@@ -100,6 +101,34 @@ class Controls(unittest.TestCase):
         self.assertIn(255, halo)
         for i, opacity in enumerate(ring):
             self.assertEqual(bool(opacity), layouts.stone((i%84+.5)/84, (i//84+.5)/84) <= 0)
+
+    def test_page_seeds_keep_custom_positions_and_are_independent(self):
+        def point(i):
+            x, y = mosaic.seat(i)
+            return dict(seatX=mosaic.number(x), seatY=mosaic.number(y))
+        stones = [point(i) for i in reversed(mosaic.START)]
+        pages.seed_positions(stones)
+        for stone in stones:
+            for page in pages.PAGES:
+                for axis in "XY":
+                    self.assertEqual(stone["seat"+page+axis], stone["seat"+axis])
+                    self.assertIsNot(stone["seat"+page+axis], stone["seat"+axis])
+        for invalid in [[point(4), point(4)], [point(21)], [dict(point(1), seat1X=mosaic.number(1))]]:
+            with self.assertRaises(ValueError):
+                pages.seed_positions(invalid)
+
+    def test_page_switch_groups_all_seats_and_no_pigments(self):
+        for old in pages.PAGES:
+            for new in pages.PAGES:
+                if old == new:
+                    continue
+                group = pages.exchange([str(i) for i in range(13)], old, new)
+                backup, after = group["afterWrite"]
+                install, = after["children"]
+                self.assertEqual(len(backup["bindTogether"]), 26)
+                self.assertEqual(len(install["bindTogether"]), 31)
+                for key in ("swatchColor", "brush", "canvas", "shown"):
+                    self.assertNotIn(key, str(group))
 
     def test_opposed_openings(self):
         for u in (.05, .5, .95):

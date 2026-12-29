@@ -41,6 +41,7 @@ import garden_palette
 import garden_interface
 import garden_layouts
 import garden_mosaic
+import garden_mosaic_pages
 import garden_room
 import home_swatch_trial as sw
 import living_ink as ink
@@ -72,6 +73,7 @@ UPGRADES = [
     Upgrade("Herbarium, history arcs and sculpture ribbons", garden_interface.AGENT, garden_interface.applied, garden_interface.give),
     Upgrade("Palette arrangements", garden_layouts.AGENT, garden_layouts.applied, garden_layouts.give),
     Upgrade("Arrange Mosaic", garden_mosaic.AGENT, garden_mosaic.applied, garden_mosaic.give),
+    Upgrade("Three Mosaic pages", garden_mosaic_pages.AGENT, garden_mosaic_pages.applied, garden_mosaic_pages.give),
 ]
 
 

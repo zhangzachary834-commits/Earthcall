@@ -46,3 +46,24 @@ def snapshot(fields, destination, source):
     if isinstance(fields, str):
         raise ValueError('Supply a sequence of field names')
     return bind_together(*(cell(destination(key), source(key), 'copy') for key in fields))
+
+
+def switch_snapshot(fields, live, outgoing, incoming, *, publish=()):
+    """Refresh the active page's backup before publishing the next page.
+
+    The live values remain authoritative until the second group commits.
+    A publication refusal can leave a newer backup, never an active page
+    assembled from two snapshots. Use distinct inline scalar slots.
+    Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-29 03:31 PST.
+    """
+    if isinstance(fields, str):
+        raise ValueError("Supply a sequence of field names")
+    paths = [(live(k), outgoing(k), incoming(k)) for k in fields]
+    names = {path for row in paths for path in row}
+    if not paths or len(names) != 3*len(paths):
+        raise ValueError("Use separate slots for live, outgoing and incoming values")
+    publish = tuple(publish)
+    if any(action.get("path") in names for action in publish):
+        raise ValueError("Publication metadata would overwrite a snapshot field")
+    install = bind_together(*(cell(dst, src, "copy") for dst, _, src in paths), *publish)
+    return bind_together(*(cell(dst, src, "copy") for src, dst, _ in paths), then=[install])

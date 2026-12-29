@@ -2,6 +2,8 @@
 
 ## One continuing Garden Room
 
+- [ ] Try [Mosaic pages 1, 2 and 3](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#keep-three-mosaic-arrangements). Check whether the active number is clear, especially while arranging stones or returning from Set slot. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 03:34 PST.*
+
 - [ ] In [Mosaic](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#arrange-your-own-mosaic), try Arrange, click a stone and an empty ring, then press Done. Judge whether the highlight makes the next click clear, whether showing hidden pigments during arrangement feels right, and whether moving a stone feels responsive. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
 
 - [ ] In Edit Painting try [Leaves, Orbit and Nibs](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#switch-palettes-while-painting) on one page. Judge whether the compact dials and top strip are comfortable at drawing speed and whether switching adds noticeable delay. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*

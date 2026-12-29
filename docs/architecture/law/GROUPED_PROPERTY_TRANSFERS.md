@@ -94,6 +94,23 @@ For a copied edition, include the version in the same group. Supply plain paths 
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-28 21:36 PST.*
 
+## Switch between editable snapshots
+
+Zach asked for further in-room palette authoring. [Mosaic pages](../../../scripts/garden_mosaic_pages.py) use this recipe for coordinates. Give the active view live scalar slots and reserve separate backing slots per page. In the Law condition check that the outgoing page really is active and the incoming page differs.
+
+    >>> from law_projections import switch_snapshot
+    >>> action = switch_snapshot(["x", "y"], str, "first.{}".format, "second.{}".format,
+    ...                          publish=[cell("active", "requested", "copy")])
+    >>> backup, follow = action["afterWrite"]
+    >>> [a["path"] for a in backup["bindTogether"]]
+    ['first.x', 'first.y']
+    >>> [a["path"] for a in follow["children"][0]["bindTogether"]]
+    ['x', 'y', 'active']
+
+The first group refreshes the outgoing backup. Only success admits the second group, which replaces the live values and the page identity together. A late refusal can leave a fresher backup. The active view remains authoritative. Use this recipe when refreshing a backup independently is acceptable. Keep live, outgoing and incoming paths distinct, check semantic validity before admission, and retain the usual native alias, slot type and permission checks. The helper cannot establish those facts from path spellings alone.
+
+*Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-29 03:33 PST.*
+
 ## Reproduce the evidence
 
 Run `python3 -B tests/law/law_transfers_test.py` for authoring checks. Follow the [build guide](../../BUILD_AND_ENVIRONMENT.md) to build and run `action_model_test` for native veto, stale binding and lifetime cases. With the Garden Room desktop prerequisites, `python3 -B scripts/garden_room.py --atomic --verify --verify-canvas` runs the isolated Screen experiment. The Chess Conservatory [authoring example](../../../scripts/author_chess_conservatory.py) uses the same helper for Folio snapshots. Generating its Laws does not verify a playable chess session.

@@ -947,6 +947,16 @@ Run [garden_mosaic_walk.py](../../scripts/garden_mosaic_walk.py) with the Decemb
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
 
+## Three saved Mosaic arrangements
+
+On base `9f0eed220`, Zach asked for the next step in interface authorship. [Three numbered pages](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#keep-three-mosaic-arrangements) share the same 13 pigments, brush, visibility rules and painting history. Only the stone positions vary by page. The [checked upgrade](../../scripts/garden_mosaic_pages.py) validates the existing coordinate pairs against the 21 Mosaic seats, refuses duplicates, and initializes three separate copies. It patches PixelAtelier with three controls, their Materials, the selector and backing Properties, 12 Laws, `garden-mosaic-pages.json` and the upgrade ledger. The existing room identity records Zach as author and the generator identifies Codex. Development used disposable copies. Normal launch retains a sibling backup.
+
+**Which values are current?** Read the active arrangement from each stone’s `seatX` and `seatY`. Its numbered backing slots can lag while it is active. For inactive pages the numbered slots hold the latest arrangement. The [reusable switch recipe](../architecture/law/GROUPED_PROPERTY_TRANSFERS.md#switch-between-editable-snapshots) copies all 26 live coordinates to the outgoing backup. Only success admits the 31 writes that install the incoming coordinates, active page, selection, prompt and two button labels together. A denied install may leave a refreshed backup. Subsequent renderer placement and disk persistence have separate boundaries. The upgrade validates initial positions. Arbitrary later Law edits to the backing slots do not pass through the Mosaic editor’s placement checks.
+
+**Witness.** [The native walk](../../scripts/garden_mosaic_pages_walk.py) uses a pre-page copy of the continuing room. It checks actual denial diagnostics for `garden-orbit-12.seat1Y` and `garden-orbit-12.seatY`, the complete outgoing backup and all active pairs, pending selection, successful retry, six directed switches, Cancel change, brush, painting and cold restart on page 3. All three arrangements returned. There is no new C++. Page naming, more than three arrangements, performance and Person acceptance remain open.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 03:34 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -954,6 +964,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [Three saved arrangements](#three-saved-mosaic-arrangements).** Independent positions with shared pigments and a two-stage switch. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 03:34 PST.*
 
 - **2026-12-29 · [Mosaic](#authoring-a-fourth-arrangement-in-pixel-atelier).** In-room position editing and denial recovery. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
 

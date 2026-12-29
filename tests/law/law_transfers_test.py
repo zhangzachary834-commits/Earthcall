@@ -75,6 +75,20 @@ class Transfers(unittest.TestCase):
             with self.assertRaises(ValueError):
                 invalid()
 
+    def test_switch_snapshot_guards_publication(self):
+        page = views.switch_snapshot(iter(["x", "y"]), str, "a.{}".format, "b.{}".format,
+                                     publish=iter([cell("active", "next", "copy")]))
+        backup, continuation = page["afterWrite"]
+        install, = continuation["children"]
+        self.assertEqual(backup["bindTogether"], [cell("a."+k, k, "copy") for k in "xy"])
+        self.assertEqual(install["bindTogether"], [cell(k, "b."+k, "copy") for k in "xy"] +
+                         [cell("active", "next", "copy")])
+        for fields, old, new, meta in [
+                ([], "a", "b", []), (["x"], "a", "a", []), (["x", "x"], "a", "b", []),
+                (["x"], "", "b", []), (["x"], "a", "b", [cell("bx", "z", "copy")])]:
+            with self.assertRaises(ValueError):
+                views.switch_snapshot(fields, str, old.__add__, new.__add__, publish=meta)
+
     def test_two_workshops(self):
         selection = garden_room.selection_group(["canvas", "undo"])["bindTogether"]
         self.assertEqual([a["bindings"]["_cell_src"]["mode"] for a in selection],
