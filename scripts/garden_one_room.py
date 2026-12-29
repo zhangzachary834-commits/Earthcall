@@ -44,6 +44,7 @@ import garden_mosaic
 import garden_mosaic_pages
 import garden_mosaic_geometry
 import garden_stencil
+import garden_live_stencil
 import garden_room
 import home_swatch_trial as sw
 import living_ink as ink
@@ -78,6 +79,7 @@ UPGRADES = [
     Upgrade("Three Mosaic pages", garden_mosaic_pages.AGENT, garden_mosaic_pages.applied, garden_mosaic_pages.give),
     Upgrade("Mosaic stone dimensions", garden_mosaic_geometry.AGENT, garden_mosaic_geometry.applied, garden_mosaic_geometry.give),
     Upgrade("Painted stone shapes", garden_stencil.AGENT, garden_stencil.applied, garden_stencil.give),
+    Upgrade("Live painted surfaces", garden_live_stencil.AGENT, garden_live_stencil.applied, garden_live_stencil.give),
 ]
 
 
@@ -208,7 +210,7 @@ def renew(source, destination, upgrades=UPGRADES, may_forget=False, extra=None):
     """Copy, tend the copy, check it, then put it in place. With one path for both, the room as it was is kept beside it."""
     source, destination = Path(source).resolve(), Path(destination).resolve()
     same = source == destination
-    if same and (source/RECORD).is_file() and all(up.has(source) for up in upgrades) and not garden_stencil.pending(source):
+    if same and (source/RECORD).is_file() and all(up.has(source) for up in upgrades) and (garden_live_stencil.applied(source) or not garden_stencil.pending(source)):
         return []
     if not same and os.path.lexists(destination):
         raise ValueError(f"{destination} exists already")
@@ -219,7 +221,7 @@ def renew(source, destination, upgrades=UPGRADES, may_forget=False, extra=None):
         if room.inventory(clone) != original:
             raise ValueError("Incomplete copy")
         given, forgotten = tend(clone, upgrades, source.parent.name)
-        if garden_stencil.pending(clone):
+        if not garden_live_stencil.applied(clone) and garden_stencil.pending(clone):
             given.append(garden_stencil.publish(clone))
         if extra:
             additional = room.inventory(extra)

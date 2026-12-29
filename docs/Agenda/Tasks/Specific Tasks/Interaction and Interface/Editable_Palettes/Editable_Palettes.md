@@ -11,14 +11,17 @@ Zach asked to paint the clickable shape itself. In **Run Garden Room → Edit Pa
 ![Test painting made through native clicks](Garden_stencil_source.png)
 
 1. Choose **Mosaic → Arrange** and click the pigment stone you want to shape.
-2. Press **Cut painting**. Look for the reopen message. You can keep drawing. The last successful Cut or Round wins for the whole room.
-3. Press **Done → Save & Home**, quit Garden Room and reopen it. Return to **Edit Painting**. Click the dot or ring to choose the pigment. Try the center. It leaves the pigment alone.
+2. Press **Cut painting**. When **Shape applied** appears, the new shape is already active. You can select another stone and cut it too.
+3. Press **Done**. Click the dot or ring to choose the pigment. Try the center. It leaves the pigment alone.
+4. Keep drawing if you like. Cut took a snapshot. Use **Save & Home** to keep the painting and button shapes for next time.
 
-![Cut, Round and the request receipt](Garden_stencil_tools.png)
+![Cut, Round and the live receipt](Garden_stencil_live.png)
 
-![The result beside a round white pigment](Garden_stencil.png)
+![One painting cut into two separate pigment buttons, each keeping its own color](Garden_stencil_pair.png)
 
-The stone keeps its palette color. The whole canvas stretches across its dimensions on each Mosaic page and in Orbit. A blank cut leaves the previous surface intact. To undo the shape, select a solid part in **Arrange**, press **Round**, save and reopen. The size controls remain independent. Give tiny marks enough area to select comfortably.
+The stone keeps its palette color. The whole canvas stretches across its dimensions on each Mosaic page and in Orbit. A blank cut leaves the previous surface intact. To undo the shape, select a solid part in **Arrange**, press **Round** and look for **Round restored**. The size controls remain independent. Give tiny marks enough area to select comfortably.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:51 PST.* [Live publication](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#live-painted-controls).
 
 [How the two surfaces agree](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#painted-button-stencils).
 

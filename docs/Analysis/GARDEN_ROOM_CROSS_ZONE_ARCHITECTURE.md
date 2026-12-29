@@ -971,6 +971,8 @@ The checked upgrade patches PixelAtelier, adds five controls and Materials, adds
 
 ## Painted button stencils
 
+The following records the first edition. [Live Cut and Round](#live-painted-controls) supersede the reopening step.
+
 Zach asked for the Pixel Atelier painting itself to determine button hits. On base `0a2eba80c`, Astra chose a snapshot shared across a pigment’s Mosaic pages and Orbit. [Native example and instructions](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#paint-a-button).
 
 **Capture.** [The First Mover](../../scripts/garden_stencil.py) adds Cut, Round and a receipt in PixelAtelier. The selected stone identifier, intent, dimensions and immutable field archive key publish together through the existing Law executor. A plain grouped vector copy refused as unsupported in the first trial. The existing `fieldToArchive` codec let us use the same checked archive as undo. A denied imprint write refused the group. One pending request survives save. Later strokes leave its source intact.
@@ -985,6 +987,22 @@ Zach asked for the Pixel Atelier painting itself to determine button hits. On ba
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:58 PST.*
 
+## Live painted controls
+
+Zach asked to continue the painted-button work on base `686cb8736`. [The guide](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#paint-a-button) shows the receipt. Cut now applies the current snapshot on release. Round restores the stone’s original surface. Save & Home keeps the result. Later painting strokes have no effect until another Cut.
+
+**Temporary C++ dependency.** [The Garden host](../../scripts/garden_room_main.cpp) recognizes the two controls in PixelAtelier. [Its driver](../../scripts/garden_projection.hpp) handles local unshared region and source slots on a dedicated single-face material, CPU publication, GPU upload and notifications. This pilot hardcodes participant names, release matching, the material convention and the pairing of the hit field with face zero. The engine did not change. Existing grouped Maps can capture the canvas. The pixel writer takes a point and RGB. We found no grouped Law operation for this paired RGBA and region replacement.
+
+**Sequence.** [The upgrade and compiler worker](../../scripts/garden_live_stencil.py) finish an older queued request once in the unpublished copy. The new Laws publish an event only after the capture succeeds. Only one matching local click, event and focused release reaches the driver. The launcher supplies a private socket to its child. The worker reads a checked immutable archive or the saved original, reuses the first compiler and sends back a scalar field and square RGBA bytes. No per-frame scan. A failed capture, blank image or refused destination cannot turn into an offline retry. A transport failure closes the stream to prevent consuming a late reply on another click.
+
+**Authority and limits.** The capture and destination are separate steps. A rejected destination may leave a valid archive and request metadata. The host uses the initiating control as actor, checks the local region, stencilSource and resolution writes on the Object and Material, and rejects layered or visibly shared plates. Loaded Zone references are the extent of the sharing check. The host changes dedicated pixels directly. Those resolution checks do not establish per-pixel authority. The CPU writes precede notifications. There is no rollback for renderer failure or process loss. The synchronous worker can delay a click. No latency benchmark or Person acceptance yet.
+
+**General replacement.** Register a whole RGBA surface as a governable projection, prepare it and the scalar field in the same grouped transfer, and let the author select the source field, null predicate, receiver, transform, material and snapshot or continuous update. A navigable island map could then use a water-level predicate with the same publication contract. Independent visible and clickable fields must remain possible.
+
+**Witness.** [The native walk](../../scripts/garden_stencil_walk.py) uses a disposable default arrangement and the verification host. It exercises a blank cut, capture veto, region, source and face vetoes, live native pixels and picks, a later stroke, two independent stones, Round on just one and two restarts. Rebuild the hand with `garden_living_ink_walk.build` before running this walk with a fresh stage directory and the resulting executable as positional arguments. The normal launcher also compiled and linked. A separate upgrade from an older pending Cut applied it once and left the source intact.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:51 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -992,6 +1010,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [Live painted controls](#live-painted-controls).** Same-session Cut and Round, temporary host driver and saved continuity. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:51 PST.*
 
 - **2026-12-29 · [Painted button stencils](#painted-button-stencils).** Archived Cut, Round, native pixels and picking. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:58 PST.*
 

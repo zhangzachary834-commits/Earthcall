@@ -46,6 +46,12 @@ def check(stage, exe):
                     require([h.value("@atelier-artwork."+a) for a in stencil.canvas.SIZE] == [16, 16], "Default size")
                     h.shot(stage/"new.rgba")
                     require(select(45, 303) == key, "Choose black")
+                    h.click(96, 694)
+                    h.click(45, 303)
+                    h.click(710, 28)
+                    require(h.value("@garden-stencil-status.displayName") == "Blank painting", "Blank")
+                    require(h.value("@"+key+".stencilSource") == "", "Empty shape published")
+                    h.click(96, 694)
                     for j in range(16):
                         for i in range(16):
                             if (i == 0 and j == 0) or (4 <= ((i-7.5)**2+(j-7.5)**2)**.5 <= 6.5):
@@ -54,12 +60,40 @@ def check(stage, exe):
                     h.click(45, 303)
                     h.tell("deny "+stencil.CUT+" imprint")
                     require(select(710, 28) == stencil.CUT, "Cut")
-                    require(h.value(stencil.QUEUE+"targetStone") == "", "Partial Cut")
+                    require(h.value("@garden-stencil-status.displayName") == "Blank painting", "Partial Cut")
+                    require(h.value("@"+key+".stencilSource") == "", "Partial source")
                     h.tell("allow")
+                    status = "@garden-stencil-status.displayName"
+                    for path in ("interaction.region", "stencilSource", "face.0.resolution"):
+                        h.tell("deny "+key+" "+path)
+                        h.click(710, 28)
+                        require(h.value(status) == "Shape refused", "Missing refusal "+path)
+                        h.tell("allow")
+                        require(h.value("@"+key+".stencilSource") == "", "Partial receipt")
+                        h.click(96, 694)
+                        h.shot(stage/"refused.rgba")
+                        require(select(45, 303) == key and select(25, 283) != key, "Partial hit")
+                        h.click(96, 694)
+                        h.click(45, 303)
                     h.click(710, 28)
+                    require(h.value(status) == "Shape applied", "Live Cut")
                     h.shot(stage/"cut.rgba")
-                    require(h.value(stencil.QUEUE+"targetStone") == key, "Cut request")
+                    require(h.value(stencil.QUEUE+"liveTarget") == key, "Cut request")
                     h.click(96, 694)
+                    h.shot(stage/"live.rgba")
+                    for name, hollow in (("refused", False), ("live", True)):
+                        frame = (stage/(name+".rgba")).read_bytes()
+                        offset = 8*(303*2560+45)
+                        require((max(frame[offset:offset+3]) > 100) == hollow, name+" pixels")
+                    require(select(45, 303) != key, "Live hole")
+                    require(select(25, 283) == key, "Live dot")
+                    h.click(96, 694)
+                    second = select(147, 303)
+                    require(second and second.startswith("garden-orbit-") and second != key, "Second pigment")
+                    h.click(710, 28)
+                    require(h.value("@"+second+".stencilSource"), "Second receipt")
+                    h.click(96, 694)
+                    require(select(147, 303) != second and select(135, 303) == second, "Second shape")
                     h.click(434, 366)
                 else:
                     h.shot(stage/f"stone-{visit}.rgba")
@@ -77,10 +111,14 @@ def check(stage, exe):
                         who = select(x, y)
                         print(x, y, who, flush=True)
                         require((who == key) == expected, "Hit")
+                    require(select(147, 303) != second and select(135, 303) == second, "Independent shape")
                     if visit == 1:
                         h.click(96, 694)
                         h.click(33, 303)
                         require(select(830, 28) == "garden-stencil-round", "Round")
+                        require(h.value("@garden-stencil-status.displayName") == "Round restored", "Round receipt")
+                        h.click(96, 694)
+                        require(select(45, 303) == key and select(25, 283) != key, "Live Round")
                 h.click(1140, 610)
                 require(h.ask("zone") == "SwatchHouse", "Save")
             finally:
@@ -88,7 +126,7 @@ def check(stage, exe):
         if visit == 0:
             require("imprint (Access Denied)" in (stage/"walk-0.log").read_text(), "Missing veto")
         if visit < 2:
-            require(one.renew(root, root), "Renew")
+            require(not one.renew(root, root), "Unexpected offline work")
             require(not one.renew(root, root), "Duplicate")
 
 

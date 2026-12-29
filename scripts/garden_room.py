@@ -1187,7 +1187,7 @@ def build(stage, verify):
                     raise SystemExit(f"Garden Room build failed. See {log.name}")
         run(["cmake", "--build", ".", "--target", "earthcall_webgpu", "-j6"])
         if not verify and exe.exists() and all(p.stat().st_mtime_ns < exe.stat().st_mtime_ns
-                for p in (src, src.with_name("checkpoint_occurrence.hpp"), build_dir/"earthcall_webgpu", target/"flags.make", target/"link.txt")):
+                for p in (src, src.with_name("checkpoint_occurrence.hpp"), src.with_name("garden_projection.hpp"), build_dir/"earthcall_webgpu", target/"flags.make", target/"link.txt")):
             return exe
         flags = dict(line.split(" = ", 1) for line in (target/"flags.make").read_text().splitlines()
                      if " = " in line)
@@ -1215,6 +1215,10 @@ def build(stage, verify):
 
 def play_or_build(stage, prepared, verify):
     exe = stage/"GardenRoom"
+    host = REPO/"scripts/garden_room_main.cpp"
+    if stage.name == "garden-room-one-v1" and exe.is_file() and any(
+            p.stat().st_mtime_ns >= exe.stat().st_mtime_ns for p in (host, host.with_name("garden_projection.hpp"))):
+        prepared = False
     if prepared and not verify and exe.is_file() and not exe.is_symlink() and os.access(exe, os.X_OK):
         print("Opening the prepared Garden Room. Keep Terminal open while playing.", flush=True)
         return exe

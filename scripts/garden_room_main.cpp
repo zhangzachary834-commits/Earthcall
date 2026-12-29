@@ -48,6 +48,8 @@ void testPublicationBoundary(const fs::path& path, bool published) {
 }
 #endif
 
+#include "garden_projection.hpp"
+
 // No permanent engine listener. This host consumes desktop requests only
 // from its own trial, after dispatch, with a matching local release.
 namespace {
@@ -62,7 +64,7 @@ struct Session {
     std::string boundView;
     std::map<std::string, std::vector<std::string>> boundLawsByWork;
     bool dirty = true;
-    std::vector<ECA::Event> clicks, requests;
+    std::vector<ECA::Event> clicks, requests, projections;
     Core::EventBus& bus = Core::EventBus::instance();
     Core::EventBus::SubscriptionToken token;
 
@@ -70,6 +72,7 @@ struct Session {
         : app(engine), laws(*engine.getLawManager()), recipe(manifest) {
         token = bus.subscribe<ECA::Event>([this](const ECA::Event& e) {
             if (e.type=="object-created" || e.type=="object-destroyed") dirty = true;
+            if (e.type=="surface-projection-requested") projections.push_back(e);
             if (e.type=="object-clicked" && e.object==app.getPerson()) clicks.push_back(e);
             for (const auto& r : recipe.at("routes"))
                 if (e.type==r.at("event")) { requests.push_back(e); break; }
@@ -309,6 +312,28 @@ struct Session {
         auto fired=std::exchange(requests, {});
         auto pressed=std::exchange(clicks, {});
         if (dirty) bind();
+        auto work=std::exchange(projections,{});
+        if (release && fired.empty() && work.size()==1 && pressed.size()==1 &&
+            work.front().subject==pressed.front().subject && mgr.active().getIdentifier()=="PixelAtelier") {
+            auto* source=work.front().subject;
+            try {
+                auto* queue=target("garden-stencil-cut");
+                const bool cut=source==queue;
+                require(cut || source==target("garden-stencil-round"),"Unexpected request");
+                auto id=std::get<std::string>(GardenProjection::read(*source,*queue,"liveTarget"));
+                auto* obj=dynamic_cast<Object*>(target(id));
+                require(obj && id.rfind("garden-orbit-",0)==0,"Unexpected destination");
+                GardenProjection::apply(*source,*queue,*obj,cut ? "cut" : "round");
+                PropertyPath::parse("displayName").setValue(*target("garden-stencil-status"),
+                    PropertyValue(std::string(cut ? "Shape applied" : "Round restored")));
+            } catch (const std::exception& e) {
+                lastRefusal=e.what();
+                std::cerr<<"Projection refused: "<<lastRefusal<<std::endl;
+                PropertyPath::parse("displayName").setValue(*target("garden-stencil-status"),
+                    PropertyValue(std::string(lastRefusal=="Blank painting" ? "Blank painting" : "Shape refused")));
+            }
+            return;
+        }
         if (fired.empty()) {
             if (release && pressed.empty()) lastRefusal="no-request-and-no-click";
             else if (release) lastRefusal="click-without-route-request";
