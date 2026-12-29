@@ -2,6 +2,8 @@
 
 ## One continuing Garden Room
 
+- [ ] [Resize a Mosaic stone](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#shape-a-mosaic-stone) and judge whether the smallest target is comfortable, the top controls are easy to find and the gold ring makes the reserved space clear. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:23 PST.*
+
 - [ ] Try [Mosaic pages 1, 2 and 3](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#keep-three-mosaic-arrangements). Check whether the active number is clear, especially while arranging stones or returning from Set slot. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 03:34 PST.*
 
 - [ ] In [Mosaic](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#arrange-your-own-mosaic), try Arrange, click a stone and an empty ring, then press Done. Judge whether the highlight makes the next click clear, whether showing hidden pigments during arrangement feels right, and whether moving a stone feels responsive. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*

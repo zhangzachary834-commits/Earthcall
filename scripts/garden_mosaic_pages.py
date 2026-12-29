@@ -28,9 +28,9 @@ def applied(root):
     return (root/RECORD).is_file()
 
 
-def exchange(roster, old, new):
+def exchange(roster, old, new, *, axes="XY"):
     # No canvas, pigment or visibility state participates in the switch.
-    fields = [(key, axis) for key in roster for axis in "XY"]
+    fields = [(key, axis) for key in roster for axis in axes]
 
     def path(page, field):
         key, axis = field

@@ -4,6 +4,22 @@ For everyday painting open [Run Garden Room](../../../../../../Run%20Garden%20Ro
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## Shape a Mosaic stone
+
+Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command) → **Edit Painting** → **Mosaic**. Pick a numbered layout, press **Arrange**, then select a stone. Five controls appear above the canvas.
+
+![Width, Reset and Height controls in Pixel Atelier](Garden_resize.png)
+
+Press **Height −** three times and **Done**. The stone becomes a low oval. Its clickable edge shrinks with it. Select it again in Arrange and **Reset** restores a full circle on this layout. To move a resized stone, select it and click an empty ring. The gold ring shows the reserved space during arrangement.
+
+![A short black stone on page 1 in a native capture](Garden_oval.png)
+
+**Save & Home** keeps the dimensions. Set slot changes the shared pigment on every layout, while each Mosaic page remembers its own position and size. Orbit keeps the original round controls. Each dimension has four sizes from 24 to 42 points. This first editor makes circles and ellipses. Freehand contours remain open.
+
+Zach asked for the next step in control authorship. Astra chose the sizing bounds and independent per-page behavior. [Implementation and native checks](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#editable-mosaic-geometry).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:23 PST.*
+
 ## Keep three Mosaic arrangements
 
 Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command) → **Edit Painting** → **Mosaic**. The three numbers below the stones select different arrangements of the same pigments. Angle brackets show which one is active. Each starts with a copy of your existing positions. **Set slot** changes a pigment everywhere. When Set slot is waiting for a choice, the page buttons give way to **Cancel change**.
@@ -29,7 +45,7 @@ Zach wanted to author how controls are organized. Open [Run Garden Room](../../.
 
 ![First Mosaic prototype before page controls, with the black stone selected](Garden_mosaic.png)
 
-The grid gives each stone a fixed home. Arrange and Done occupy the space normally used by Flow and Fixed. This first editor changes positions within a 3 × 7 region. Shape, palette capacity and the other controls remain authored in the room recipe. [Mechanism and native checks](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#authoring-a-fourth-arrangement-in-pixel-atelier).
+The grid gives each stone a fixed home. Arrange and Done occupy the space normally used by Flow and Fixed. This first editor changes positions within a 3 × 7 region. Each seat now supports independent stone dimensions. Palette capacity and the other controls remain authored in the room recipe. [Mechanism and native checks](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#authoring-a-fourth-arrangement-in-pixel-atelier).
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
 

@@ -13,6 +13,7 @@ import garden_interface as garden
 import garden_layouts as layouts
 import garden_mosaic as mosaic
 import garden_mosaic_pages as pages
+import garden_mosaic_geometry as geometry
 
 
 def evaluate(node, uv):
@@ -122,13 +123,42 @@ class Controls(unittest.TestCase):
             for new in pages.PAGES:
                 if old == new:
                     continue
-                group = pages.exchange([str(i) for i in range(13)], old, new)
-                backup, after = group["afterWrite"]
-                install, = after["children"]
-                self.assertEqual(len(backup["bindTogether"]), 26)
-                self.assertEqual(len(install["bindTogether"]), 31)
-                for key in ("swatchColor", "brush", "canvas", "shown"):
-                    self.assertNotIn(key, str(group))
+                for axes in ("XY", "XYWH"):
+                    group = pages.exchange([str(i) for i in range(13)], old, new, axes=axes)
+                    backup, after = group["afterWrite"]
+                    install, = after["children"]
+                    self.assertEqual(len(backup["bindTogether"]), 13*len(axes))
+                    self.assertEqual(len(install["bindTogether"]), 13*len(axes)+5)
+                    for key in ("swatchColor", "brush", "canvas", "shown"):
+                        self.assertNotIn(key, str(group))
+
+    def test_resize_recognizes_native_saved_displacement_only(self):
+        gate = geometry.either(geometry.compare("x2D", 1, "seatX"),
+                               geometry.compare("y2D", 1, "seatY"))
+        self.assertTrue(geometry.original_displacement(gate))
+        for child in gate["children"]:
+            child["operand"] = {"t": "none"}
+        self.assertTrue(geometry.original_displacement(gate))
+        gate["children"][0]["operand"] = mosaic.number(0)
+        self.assertFalse(geometry.original_displacement(gate))
+        gate["children"][0].update(operand={"t": "none"}, operandPath="customX")
+        self.assertFalse(geometry.original_displacement(gate))
+
+    def test_mosaic_resize_preserves_center_and_stops_at_rest(self):
+        for axis, size, shape in (("X", "W", "shape.width2D"), ("Y", "H", "shape.height2D")):
+            gates, writes = geometry.centered_axis(axis, size, shape)
+            self.assertEqual(writes[1]["path"], shape)
+            mismatch = gates[0]["function"]["pieces"][0]["mathNode"]
+            offset = writes[0]["function"]["pieces"][0]["mathNode"]
+            for origin in (24, 75, 282, 582):
+                for extent in range(geometry.MINIMUM, geometry.FULL+1, geometry.STEP):
+                    values = dict(origin=origin, extent=extent)
+                    coord = evaluate(offset, values)
+                    self.assertEqual(coord+extent/2, origin+21)
+                    self.assertGreaterEqual(coord, origin)
+                    self.assertLessEqual(coord+extent, origin+42)
+                    self.assertLess(evaluate(mismatch, dict(values, actual=coord)), gates[0]["lo"]["v"])
+                    self.assertGreater(evaluate(mismatch, dict(values, actual=coord+1)), gates[0]["lo"]["v"])
 
     def test_opposed_openings(self):
         for u in (.05, .5, .95):

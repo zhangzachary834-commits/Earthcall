@@ -957,6 +957,18 @@ On base `9f0eed220`, Zach asked for the next step in interface authorship. [Thre
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 03:34 PST.*
 
+## Editable Mosaic geometry
+
+On base `35aaf30a6`, Zach asked for the next step after three independent arrangements. [The resize controls](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#shape-a-mosaic-stone) use the existing registered shape dimensions. [The First Mover upgrade](../../scripts/garden_mosaic_geometry.py) adds `seatW` and `seatH` plus three numbered copies of both to each of 13 stones. Each 42-point seat retains its center. A placement Law computes the visible origin as the seat origin plus half the unused width or height. A math condition checks displacement, avoiding repeated writes after the stone settles. The renderer samples the existing plate and the native picker evaluates the same local region in the new rectangle. No new C++ was required.
+
+**Continuity and limits.** A stone now has four saved values per page. The grouped switch backs up 52 values and installs 52 plus five selection and label Properties. Reset groups both dimensions. The native shape and position setters follow separately, so this does not promise atomic display under an independent setter refusal. Orbit restores the original dimensions. Width and height range from 24 through 42 in six-point steps. The field itself remains the original disk in local coordinates.
+
+**Witness.** [The native walk](../../scripts/garden_mosaic_geometry_walk.py) checks a former edge pixel and its click before shrinking, after shrinking and after restart. A denied height on Reset kept the reduced width, and a veto on the last stone’s height kept the active page. The walk also checks moving a resized stone, returning from Orbit and reopening three different shapes against the same canvas. A migration trial on an earlier native save initially refused placement comparisons because the serializer adds an empty operand alongside the operand path. The upgrader recognizes both encodings and retained the edited positions on rerun. Changed paths still refuse.
+
+The checked upgrade patches PixelAtelier, adds five controls and Materials, adds 88 Laws, extends 13 placement Laws and six page-switch Laws, and records `garden-stone-geometry.json` and the upgrade ledger. Zach remains the room author with Codex provenance. Development used disposable copies. Inhabited latency and Person acceptance are open.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:23 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -964,6 +976,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [Editable geometry](#editable-mosaic-geometry).** Independent stone dimensions, native picking and migration. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:23 PST.*
 
 - **2026-12-29 · [Three saved arrangements](#three-saved-mosaic-arrangements).** Independent positions with shared pigments and a two-stage switch. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 03:34 PST.*
 
