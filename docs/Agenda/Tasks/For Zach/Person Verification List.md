@@ -2,6 +2,8 @@
 
 ## One continuing Garden Room
 
+- [ ] In [Mosaic](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#arrange-your-own-mosaic), try Arrange, click a stone and an empty ring, then press Done. Judge whether the highlight makes the next click clear, whether showing hidden pigments during arrangement feels right, and whether moving a stone feels responsive. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
+
 - [ ] In Edit Painting try [Leaves, Orbit and Nibs](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#switch-palettes-while-painting) on one page. Judge whether the compact dials and top strip are comfortable at drawing speed and whether switching adds noticeable delay. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*
 
 - [ ] Reopen [Run Garden Room](../../../../Run%20Garden%20Room.command) and try [the leaf palette, Undo and Redo arcs, and sculpture ribbons](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#the-button-garden-in-the-continuing-room). Judge whether the colors are easy to find after Insert and whether the openings feel natural at drawing speed. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:00 PST.*

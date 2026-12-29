@@ -933,6 +933,20 @@ Zach wanted the Button Garden studies brought into the continuing workshops. On 
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*
 
+## Authoring a fourth arrangement in Pixel Atelier
+
+Zach requested the next pass after the three palette arrangements. Starting from `bab5c9015`, [Mosaic](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#arrange-your-own-mosaic) lets the Person change the layout inside Pixel Atelier. The 3 × 7 grid, eight spare positions and click-to-place interaction are Astra’s design choices. No new C++ is involved.
+
+**State and scope.** The [First Mover upgrade](../../scripts/garden_mosaic.py) reuses the 13 Orbit stones and their canonical swatch paths. Two saved Properties on each stone, `seatX` and `seatY`, are its Mosaic position. Presentation Laws project the pair into x2D and y2D only in Mosaic. Orbit still computes bearings. During arrangement even withdrawn moss reserves its place and becomes visible. Use and Set slot stay on their existing paths in painting mode. The old Flow and Fixed controls return on leaving Mosaic. The scope is a single editable arrangement with fixed stone shapes.
+
+**Publication.** The Mosaic control holds the selected key and requested coordinates. A socket stages its coordinate pair and publishes a request on success. A receiving Law checks the selection, editing mode, grid membership and the current reservations of all 13 stones before applying one grouped transfer. That transfer commits both saved coordinates, clears the selection and restores the prompt. A veto of the second coordinate leaves the first coordinate and selection intact. The display position and highlight follow separately. This does not establish atomic renderer updates, concurrent multi-Person editing or crash-safe multi-file publication.
+
+**Upgrade and evidence.** One Room stages the PixelAtelier Zone, its Materials, 131 new Laws, 39 existing Orbit Law edits, `garden-mosaic.json` and the upgrade ledger under the room’s existing Zach identity with Codex provenance. The arrangement adds 21 sockets, a non-intercepting halo, three buttons and a prompt. Ordinary launch keeps the old room beside the checked upgrade. Work during development used disposable copies.
+
+Run [garden_mosaic_walk.py](../../scripts/garden_mosaic_walk.py) with the December 29 room and native hand probe. Tests exercised occupied selection, denial of `garden-orbit-0.seatY`, retry, unchanged brush and canvas, visibility restoration, shared pigment editing, Orbit and Leaves, Save & Home and cold restart with all 13 placements. The focused Python tests also compare every socket alpha sample with the stone’s mathematical region. Person comfort and the cost of the extra Laws remain open.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -940,6 +954,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [Mosaic](#authoring-a-fourth-arrangement-in-pixel-atelier).** In-room position editing and denial recovery. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
 
 - **2026-12-29 · [Three arrangements for one palette](#three-arrangements-for-one-palette).** Live layout selection, shared colors and history. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*
 

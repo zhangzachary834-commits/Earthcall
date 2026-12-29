@@ -11,6 +11,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"scripts"))
 import garden_interface as garden
 import garden_layouts as layouts
+import garden_mosaic as mosaic
 
 
 def evaluate(node, uv):
@@ -80,6 +81,25 @@ class Controls(unittest.TestCase):
                         self.assertGreater((x-a)**2+(y-b)**2, w*w)
                     else:
                         self.assertTrue(x+w <= a or a+aw <= x or y+h <= b or b+ah <= y)
+
+    def test_mosaic_reservations_and_clearance(self):
+        seats = [mosaic.seat(i) for i in range(21)]
+        self.assertEqual(len(set(mosaic.START)), 13)
+        self.assertEqual(len(set(seats)-{seats[i] for i in mosaic.START}), 8)
+        for i, (x, y) in enumerate(seats):
+            self.assertTrue(22 <= x and x+42 <= 170 and 268 < y and y+42 < 638)
+            for a, b in seats[:i]:
+                self.assertTrue(abs(x-a) >= 42 or abs(y-b) >= 42)
+
+    def test_empty_ring_matches_stone_and_halo_leaves_center_open(self):
+        def alpha(highlight):
+            return base64.b64decode(mosaic.socket(highlight=highlight)["pixelsB64"])[3::4]
+        ring, halo = alpha(False), alpha(True)
+        self.assertEqual(len(ring), 84*84)
+        self.assertEqual(halo[42*84+42], 0)
+        self.assertIn(255, halo)
+        for i, opacity in enumerate(ring):
+            self.assertEqual(bool(opacity), layouts.stone((i%84+.5)/84, (i//84+.5)/84) <= 0)
 
     def test_opposed_openings(self):
         for u in (.05, .5, .95):

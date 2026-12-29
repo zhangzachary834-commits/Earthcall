@@ -4,6 +4,23 @@ For everyday painting open [Run Garden Room](../../../../../../Run%20Garden%20Ro
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## Arrange your own Mosaic
+
+Zach wanted to author how controls are organized. Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command), choose **Edit Painting**, then **Mosaic** above Undo.
+
+![Leaves, Orbit, Nibs and Mosaic in Pixel Atelier](Garden_four.png)
+
+1. Press **Arrange** below the palette. All 13 pigments appear, including any you have hidden. The eight empty rings have gold diamonds.
+2. Click a stone. The gold rim marks your choice. Click an empty ring to move it. Clicking a different stone changes your choice. To exchange two stones, move the first aside into a spare ring.
+3. Press **Done**. Your visibility settings return. Selecting a stone now chooses its pigment again. Set slot still edits the shared color.
+4. **Save & Home** keeps your placements. Leaves, Orbit and Nibs keep their own positions. In Mosaic, a hidden pigment keeps its place until you show it again.
+
+![Native Mosaic editing view with the black stone selected](Garden_mosaic.png)
+
+The grid gives each stone a fixed home. Arrange and Done occupy the space normally used by Flow and Fixed. This first editor changes positions within a 3 × 7 region. Shape, palette capacity and the other controls remain authored in the room recipe. [Mechanism and native checks](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#authoring-a-fourth-arrangement-in-pixel-atelier).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
+
 ## Switch palettes while painting
 
 Zach asked to integrate the earlier Button Garden designs with One Room. Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command) and choose **Edit Painting**. Use the buttons above the page controls. The first upgrade opens with Leaves. Save & Home records the arrangement for the next visit.
