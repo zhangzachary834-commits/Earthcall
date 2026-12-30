@@ -4,6 +4,23 @@ For everyday painting open [Run Garden Room](../../../../../../Run%20Garden%20Ro
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## Stamp a brush into a shape
+
+Zach wanted the same painted shape to determine transparency and clicking through ordinary Laws. Try this anywhere in **Run Garden Room → Edit Painting**. You can leave the palette layout alone.
+
+![Stamp ink and Solid stamp beneath Current ink](Garden_ink_stamp_empty.png)
+
+1. Paint a ring and a separate dot. Erase the middle. White paint still counts as ink.
+2. Choose a brush you want to keep. Press **Stamp ink** beneath Current ink. Wait for **Ink saved**. A dark silhouette appears between Clear and Eraser. Large pictures can pause the editor for several seconds.
+3. Choose another brush. Click the hole, then the dot. Only the dot or rim should recall the saved brush. The left button now says **Ink recalled**. Press that same button to stamp again.
+4. **Solid stamp** saves the current brush into a filled square. **Save & Home** keeps the last stamp across visits.
+
+![A painted ring and a disconnected dot next to the painting selectors](Garden_ink_stamp_ring.png)
+
+A blank painting keeps the previous stamp. **Stamp unchanged** can also indicate a refused read or write. The silhouette takes its color from the canvas exterior. The saved brush can be a different color. This is a separate shortcut from Mosaic’s Cut painting.
+
+[How the Laws publish one shape](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#one-mask-for-screen-and-picking). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 17:52 PST.*
+
 ## Paint a button
 
 Zach asked to paint the clickable shape itself. In **Run Garden Room → Edit Painting**, start a new picture or use an existing one. Paint a ring with a separate dot in the corner. Leave the center untouched or use the eraser. White paint counts as ink.

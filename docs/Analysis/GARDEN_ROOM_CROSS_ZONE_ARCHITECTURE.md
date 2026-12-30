@@ -1021,6 +1021,22 @@ Zach clarified that the destination is ordinary live engine Laws, with no bespok
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*
 
+## One mask for Screen and picking
+
+Zach asked to remove the bespoke compiler from the transparency and clicking experiment. On base `f3db2867a`, [Stamp ink](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#stamp-a-brush-into-a-shape) does this for one fixed brush-recall control. [The First Mover](../../scripts/garden_ink_stamp.py) installs three Objects and eight Laws in PixelAtelier. It never sees the live strokes or generates a texture from a Person’s painting. No engine or host changes. Mosaic’s older Cut and Round path still uses the previous worker.
+
+**The two consumers.** [Screen](../../src/Singularity/Screen/ScreenChannel.cpp) already reads the canvas opacity field. [The picker](../../src/Singularity/Input/Interaction/InteractionChannel.cpp) reads a signed scalar field on an Object. Both understand the same local OntoMath vocabulary. The stamp’s regular material is permanently transparent. The canvas color expression supplies a dark color outside the canvas, exposed only where the opacity expression admits it. No RGB pixel writer is involved.
+
+**One formula with two coordinate domains.** The control is 80 logical points wide and Screen is wider. The expression derives a local flag by clamping 81 minus the supplied width to [0,1]. The picker sees one and uses local UV. Screen sees zero and maps the stamp’s authored rectangle into local UV, keeping the original canvas rectangle visible. For ink bit b the expression returns abs(b − local). Screen draws at one. The picker accepts at zero. This relies on the existing 1280 × 720 authoring coordinates and fixed control size. Resizing and multi-control composition need explicit transforms before wider reuse.
+
+**Capture and publication.** The active size selects an 8, 16 or 32 square sampling bound. Packed colors below PAPER contribute one bit apiece. Out-of-range rows and columns contribute zero. Each group of 16 bits carries a leading one so even an empty word has an addressable coefficient and fits exactly in float32. A second Law rechecks the dimensions and every sampled word against the source and requires visible ink. The draft stays private to the staging control until that succeeds. Existing field codecs serialize the validated field and brush. A single [bindTogether](../../src/ZonesOfEarth/AuthorsOfLaw/ActionModel.cpp) publishes the brush payload and decodes the same field into both interaction.region and atelier-artwork.frame. These are two equal values, with no shared pointer requirement. Further independent writes could separate them. The completion label follows successful publication. Solid stamp uses the same publication path. Clicking ink restores the brush field.
+
+**Costs and scope.** In separate disposable 16-square runs, the scripted Stamp click including settling took 7.93 s with full 32-square reads and 2.05 s with bounded reads. A repeat alongside the Mosaic regression took 2.75 s. These are individual observations. [Field constituent resolution](../../src/ConstructedBeing/Singular/Property/PropertyPath.cpp) builds a structured view, and the Laws read the cells twice. The generated declarations occupy about 2.5 MB. A full 32-square grid remains expensive. Do not duplicate this sampler for every stone. The next experiment should reuse one admitted sample across several receivers while preserving the Screen composition, permissions and per-control placement.
+
+**Witness.** [Disposable native walk](../../scripts/garden_ink_stamp_walk.py) takes a fresh stage directory and the pre-projection Hand executable. It disconnects the worker and rejects binaries containing the projection request event. It compares native framebuffer samples to solid and empty references and checks actual brush recall. A test-only lower receiver counted clicks through the hole before and after restart and received none through ink. The existing Mosaic Cut and Round walk also passed separately with its adapter. The stamp walk exercises blank, denied draft, denied region, denied final frame, a post-stamp edit, Save & Home, restart, white ink, 32 × 32, 8 × 8 and 7 × 8 including a hidden painted column. This is native harness evidence. Human experience in the regular launcher is still open.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 17:52 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -1028,6 +1044,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [One mask for Screen and picking](#one-mask-for-screen-and-picking).** Live brush recall, native transparency and grouped publication without the projection adapter. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 17:52 PST.*
 
 - **2026-12-29 · [Authored surface routes](#authored-surface-routes).** Ordinary capture, delivery and receipt Laws, with separate verification of the remaining driver. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*
 

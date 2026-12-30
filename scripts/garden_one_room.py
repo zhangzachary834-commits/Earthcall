@@ -45,6 +45,7 @@ import garden_mosaic_pages
 import garden_mosaic_geometry
 import garden_stencil
 import garden_live_stencil
+import garden_ink_stamp
 import garden_room
 import home_swatch_trial as sw
 import living_ink as ink
@@ -81,6 +82,7 @@ UPGRADES = [
     Upgrade("Painted stone shapes", garden_stencil.AGENT, garden_stencil.applied, garden_stencil.give),
     Upgrade("Live painted surfaces", garden_live_stencil.AGENT, garden_live_stencil.applied, garden_live_stencil.give),
     Upgrade("Authored surface routes", garden_live_stencil.LAW_AGENT, garden_live_stencil.laws_applied, garden_live_stencil.author_routes),
+    Upgrade("Law-only ink stamp", garden_ink_stamp.AGENT, garden_ink_stamp.applied, garden_ink_stamp.give),
 ]
 
 

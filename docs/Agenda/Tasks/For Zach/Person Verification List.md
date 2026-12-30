@@ -2,6 +2,8 @@
 
 ## One continuing Garden Room
 
+- [ ] [Stamp a brush](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#stamp-a-brush-into-a-shape), change color and try the hole and rim. Judge the wait, alignment at your window size and whether the changing label is clear. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 17:52 PST.*
+
 - [ ] Try Cut and Round on two different stones. Check each label and report any **Awaiting surface** message that persists after release. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*
 
 - [ ] [Cut a stone](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#paint-a-button) and try its hole immediately after Done. Judge the delay and whether the receipt and gold socket make the change clear. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:51 PST.*
