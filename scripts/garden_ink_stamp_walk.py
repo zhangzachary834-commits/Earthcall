@@ -11,6 +11,7 @@ import garden_closeup_walk as browser
 import garden_live_stencil as live
 import garden_one_room as one
 import garden_ink_stamp as stamp
+import garden_stamp_position as position
 from garden_closeup_walk import require
 
 
@@ -24,8 +25,8 @@ def check(stage, exe):
     zone = live.saved(root, "zones", live.palette.PIXEL)
     doc = live.room.load(zone)
     lower = "test-behind-stamp"
-    behind = stamp.palette.object_2d(lower, stamp.X, stamp.Y, stamp.SIDE, stamp.SIDE,
-        stamp.STAMP, z=57, properties={"border.visible":stamp.value(False), "presses":stamp.c.number(0)})
+    behind = stamp.palette.object_2d(lower, stamp.X, stamp.Y, stamp.SIDE, position.TRACK,
+        stamp.STAMP, z=2, properties={"border.visible":stamp.value(False), "presses":stamp.c.number(0)})
     behind.update(authors=[stamp.palette.AUTHOR], injected_by=stamp.AGENT)
     require(not any(o["objectID"] == lower for o in doc["world"]["objects"]), "Existing receiver")
     doc["world"]["objects"].append(behind)
@@ -57,17 +58,30 @@ def check(stage, exe):
                     i = 8*(2560*y+x)
                     return frame[i:i+3]
 
+                def surface_matches(frame, x, y, painted):
+                    # The moving wood grain below Save varies between frames.
+                    # The silhouette is an exact flat sample in both positions.
+                    actual = sample(frame,x,y)
+                    if painted:
+                        return actual == sample(solid,1142,425)
+                    if y < position.BOTTOM:
+                        return actual == sample(empty,x,y)
+                    return actual[0] > 90 and actual[0] > actual[1] > actual[2]
+
                 def check_shape(name, bits):
                     frame = shot(name)
-                    for x,y in ((1142,425),(1114,427),(1104,387),(1179,462)):
+                    for x,y in ((1142,425),(1114,427),(1104,387),(1179,462),
+                                (1142,683),(1120,685),(1112,653),(1172,713)):
                         expected = (x,y) in bits
                         actual = sample(frame,x,y)
-                        reference = sample(solid if expected else empty,x,y)
-                        require(actual == reference, f"{name} pixels {x} {y} {actual} vs {reference}")
+                        require(surface_matches(frame,x,y,expected), f"{name} pixels {x} {y} {actual}")
                         presses = h.value("@"+lower+".presses")
                         require(click(x,y)==(stamp.STAMP if expected else lower), f"{name} hit {x} {y}")
                         require(h.value("@"+lower+".presses")==presses+int(not expected), "Click-through")
                     print("PASS",name,flush=True)
+
+                def move():
+                    require(click(1232,425)==position.MOVE,"Move control")
 
                 def brush():
                     return h.value("@atelier-artwork.brush")
@@ -76,11 +90,17 @@ def check(stage, exe):
                 click(176,80)
                 require(h.ask("zone")=="PixelAtelier","Edit")
                 ring = {(1114,427),(1104,387)}
+                bottom_ring = {(1120,685),(1112,653)}
                 if visit:
-                    check_shape("restart", ring)
+                    check_shape("restart", bottom_ring)
                     require(brush()==black,"Recall on restart")
                     click(945,345)
-                    require(click(1142,425)==stamp.STAMP,"Solid on restart")
+                    require(click(1142,683)==stamp.STAMP,"Solid on restart")
+                    click(775,345)
+                    require(click(1142,683)==stamp.STAMP and click(1172,713)==lower,
+                            "Restamp at lower position")
+                    move()
+                    require(click(1142,425)==stamp.STAMP and click(1142,683)==lower,"Return to top")
                     # A white cell is ink. Hidden cells from the previous
                     # larger image must not reappear as the stamp shrinks.
                     click(925,455)
@@ -135,6 +155,22 @@ def check(stage, exe):
                 require(brush()!=black,"Second pigment")
                 check_shape("ring", ring)
                 require(brush()==black and h.value(label)=="Ink recalled","Recall brush")
+                for key,path in ((position.MOVE,"copyField"), (stamp.STAMP,"interaction.region"),
+                                 ("atelier-artwork","frame")):
+                    h.tell("deny "+key+" "+path)
+                    move()
+                    h.tell("allow")
+                    require(click(1114,427)==stamp.STAMP and click(1120,685)==lower,
+                            "Partial move "+path)
+                    veto=shot("veto-move")
+                    require(sample(veto,1114,427)==sample(solid,1142,425) and
+                            surface_matches(veto,1120,685,False),"Moved pixels "+path)
+                click(147,303)
+                before = brush()
+                move()
+                require(brush()==before and brush()!=black,"Move changed active brush")
+                check_shape("moved",bottom_ring)
+                require(brush()==black,"Moved recall failed")
                 click(1140,610)
                 require(h.ask("zone")=="SwatchHouse","Save")
             finally:

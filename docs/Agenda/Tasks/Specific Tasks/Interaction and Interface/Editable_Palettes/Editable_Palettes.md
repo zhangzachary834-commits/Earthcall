@@ -4,6 +4,18 @@ For everyday painting open [Run Garden Room](../../../../../../Run%20Garden%20Ro
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## Move a painted stamp
+
+In **Run Garden Room → Edit Painting**, [stamp a brush](#stamp-a-brush-into-a-shape) first. Click **Move** to the right of the stamp. Your shape shrinks from 80 to 64 points and appears just below **Save & Home**. Click the same **Move** button again to bring it back.
+
+| Above Eraser | Below Save & Home |
+|---|---|
+| ![Upper stamp and Move control](Garden_stamp_ring.png) | ![Lower stamp with its separate dot](Garden_stamp_moved.png) |
+
+Move keeps the ink you saved and leaves the active brush alone. Click the moved shape to recall that ink. **Solid stamp** and stamping a new picture both keep the chosen position. **Save & Home** keeps the placement for next time. The two positions are authored presets. [How the move works](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#moving-the-published-mask).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:14 PST.*
+
 ## Stamp a brush into a shape
 
 Zach wanted the same painted shape to determine transparency and clicking through ordinary Laws. Try this anywhere in **Run Garden Room → Edit Painting**. You can leave the palette layout alone.
@@ -11,7 +23,7 @@ Zach wanted the same painted shape to determine transparency and clicking throug
 ![Stamp ink and Solid stamp beneath Current ink](Garden_ink_stamp_empty.png)
 
 1. Paint a ring and a separate dot. Erase the middle. White paint still counts as ink.
-2. Choose a brush you want to keep. Press **Stamp ink** beneath Current ink. Wait for **Ink saved**. A dark silhouette appears between Clear and Eraser. Large pictures can pause the editor for several seconds.
+2. Choose a brush you want to keep. Press **Stamp ink** beneath Current ink. Wait for **Ink saved**. The first stamp appears between Clear and Eraser. [Move](#move-a-painted-stamp) switches positions. Large pictures can pause the editor for several seconds.
 3. Choose another brush. Click the hole, then the dot. Only the dot or rim should recall the saved brush. The left button now says **Ink recalled**. Press that same button to stamp again.
 4. **Solid stamp** saves the current brush into a filled square. **Save & Home** keeps the last stamp across visits.
 

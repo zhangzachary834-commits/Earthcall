@@ -2,6 +2,8 @@
 
 ## One continuing Garden Room
 
+- [ ] [Move the ink stamp](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#move-a-painted-stamp) below Save & Home and back. Judge whether the smaller shape is easy to reach and distinguish from Save at your window size. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:14 PST.*
+
 - [ ] [Stamp a brush](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#stamp-a-brush-into-a-shape), change color and try the hole and rim. Judge the wait, alignment at your window size and whether the changing label is clear. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 17:52 PST.*
 
 - [ ] Try Cut and Round on two different stones. Check each label and report any **Awaiting surface** message that persists after release. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*

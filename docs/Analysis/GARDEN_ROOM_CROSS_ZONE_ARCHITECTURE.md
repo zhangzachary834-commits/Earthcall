@@ -1023,6 +1023,8 @@ Zach clarified that the destination is ordinary live engine Laws, with no bespok
 
 ## One mask for Screen and picking
 
+[Moving the published mask](#moving-the-published-mask) extends this first fixed-position version.
+
 Zach asked to remove the bespoke compiler from the transparency and clicking experiment. On base `f3db2867a`, [Stamp ink](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#stamp-a-brush-into-a-shape) does this for one fixed brush-recall control. [The First Mover](../../scripts/garden_ink_stamp.py) installs three Objects and eight Laws in PixelAtelier. It never sees the live strokes or generates a texture from a Person’s painting. No engine or host changes. Mosaic’s older Cut and Round path still uses the previous worker.
 
 **The two consumers.** [Screen](../../src/Singularity/Screen/ScreenChannel.cpp) already reads the canvas opacity field. [The picker](../../src/Singularity/Input/Interaction/InteractionChannel.cpp) reads a signed scalar field on an Object. Both understand the same local OntoMath vocabulary. The stamp’s regular material is permanently transparent. The canvas color expression supplies a dark color outside the canvas, exposed only where the opacity expression admits it. No RGB pixel writer is involved.
@@ -1037,6 +1039,20 @@ Zach asked to remove the bespoke compiler from the transparency and clicking exp
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 17:52 PST.*
 
+## Moving the published mask
+
+Zach asked to continue replacing bespoke runtime behavior with authored Laws. On base `ce794dc64`, [the upgrade](../../scripts/garden_stamp_position.py) adds one Move control, three Laws and updates the previous sampling and reset declarations. [Native captures and instructions](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#move-a-painted-stamp).
+
+**Mechanism.** Astra chose two positions in unused space. One transparent 80 × 330 carrier spans them. Its mathematical region excludes the intervening controls. The formula converts both local and Screen coordinates to point offsets, subtracts the selected origin and divides by the selected size. Points outside the selected square contribute no ink. An upper origin of (1102, 385) uses 80 points and a lower origin of (1110, 651) uses 64. The stamp retains its identity, including when it is hollow or disconnected.
+
+**Publication.** A click copies the last published interaction field to a private working field through the standard JSON field codecs. A Map proposes the other position. A second Law checks the transition, then a single bindTogether decodes the proposed field into interaction.region and the Screen opacity frame. There is no resampling or brush write during Move. New stamps and Solid stamp carry the existing position into their drafts and verify it before publication. A denied move leaves the old stamp in place and has no separate error label.
+
+**Evidence.** [The native walk](../../scripts/garden_ink_stamp_walk.py) ran on a disposable room with the December 27 Hand and the projection worker disabled. A separate test receiver counted actual clicks through the hole and vacated position. Native ink pixels matched a solid reference. The lower wood background varies over time, so the test checks its warm color range and independently verifies exact pick targets. Refusing the working field, region or final frame preserved the old surface. The moved shape survived restart. Solid, restamping at the lower position, returning up, sizes 32 and 8 and a rectangular 7 × 8 all passed. A separate migration of a saved previous-edition fixture preserved 132 packed and dimensional values across live and draft fields, the painting and the saved brush. The two published fields matched before, during and after its move.
+
+**Limits.** The authored presets still assume the Atelier’s reference dimensions. This proves one movable control with two sizes. Free placement, simultaneous independent masks and removing the older Mosaic worker remain open. No new engine or host C++.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:14 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -1044,6 +1060,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [Moving the published mask](#moving-the-published-mask).** Paired movement and resizing, retained brush and restart checks. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:14 PST.*
 
 - **2026-12-29 · [One mask for Screen and picking](#one-mask-for-screen-and-picking).** Live brush recall, native transparency and grouped publication without the projection adapter. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 17:52 PST.*
 
