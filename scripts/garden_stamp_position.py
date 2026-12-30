@@ -33,7 +33,7 @@ def rewrite(tree, replace):
     return replace(tree)
 
 
-def movable(field):
+def movable(field, *, left=X, top=Y, side=SIDE, bottom=BOTTOM, small=SMALL):
     # Both consumers use the same coordinate transform. One nonzero coefficient
     # selects a position (one or two). The carrier never moves or catches the
     # space in between. Local misses return +1, Screen misses return alpha zero.
@@ -41,7 +41,8 @@ def movable(field):
     mask = pieces[1]["mathNode"]["children"][1]["children"][0]["children"][0]
     local = unit(sub(SIDE+1, var("width")))
     fraction = sub(var("dock"), 1)
-    size = add(SIDE, times(SMALL-SIDE, fraction))
+    size = add(side, times(small-side, fraction))
+    track = bottom + small - top
     def axis(name, extent, start, span, delta):
         relative = add(times(local, times(var(name), span)),
                        times(sub(1,local), sub(times(var(name),extent),start)))
@@ -57,9 +58,9 @@ def movable(field):
     inside = floored(unit(sub(1.5, distance)))
     hit = absolute(sub(times(inside, var("sample")), local))
     pieces[1] = dict(
-        where=sub(c.art._rect_where_node(X/1280,Y/720,(X+SIDE)/1280,(Y+TRACK)/720), times(2,local)),
-        mathNode=let("dock", 1, let("su", axis("u",1280,X,SIDE,(SIDE-SMALL)/2),
-                     let("sv", axis("v",720,Y,TRACK,BOTTOM-Y), let("sample", mask, hit)))))
+        where=sub(c.art._rect_where_node(left/1280,top/720,(left+side)/1280,(top+track)/720), times(2,local)),
+        mathNode=let("dock", 1, let("su", axis("u",1280,left,side,(side-small)/2),
+                     let("sv", axis("v",720,top,track,bottom-top), let("sample", mask, hit)))))
     return field
 
 

@@ -47,6 +47,7 @@ import garden_stencil
 import garden_live_stencil
 import garden_ink_stamp
 import garden_stamp_position
+import garden_stamp_pair
 import garden_room
 import home_swatch_trial as sw
 import living_ink as ink
@@ -85,6 +86,7 @@ UPGRADES = [
     Upgrade("Authored surface routes", garden_live_stencil.LAW_AGENT, garden_live_stencil.laws_applied, garden_live_stencil.author_routes),
     Upgrade("Law-only ink stamp", garden_ink_stamp.AGENT, garden_ink_stamp.applied, garden_ink_stamp.give),
     Upgrade("Movable ink stamp", garden_stamp_position.AGENT, garden_stamp_position.applied, garden_stamp_position.give),
+    Upgrade("Two ink stamps", garden_stamp_pair.AGENT, garden_stamp_pair.applied, garden_stamp_pair.give),
 ]
 
 

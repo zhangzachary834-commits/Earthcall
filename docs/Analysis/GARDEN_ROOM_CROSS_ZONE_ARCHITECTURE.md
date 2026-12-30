@@ -1053,6 +1053,18 @@ Zach asked to continue replacing bespoke runtime behavior with authored Laws. On
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:14 PST.*
 
+## Two painted controls on one Screen
+
+Zach asked to keep moving painted interaction into ordinary Laws. On top of `d6bf30407`, [the two-stamp upgrade](../../scripts/garden_stamp_pair.py) adds a second transparent receiver and three controls to Pixel Atelier. The shared sampler reads the painting once per request. A recipient Property routes its validated words to the selected stamp. Each stamp holds its own brush and recalls it through its own click Law.
+
+**Why the source matters.** Suppose you stamp A, move B, then move A. A's last hit field still contains B's old position. Copying it back to Screen would teleport B's image while its clickable shape stayed behind. This supersedes the single-stamp publication procedure above. Each operation now copies the latest artwork frame, edits only the selected piece, checks the proposed coefficients and publishes that frame and the selected interaction region together. Stamping and Solid include the brush in that group. Move leaves it alone. The other receiver ignores the stale piece in its own copy.
+
+**Boundary.** The Screen evaluates two disjoint strips. Local picking selects a piece by carrier width (80 or 56 points), which is safe only with these distinct fixed widths and the larger Screen. Equal widths, overlapping placements and arbitrary control counts need a different binding. The next falsifying test is two equal-sized controls with different holes. The sampler assumes sequential clicks. Field copies grow with the composition. One first-stamp click took 2.88 seconds including harness settling, a single observation. First Mover Python authors the upgrade. Existing field codecs, Law execution, native picking and rendering run it. No new C++ was needed. Mosaic Cut and Round still use their older adapter.
+
+**Evidence.** [The native walk](../../scripts/garden_ink_stamp_walk.py) used the Dec 27 Hand with the projection worker disconnected. An empty center passed clicks to a counted receiver while a painted center on the second stamp recalled white. The first recalled black. Both survived moving, a denied frame write during Move 2 and restart. Editing the first preserved the second. A separate saved single-stamp upgrade preserved the first brush, position and all 66 sampling values. It exposed the native codec's unused empty operand on path comparisons, now accepted. These were disposable rooms. [Try the pair](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#keep-two-painted-brushes).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:35 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -1060,6 +1072,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [Two painted controls on one Screen](#two-painted-controls-on-one-screen).** Independent brushes, positions and masks sharing a sampler and current frame. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:35 PST.*
 
 - **2026-12-29 · [Moving the published mask](#moving-the-published-mask).** Paired movement and resizing, retained brush and restart checks. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:14 PST.*
 

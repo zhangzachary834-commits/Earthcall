@@ -12,6 +12,7 @@ import garden_live_stencil as live
 import garden_one_room as one
 import garden_ink_stamp as stamp
 import garden_stamp_position as position
+import garden_stamp_pair as pair
 from garden_closeup_walk import require
 
 
@@ -86,6 +87,18 @@ def check(stage, exe):
                 def brush():
                     return h.value("@atelier-artwork.brush")
 
+                def second(name, down):
+                    frame = shot(name)
+                    for y in (427,685):
+                        for x in (1040,1047,1067):
+                            hit = (y==685)==down and x!=1040
+                            pixel = sample(frame,x,y)
+                            require((pixel==sample(solid,1142,425))==hit,
+                                    f"{name} second pixel {x} {y} {pixel}")
+                            require((click(x,y)==pair.SECOND)==hit,f"{name} second hit {x} {y}")
+                    require(brush()==white,name+" second pigment")
+                    print("PASS",name,flush=True)
+
                 h.shot(stage/"home.rgba")
                 click(176,80)
                 require(h.ask("zone")=="PixelAtelier","Edit")
@@ -94,6 +107,7 @@ def check(stage, exe):
                 if visit:
                     check_shape("restart", bottom_ring)
                     require(brush()==black,"Recall on restart")
+                    second("pair-restart",True)
                     click(945,345)
                     require(click(1142,683)==stamp.STAMP,"Solid on restart")
                     click(775,345)
@@ -101,6 +115,9 @@ def check(stage, exe):
                             "Restamp at lower position")
                     move()
                     require(click(1142,425)==stamp.STAMP and click(1142,683)==lower,"Return to top")
+                    second("pair-after-first-edit",True)
+                    require(click(890,690)==pair.SOLID and click(1040,685)==pair.SECOND,"Solid 2")
+                    require(click(1179,462)==lower,"Solid 2 changed first")
                     # A white cell is ink. Hidden cells from the previous
                     # larger image must not reappear as the stamp shrinks.
                     click(925,455)
@@ -171,6 +188,20 @@ def check(stage, exe):
                 require(brush()==before and brush()!=black,"Move changed active brush")
                 check_shape("moved",bottom_ring)
                 require(brush()==black,"Moved recall failed")
+                click(147,303)
+                white = brush()
+                require(click(760,690)==pair.PAINT,"Stamp 2 control")
+                require(h.value("@"+pair.PAINT+".displayName")=="2 saved","Second stamp")
+                check_shape("first-after-second",bottom_ring)
+                second("pair",False)
+                h.tell("deny atelier-artwork frame")
+                require(click(989,690)==pair.SHIFT,"Move 2 control")
+                h.tell("allow")
+                second("pair-veto",False)
+                click(989,690)
+                check_shape("first-after-move",bottom_ring)
+                require(brush()==black,"First pigment lost")
+                second("pair-bottom",True)
                 click(1140,610)
                 require(h.ask("zone")=="SwatchHouse","Save")
             finally:

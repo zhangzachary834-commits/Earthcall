@@ -4,6 +4,16 @@ For everyday painting open [Run Garden Room](../../../../../../Run%20Garden%20Ro
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## Keep two painted brushes
+
+In **Run Garden Room → Edit Painting**, paint a ring and use **Stamp ink**. Add a dot in its hole, choose a different brush color and press **Stamp 2** below the painting list. Wait for **2 saved**. The smaller shortcut appears to the left of the first. Both silhouettes look dark. Each recalls its own saved brush when you click the painted part.
+
+![The second stamp with its center dot and the first hollow stamp below Save and Home](Garden_stamp_pair.png)
+
+Try **Move 2** to park the smaller shape below Save beside the first. **Solid 2** replaces just that shape with a filled square and records the current brush. The original **Move** and **Solid stamp** still control the first one. A blank painting leaves the old shortcut alone. Use **Save & Home** to keep both. [How the two shapes share Screen](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#two-painted-controls-on-one-screen).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:35 PST.*
+
 ## Move a painted stamp
 
 In **Run Garden Room → Edit Painting**, [stamp a brush](#stamp-a-brush-into-a-shape) first. Click **Move** to the right of the stamp. Your shape shrinks from 80 to 64 points and appears just below **Save & Home**. Click the same **Move** button again to bring it back.
