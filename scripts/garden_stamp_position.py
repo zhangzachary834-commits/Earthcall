@@ -33,13 +33,14 @@ def rewrite(tree, replace):
     return replace(tree)
 
 
-def movable(field, *, left=X, top=Y, side=SIDE, bottom=BOTTOM, small=SMALL):
+def movable(field, *, left=X, top=Y, side=SIDE, bottom=BOTTOM, small=SMALL, local=None):
     # Both consumers use the same coordinate transform. One nonzero coefficient
     # selects a position (one or two). The carrier never moves or catches the
     # space in between. Local misses return +1, Screen misses return alpha zero.
     pieces = field["v"]["astDefinition"]["pieces"]
     mask = pieces[1]["mathNode"]["children"][1]["children"][0]["children"][0]
-    local = unit(sub(SIDE+1, var("width")))
+    if local is None:  # Only the original combined-field editions need this discriminator.
+        local = unit(sub(SIDE+1, var("width")))
     fraction = sub(var("dock"), 1)
     size = add(side, times(small-side, fraction))
     track = bottom + small - top

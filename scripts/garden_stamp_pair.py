@@ -151,11 +151,7 @@ def give(root):
             rec["paired_by"] = AGENT
             room.store(file,rec)
 
-    slots = paths()
     for index,(stamp,make,reset,move) in enumerate(((STAMP,MAKE,RESET,pos.MOVE),(SECOND,PAINT,SOLID,SHIFT)),1):
-        output = "@"+stamp+"."
-        def part(path):
-            return path.replace(ROOT,f".astDefinition.pieces.{index}.")
         props(make)["destination"] = value(stamp)
         declare(make+"-sample",make,identity(make),[
             put("displayName","Stamp unchanged" if index==1 else "2 unchanged"),
@@ -165,52 +161,79 @@ def give(root):
                 together([codec("fieldFromJson","ink",EASEL+"brush")],
                          put("@"+make+".displayName","2 recalled"))])
 
-        for tool in (make,reset,move):
-            moving = tool==move
-            state = props(tool)
-            state.setdefault("copyField",deepcopy(combined))
-            state.setdefault("encoded",value(""))
-            state.setdefault("ink",value(""))
-            event = tool+"-prepared"
-            stage, tests = [], []
-            def change(path,expr,source):
-                dest = "copyField"+part(path)
-                stage.append(mapped(dest,expr,source=source))
-                tests.append(dict(kind=6,hi=c.number(0),bindings=dict(source=source,result=dest),
-                    function=dict(input="x",pieces=[dict(mathNode=c.absolute(c.sub(var("result"),expr)))])))
-            if moving:
-                change(pos.PLACE,c.sub(3,var("source")),FRAME+part(pos.PLACE))
-            elif tool==reset:
-                for tag,n in (("columns",1),("rows",1),(0,65537)):
-                    dest = "copyField"+part(slots[tag])
-                    stage.append(c.setting(dest,n))
-                    tests.append(c.compare(dest,0,n))
-            else:
-                for path in slots.values():
-                    change(path,var("source"),SOURCE+"draft"+path)
-
-            # Clone the current Screen composition, never the receiver's
-            # previous hit field. The sibling may have changed since then.
-            reads = [codec("fieldToJson",FRAME,"encoded")]
-            if not moving:
-                reads.append(codec("fieldToJson",EASEL+"brush","ink"))
-            work = together(reads,together([codec("fieldFromJson","encoded","copyField")],
-                                           *stage,emit(tool,event)))
-            if tool==make:
-                declare(tool+"-compose",MAKE,eq("recipient",stamp),
-                        [emit(tool,tool+"-requested")],"stamp-bits-validated")
-                declare(tool+"-prepare",tool,identity(tool),[work],tool+"-requested")
-            else:
-                guard = dict(eq(output+"ink",""),op=1) if moving else identity(tool)
-                declare(tool+"-pressed",tool,guard,[work],replace=index==1)
-            writes = [codec("fieldFromJson","encoded",output+"interaction.region"),
-                      codec("fieldFromJson","encoded",FRAME)]
-            then = []
-            if not moving:
-                writes.insert(0,cell(output+"ink","ink","copy"))
-                then.append(put("@"+make+".displayName","Ink saved" if index==1 else "2 saved"))
-            name = tool+("-commit" if moving else "-positioned")
-            declare(name,tool,c.every(*tests),[together([codec("fieldToJson","copyField","encoded")],
-                together(writes,*then))],event,replace=index==1 and tool!=make)
+        tools(index,stamp,make,reset,move,props,combined,declare,emit,False)
     room.store(zone,doc)
     room.store(root/RECORD,dict(authors=[palette.AUTHOR],injected_by=AGENT))
+
+
+
+def tools(index,stamp,make,reset,move,props,combined,declare,emit,separate):
+    output = "@"+stamp+"."
+    def part(path):
+        return path.replace(ROOT,f".astDefinition.pieces.{index}.")
+    slots = paths()
+    for tool in (make,reset,move):
+        moving = tool==move
+        state = props(tool)
+        state.setdefault("copyField",deepcopy(combined))
+        state.setdefault("encoded",value(""))
+        state.setdefault("ink",value(""))
+        event = tool+"-prepared"
+        stage, tests = [], []
+        def change(path,expr,source):
+            dest = "copyField"+part(path)
+            stage.append(mapped(dest,expr,source=source))
+            tests.append(dict(kind=6,hi=c.number(0),bindings=dict(source=source,result=dest),
+                function=dict(input="x",pieces=[dict(mathNode=c.absolute(c.sub(var("result"),expr)))])))
+        if moving:
+            change(pos.PLACE,c.sub(3,var("source")),FRAME+part(pos.PLACE))
+        elif tool==reset:
+            for tag,n in (("columns",1),("rows",1),(0,65537)):
+                dest = "copyField"+part(slots[tag])
+                stage.append(c.setting(dest,n))
+                tests.append(c.compare(dest,0,n))
+        else:
+            for path in slots.values():
+                change(path,var("source"),SOURCE+"draft"+path)
+        # Clone the current Screen composition, never the receiver's
+        # previous hit field. The sibling may have changed since then.
+        reads = [codec("fieldToJson",FRAME,"encoded")]
+        if not moving:
+            reads.append(codec("fieldToJson",EASEL+"brush","ink"))
+        clones = [codec("fieldFromJson","encoded","copyField")]
+        encode = [codec("fieldToJson","copyField","encoded")]
+        if separate:
+            # Keep local geometry in the receiver's own coordinate space.
+            # Only the selected piece supplies samples. Verify both proposals
+            # before either becomes visible, including after a denied write.
+            state["localField"] = deepcopy(props(stamp)["interaction.region"])
+            state["localJson"] = value("")
+            reads.append(codec("fieldToJson",output+"interaction.region","localJson"))
+            clones.append(codec("fieldFromJson","localJson","localField"))
+            encode.append(codec("fieldToJson","localField","localJson"))
+            for edit in list(stage):
+                source = edit["path"]
+                local = source.replace(f"copyField.astDefinition.pieces.{index}.",
+                                       "localField.astDefinition.pieces.0.")
+                if local==source:
+                    raise ValueError("Unexpected stamp coefficient")
+                stage.append(mapped(local,var("source"),source=source))
+                tests.append(c.compare(local,0,source))
+        work = together(reads,together(clones,
+                                       *stage,emit(tool,event)))
+        if tool==make:
+            declare(tool+"-compose",MAKE,eq("recipient",stamp),
+                    [emit(tool,tool+"-requested")],"stamp-bits-validated")
+            declare(tool+"-prepare",tool,identity(tool),[work],tool+"-requested")
+        else:
+            guard = dict(eq(output+"ink",""),op=1) if moving else identity(tool)
+            declare(tool+"-pressed",tool,guard,[work],replace=index==1)
+        writes = [codec("fieldFromJson","localJson" if separate else "encoded",output+"interaction.region"),
+                  codec("fieldFromJson","encoded",FRAME)]
+        then = []
+        if not moving:
+            writes.insert(0,cell(output+"ink","ink","copy"))
+            then.append(put("@"+make+".displayName","Ink saved" if index==1 else "2 saved"))
+        name = tool+("-commit" if moving else "-positioned")
+        declare(name,tool,c.every(*tests),[together(encode,
+            together(writes,*then))],event,replace=index==1 and tool!=make)

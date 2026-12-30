@@ -1065,6 +1065,18 @@ Zach asked to keep moving painted interaction into ordinary Laws. On top of `d6b
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:35 PST.*
 
+## Equal painted controls
+
+Zach asked to eliminate width as identity. This supersedes the width selector in the two preceding stamp editions. Starting from `5ac1573e9`, the [staged upgrade](../../scripts/garden_stamp_local.py) assigns each receiver a single local `interaction.region` and gives Screen a separate composition. Both tracks measure 64 × 330 points. Both painted areas measure 64 × 64 at either end. The native picker already knows which object it is testing. It evaluates only that object's local field. Neither deployed hit formula nor the artwork frame refers to the width variable. Earlier upgrade templates still understand the previous layouts.
+
+**What keeps them together.** The [authored Laws](../../scripts/garden_stamp_pair.py) clone the current frame and selected local field through the existing field codecs. They propose the edit on the selected Screen piece, copy the changed numeric coefficients to the receiver's draft and check those values against each other as well as the requested edit. Screen uses opacity, picking uses signed membership. A grouped write publishes both fields and, for Stamp or Solid, the brush. Move changes only placement. The local field carries no sibling snapshot. The migration checks the old geometry and each receiver's own piece against Screen before discarding its stale sibling. An upgrade of a saved pair preserved both brushes and 67 numbers per control (placement, dimensions and 64 packed words). A second upgrade was a no-op.
+
+**Decisive test.** The [native walk](../../scripts/garden_ink_stamp_walk.py) ran on an isolated copy with the December 27 Hand and the projection worker disconnected. With both stamps below Save, a click 34 points from the left and top of each square struck the second stamp's dot and recalled white, while the first passed the click through its hole to a counted receiver. The first rim recalled black. Framebuffer samples agreed. Denying either draft, the region or the frame prevented movement. Both stamps survived restart, and editing the first preserved the second. [Native capture and controls](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#keep-two-painted-brushes).
+
+**Cost and limits.** One stamp click took 2.90 seconds including test settling. No speedup claim. Next, measure the cost of copying whole fields against changing a small number of coefficients while retaining denial and restart behavior. The two routes and disjoint placements remain authored presets. Overlap and arbitrary counts are open. First Mover Python installs the Laws. No new C++ or runtime compiler is required for these stamps. Mosaic Cut and Round still use the earlier adapter.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:41 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -1072,6 +1084,8 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [Equal painted controls](#equal-painted-controls).** Per-receiver local masks and a shared Screen frame, verified at identical dimensions. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:41 PST.*
 
 - **2026-12-29 · [Two painted controls on one Screen](#two-painted-controls-on-one-screen).** Independent brushes, positions and masks sharing a sampler and current frame. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:35 PST.*
 

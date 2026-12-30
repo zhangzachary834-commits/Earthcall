@@ -6,19 +6,21 @@ Zach asked to author the colors in a quick palette, the number shown, and who mo
 
 ## Keep two painted brushes
 
-In **Run Garden Room → Edit Painting**, paint a ring and use **Stamp ink**. Add a dot in its hole, choose a different brush color and press **Stamp 2** below the painting list. Wait for **2 saved**. The smaller shortcut appears to the left of the first. Both silhouettes look dark. Each recalls its own saved brush when you click the painted part.
+In **Run Garden Room → Edit Painting**, paint a ring and use **Stamp ink**. Add a dot in its hole, choose a different brush color and press **Stamp 2** below the painting list. Wait for **2 saved**. The second shortcut appears to the left of the first. Both are 64 × 64 points. Click the same spot in the center of each. Only the one with the dot should recall its brush. Both silhouettes look dark. Each recalls its own saved brush when you click the painted part.
 
-![The second stamp with its center dot and the first hollow stamp below Save and Home](Garden_stamp_pair.png)
+![The second stamp with its center dot and the first hollow stamp below Save and Home](Garden_stamp_equal.png)
 
-Try **Move 2** to park the smaller shape below Save beside the first. **Solid 2** replaces just that shape with a filled square and records the current brush. The original **Move** and **Solid stamp** still control the first one. A blank painting leaves the old shortcut alone. Use **Save & Home** to keep both. [How the two shapes share Screen](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#two-painted-controls-on-one-screen).
+Try **Move 2** to park the left shape below Save. Press **Move** to bring the right one alongside it. **Solid 2** replaces just that shape with a filled square and records the current brush. The original **Move** and **Solid stamp** still control the first one. A blank painting leaves the old shortcut alone. Use **Save & Home** to keep both. [How the two shapes share Screen](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#equal-painted-controls).
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:35 PST.*
 
+Equal-size update by *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:41 PST.*
+
 ## Move a painted stamp
 
-In **Run Garden Room → Edit Painting**, [stamp a brush](#stamp-a-brush-into-a-shape) first. Click **Move** to the right of the stamp. Your shape shrinks from 80 to 64 points and appears just below **Save & Home**. Click the same **Move** button again to bring it back.
+In **Run Garden Room → Edit Painting**, [stamp a brush](#stamp-a-brush-into-a-shape) first. Click **Move** to the right of the stamp. Your shape keeps its size and appears just below **Save & Home**. Click the same **Move** button again to bring it back.
 
-| Above Eraser | Below Save & Home |
+| Above Eraser (earlier, larger version) | Below Save & Home |
 |---|---|
 | ![Upper stamp and Move control](Garden_stamp_ring.png) | ![Lower stamp with its separate dot](Garden_stamp_moved.png) |
 

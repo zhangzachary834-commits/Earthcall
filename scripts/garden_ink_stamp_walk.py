@@ -25,6 +25,15 @@ def check(stage, exe):
     # hole. It shares the unmodified transparent plate, never the hit field.
     zone = live.saved(root, "zones", live.palette.PIXEL)
     doc = live.room.load(zone)
+    # Both clicks have the very same local coordinates and carrier dimensions.
+    # Reject any resurrection of a width selector even if the current paint agrees.
+    import json
+    for obj in doc["world"]["objects"]:
+        if obj["objectID"] in (stamp.STAMP,pair.SECOND):
+            require(obj["shapeParams"][9:11]==[64,330],"Unequal tracks")
+            require('"width"' not in json.dumps(obj["authoredProperties"]["interaction.region"]),"Width picker")
+        if obj["objectID"]=="atelier-artwork":
+            require('"width"' not in json.dumps(obj["authoredProperties"]["frame"]),"Width Screen")
     lower = "test-behind-stamp"
     behind = stamp.palette.object_2d(lower, stamp.X, stamp.Y, stamp.SIDE, position.TRACK,
         stamp.STAMP, z=2, properties={"border.visible":stamp.value(False), "presses":stamp.c.number(0)})
@@ -64,15 +73,15 @@ def check(stage, exe):
                     # The silhouette is an exact flat sample in both positions.
                     actual = sample(frame,x,y)
                     if painted:
-                        return actual == sample(solid,1142,425)
+                        return actual == sample(solid,1144,419)
                     if y < position.BOTTOM:
                         return actual == sample(empty,x,y)
                     return actual[0] > 90 and actual[0] > actual[1] > actual[2]
 
                 def check_shape(name, bits):
                     frame = shot(name)
-                    for x,y in ((1142,425),(1114,427),(1104,387),(1179,462),
-                                (1142,683),(1120,685),(1112,653),(1172,713)):
+                    for x,y in ((1144,419),(1120,419),(1112,387),(1172,447),
+                                (1144,685),(1120,685),(1112,653),(1172,713)):
                         expected = (x,y) in bits
                         actual = sample(frame,x,y)
                         require(surface_matches(frame,x,y,expected), f"{name} pixels {x} {y} {actual}")
@@ -89,11 +98,11 @@ def check(stage, exe):
 
                 def second(name, down):
                     frame = shot(name)
-                    for y in (427,685):
-                        for x in (1040,1047,1067):
+                    for y in (419,685):
+                        for x in (1040,1048,1072):
                             hit = (y==685)==down and x!=1040
                             pixel = sample(frame,x,y)
-                            require((pixel==sample(solid,1142,425))==hit,
+                            require((pixel==sample(solid,1144,419))==hit,
                                     f"{name} second pixel {x} {y} {pixel}")
                             require((click(x,y)==pair.SECOND)==hit,f"{name} second hit {x} {y}")
                     require(brush()==white,name+" second pigment")
@@ -102,22 +111,22 @@ def check(stage, exe):
                 h.shot(stage/"home.rgba")
                 click(176,80)
                 require(h.ask("zone")=="PixelAtelier","Edit")
-                ring = {(1114,427),(1104,387)}
+                ring = {(1120,419),(1112,387)}
                 bottom_ring = {(1120,685),(1112,653)}
                 if visit:
                     check_shape("restart", bottom_ring)
                     require(brush()==black,"Recall on restart")
                     second("pair-restart",True)
                     click(945,345)
-                    require(click(1142,683)==stamp.STAMP,"Solid on restart")
+                    require(click(1144,685)==stamp.STAMP,"Solid on restart")
                     click(775,345)
-                    require(click(1142,683)==stamp.STAMP and click(1172,713)==lower,
+                    require(click(1144,685)==stamp.STAMP and click(1172,713)==lower,
                             "Restamp at lower position")
                     move()
-                    require(click(1142,425)==stamp.STAMP and click(1142,683)==lower,"Return to top")
+                    require(click(1144,419)==stamp.STAMP and click(1144,685)==lower,"Return to top")
                     second("pair-after-first-edit",True)
                     require(click(890,690)==pair.SOLID and click(1040,685)==pair.SECOND,"Solid 2")
-                    require(click(1179,462)==lower,"Solid 2 changed first")
+                    require(click(1172,447)==lower,"Solid 2 changed first")
                     # A white cell is ink. Hidden cells from the previous
                     # larger image must not reappear as the stamp shrinks.
                     click(925,455)
@@ -128,7 +137,7 @@ def check(stage, exe):
                         click(196+448-224//size,128+448-224//size)
                         click(775,345)
                         require(h.value(label)=="Ink saved",str(size))
-                        require(click(1181,464)==stamp.STAMP and click(1103,386)!=stamp.STAMP,
+                        require(click(1173,448)==stamp.STAMP and click(1111,386)!=stamp.STAMP,
                                 "Last cell "+str(size))
                     click(218,610)
                     require(h.value("@atelier-artwork.columns")==7,"Rectangle")
@@ -136,7 +145,7 @@ def check(stage, exe):
                     require(h.value(label)=="Stamp unchanged","Hidden column counted")
                     click(250,152)
                     click(775,345)
-                    require(h.value(label)=="Ink saved" and click(1106,388)==stamp.STAMP,
+                    require(h.value(label)=="Ink saved" and click(1113,388)==stamp.STAMP,
                             "Rectangular stamp")
                     print("PASS 32, 8, hidden cells and 7x8",flush=True)
                     continue
@@ -145,13 +154,13 @@ def check(stage, exe):
                 click(45,303)
                 black = brush()
                 empty = shot("empty")
-                require(click(1142,425)!=stamp.STAMP,"Initial hit")
+                require(click(1144,419)!=stamp.STAMP,"Initial hit")
                 require(click(945,345)==stamp.RESET,"Solid control")
                 solid = shot("solid")
-                require(sample(solid,1142,425)!=sample(empty,1142,425),"Solid pixel")
-                require(click(1142,425)==stamp.STAMP,"Solid hit")
+                require(sample(solid,1144,419)!=sample(empty,1144,419),"Solid pixel")
+                require(click(1144,419)==stamp.STAMP,"Solid hit")
                 click(775,345)
-                require(click(1142,425)==stamp.STAMP,"Blank erased stamp")
+                require(click(1144,419)==stamp.STAMP,"Blank erased stamp")
                 for j in range(16):
                     for i in range(16):
                         if (i,j)==(0,0) or 4 <= ((i-7.5)**2+(j-7.5)**2)**.5 <= 6.5:
@@ -161,8 +170,8 @@ def check(stage, exe):
                     click(775,345)
                     h.tell("allow")
                     require(h.value(label)=="Stamp unchanged","Partial "+path)
-                    require(click(1142,425)==stamp.STAMP,"Lost hit "+path)
-                    require(sample(shot("veto"),1142,425)==sample(solid,1142,425),"Lost pixel "+path)
+                    require(click(1144,419)==stamp.STAMP,"Lost hit "+path)
+                    require(sample(shot("veto"),1144,419)==sample(solid,1144,419),"Lost pixel "+path)
                 start=time.monotonic()
                 require(click(775,345)==stamp.MAKE,"Stamp control")
                 print("Stamp click including settling",time.monotonic()-start,h.value(label),flush=True)
@@ -172,15 +181,15 @@ def check(stage, exe):
                 require(brush()!=black,"Second pigment")
                 check_shape("ring", ring)
                 require(brush()==black and h.value(label)=="Ink recalled","Recall brush")
-                for key,path in ((position.MOVE,"copyField"), (stamp.STAMP,"interaction.region"),
+                for key,path in ((position.MOVE,"copyField"), (position.MOVE,"localField"), (stamp.STAMP,"interaction.region"),
                                  ("atelier-artwork","frame")):
                     h.tell("deny "+key+" "+path)
                     move()
                     h.tell("allow")
-                    require(click(1114,427)==stamp.STAMP and click(1120,685)==lower,
+                    require(click(1120,419)==stamp.STAMP and click(1120,685)==lower,
                             "Partial move "+path)
                     veto=shot("veto-move")
-                    require(sample(veto,1114,427)==sample(solid,1142,425) and
+                    require(sample(veto,1120,419)==sample(solid,1144,419) and
                             surface_matches(veto,1120,685,False),"Moved pixels "+path)
                 click(147,303)
                 before = brush()

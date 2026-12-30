@@ -48,6 +48,7 @@ import garden_live_stencil
 import garden_ink_stamp
 import garden_stamp_position
 import garden_stamp_pair
+import garden_stamp_local
 import garden_room
 import home_swatch_trial as sw
 import living_ink as ink
@@ -87,6 +88,7 @@ UPGRADES = [
     Upgrade("Law-only ink stamp", garden_ink_stamp.AGENT, garden_ink_stamp.applied, garden_ink_stamp.give),
     Upgrade("Movable ink stamp", garden_stamp_position.AGENT, garden_stamp_position.applied, garden_stamp_position.give),
     Upgrade("Two ink stamps", garden_stamp_pair.AGENT, garden_stamp_pair.applied, garden_stamp_pair.give),
+    Upgrade("Local ink masks", garden_stamp_local.AGENT, garden_stamp_local.applied, garden_stamp_local.give),
 ]
 
 
