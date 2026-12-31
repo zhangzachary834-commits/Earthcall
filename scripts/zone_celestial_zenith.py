@@ -241,10 +241,12 @@ def mends(beings, mats, fields, law_list):
             ("zenith.altar.base", 9, "Seed: RoundedBox, r 4, ry 1, rz 4, fillet 0.5.", f" 2026-12-31: {LOOK}. Inside that size it is now three steps and a stone.",
              lit.altar_sdf(), (4.05, 1.02, 4.05), one_of(ABSENT, was_print("9f69e551f584e0dd")), ("material.zenith.marble", "material.zenith.altar"))):
         shaped = field_object(oid, "", "", "", (0, 0, 0), half, sdf)
+        # The first click meshes a Field on the CPU, by default in 24 cells each way however flat it is.
+        cells = {"fieldCellSize": (ABSENT, 0.27)} if more else {}
         out.append({"kind": "objects", "id": oid, "why": "takes the size it was written with" + (", as three steps and a stone" if more else ""),
                     "note": said + seed + " It was one unit across; it is now a Field of that size." + more, "keys": {
             "geometryType": (was, 10), "shapeKind": (was, 10), "shape.kind": (was, 10),
-            "field": (field_was, shaped["field"]), "fieldExtent": (ABSENT, shaped["fieldExtent"]), "materialId": dressed}})
+            "field": (field_was, shaped["field"]), "fieldExtent": (ABSENT, shaped["fieldExtent"]), "materialId": dressed, **cells}})
     for name, light_, pattern in (("gold", lit.ring_light(), lit.ring_pattern()), ("obsidian", lit.stone_light(), lit.stone_pattern()),
                                   ("glow_blue", lit.lamp_light(), None), ("glow_pink", lit.lamp_light(), None)):
         given = answers(light_)

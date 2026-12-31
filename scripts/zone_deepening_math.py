@@ -108,14 +108,14 @@ def from_nearest(count, radius, offset_deg=0.0):
     """The SQUARE of the distance from the nearest of count upright axes that stand in a circle of
     that radius. For the a and b of bays(), (a - R)^2 + b^2 = r^2 + R^2 - 2Ra, so a is written once
     and b not at all. Anything round about each axis needs no more than this: gold rings on twelve
-    stones took 890 operations with bays() and take 99 with it."""
+    stones took 890 operations with bays() and take 115 with it."""
     return let("ax", abs_(X), let("az", abs_(Z), max_(add(mul(v("ax"), v("ax")), mul(v("az"), v("az")), radius * radius, mul(-2.0 * radius, _outward(count, offset_deg))), 0.0)))
 
 
 def noise_at(place):
     """Noise at a place given as one vector. noise(x, y, z) writes whatever pushes the place about
     three times over; here it is written once, and in a chain of octaves that is the difference
-    between 582 noises and 92."""
+    between 582 noises and 90."""
     return {"op": 29, "children": [place]}
 
 
