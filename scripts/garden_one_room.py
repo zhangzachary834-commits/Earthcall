@@ -38,6 +38,17 @@ import garden_continuity as room
 import garden_invite as g
 import garden_living_ink as living
 import garden_palette
+import garden_interface
+import garden_layouts
+import garden_mosaic
+import garden_mosaic_pages
+import garden_mosaic_geometry
+import garden_stencil
+import garden_live_stencil
+import garden_ink_stamp
+import garden_stamp_position
+import garden_stamp_pair
+import garden_stamp_local
 import garden_room
 import home_swatch_trial as sw
 import living_ink as ink
@@ -66,6 +77,18 @@ UPGRADES = [
     Upgrade("Sculpture close-up", garden_closeup.AGENT, garden_closeup.applied, garden_closeup.install),
     Upgrade("Live sculpture browsing", garden_closeup.LIVE_AGENT, garden_closeup.live, garden_closeup.synchronize),
     Upgrade("Close-up source visibility", garden_closeup.WATCH_AGENT, garden_closeup.guarded, garden_closeup.guard),
+    Upgrade("Herbarium, history arcs and sculpture ribbons", garden_interface.AGENT, garden_interface.applied, garden_interface.give),
+    Upgrade("Palette arrangements", garden_layouts.AGENT, garden_layouts.applied, garden_layouts.give),
+    Upgrade("Arrange Mosaic", garden_mosaic.AGENT, garden_mosaic.applied, garden_mosaic.give),
+    Upgrade("Three Mosaic pages", garden_mosaic_pages.AGENT, garden_mosaic_pages.applied, garden_mosaic_pages.give),
+    Upgrade("Mosaic stone dimensions", garden_mosaic_geometry.AGENT, garden_mosaic_geometry.applied, garden_mosaic_geometry.give),
+    Upgrade("Painted stone shapes", garden_stencil.AGENT, garden_stencil.applied, garden_stencil.give),
+    Upgrade("Live painted surfaces", garden_live_stencil.AGENT, garden_live_stencil.applied, garden_live_stencil.give),
+    Upgrade("Authored surface routes", garden_live_stencil.LAW_AGENT, garden_live_stencil.laws_applied, garden_live_stencil.author_routes),
+    Upgrade("Law-only ink stamp", garden_ink_stamp.AGENT, garden_ink_stamp.applied, garden_ink_stamp.give),
+    Upgrade("Movable ink stamp", garden_stamp_position.AGENT, garden_stamp_position.applied, garden_stamp_position.give),
+    Upgrade("Two ink stamps", garden_stamp_pair.AGENT, garden_stamp_pair.applied, garden_stamp_pair.give),
+    Upgrade("Local ink masks", garden_stamp_local.AGENT, garden_stamp_local.applied, garden_stamp_local.give),
 ]
 
 
@@ -196,7 +219,7 @@ def renew(source, destination, upgrades=UPGRADES, may_forget=False, extra=None):
     """Copy, tend the copy, check it, then put it in place. With one path for both, the room as it was is kept beside it."""
     source, destination = Path(source).resolve(), Path(destination).resolve()
     same = source == destination
-    if same and (source/RECORD).is_file() and all(up.has(source) for up in upgrades):
+    if same and (source/RECORD).is_file() and all(up.has(source) for up in upgrades) and (garden_live_stencil.applied(source) or not garden_stencil.pending(source)):
         return []
     if not same and os.path.lexists(destination):
         raise ValueError(f"{destination} exists already")
@@ -207,6 +230,8 @@ def renew(source, destination, upgrades=UPGRADES, may_forget=False, extra=None):
         if room.inventory(clone) != original:
             raise ValueError("Incomplete copy")
         given, forgotten = tend(clone, upgrades, source.parent.name)
+        if not garden_live_stencil.applied(clone) and garden_stencil.pending(clone):
+            given.append(garden_stencil.publish(clone))
         if extra:
             additional = room.inventory(extra)
             append_pages(clone, extra)

@@ -214,9 +214,10 @@ def visit(edition, what, first_time, prepare=False, each_time=lambda data: None)
             return
         env = {k: v for k, v in os.environ.items() if not k.startswith("EARTHCALL_")}
         print("Opening the Garden Room. Keep this Terminal open while you are in it.", flush=True)
-        with (stage/"session.log").open("w") as log:
+        import garden_live_stencil
+        with (stage/"session.log").open("w") as log, garden_live_stencil.channel(data, env) as fds:
             result = subprocess.run([str(exe), ""], cwd=stage, env=dict(env, EARTHCALL_DATA=str(data)), check=False,
-                                    stdout=log, stderr=subprocess.STDOUT, pass_fds=(lock.fileno(),))
+                                    stdout=log, stderr=subprocess.STDOUT, pass_fds=(lock.fileno(), *fds))
         if result.returncode:
             raise SystemExit(f"The room closed with {result.returncode}. See {stage/'session.log'}")
 

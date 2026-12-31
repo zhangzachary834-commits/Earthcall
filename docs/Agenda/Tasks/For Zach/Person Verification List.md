@@ -2,6 +2,30 @@
 
 ## One continuing Garden Room
 
+- [ ] Give both 64 × 64 stamps a ring, add a center dot to just one, then try the same center point on each before and after moving. Does only the dotted one recall its brush, and can you distinguish the controls? *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:41 PST.*
+
+- [ ] [Keep two painted brushes](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#keep-two-painted-brushes) with different colors, park both below Save, reopen and try alternating them. Can you tell which shape belongs to which controls and hit the smaller marks comfortably? *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:35 PST.*
+
+- [ ] [Move the ink stamp](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#move-a-painted-stamp) below Save & Home and back. Judge whether the shape is easy to reach and distinguish from Save at your window size. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:14 PST.*
+
+- [ ] [Stamp a brush](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#stamp-a-brush-into-a-shape), change color and try the hole and rim. Judge the wait, alignment at your window size and whether the changing label is clear. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 17:52 PST.*
+
+- [ ] Try Cut and Round on two different stones. Check each label and report any **Awaiting surface** message that persists after release. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*
+
+- [ ] [Cut a stone](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#paint-a-button) and try its hole immediately after Done. Judge the delay and whether the receipt and gold socket make the change clear. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:51 PST.*
+
+- [ ] [Paint a button](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#paint-a-button), test the hole and dot after reopening, and judge whether selecting the shape again for Round feels easy. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:58 PST.*
+
+- [ ] [Resize a Mosaic stone](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#shape-a-mosaic-stone) and judge whether the smallest target is comfortable, the top controls are easy to find and the gold ring makes the reserved space clear. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:23 PST.*
+
+- [ ] Try [Mosaic pages 1, 2 and 3](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#keep-three-mosaic-arrangements). Check whether the active number is clear, especially while arranging stones or returning from Set slot. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 03:34 PST.*
+
+- [ ] In [Mosaic](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#arrange-your-own-mosaic), try Arrange, click a stone and an empty ring, then press Done. Judge whether the highlight makes the next click clear, whether showing hidden pigments during arrangement feels right, and whether moving a stone feels responsive. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
+
+- [ ] In Edit Painting try [Leaves, Orbit and Nibs](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#switch-palettes-while-painting) on one page. Judge whether the compact dials and top strip are comfortable at drawing speed and whether switching adds noticeable delay. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*
+
+- [ ] Reopen [Run Garden Room](../../../../Run%20Garden%20Room.command) and try [the leaf palette, Undo and Redo arcs, and sculpture ribbons](../Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#the-button-garden-in-the-continuing-room). Judge whether the colors are easy to find after Insert and whether the openings feel natural at drawing speed. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:00 PST.*
+
 - [ ] Check that an ordinary Shape Garden close-up remains steady while browsing. If its source becomes unavailable, judge whether keeping the browsing position feels natural. Do not delete artwork for this check. [Removal was tested on copies](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#closing-a-view-when-its-source-disappears). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 20:16 PST.*
 
 - [ ] In Shape Garden, use Previous or Next and try Repaint selected on a work you want to recolor. Check that the preview updates in place and Close stays closed. The repaint changes the original. [Live view tests](../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#live-close-ups-and-gaps-in-the-workshop). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 16:42 PST.*

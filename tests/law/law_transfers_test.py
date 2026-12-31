@@ -12,6 +12,7 @@ sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
 import author_chess_conservatory as conservatory
 import author_cross_zone_chess_study as study
 import garden_room
+import law_projections as views
 from law_transfers import bind_together, cell, screen_handoff
 
 
@@ -53,6 +54,40 @@ class Transfers(unittest.TestCase):
         self.assertNotIn("afterWrite", group)
         group["bindTogether"][0]["bindings"]["_cell_src"]["mode"] = "copy"
         self.assertEqual(group["bindTogether"][1]["bindings"]["_cell_src"]["mode"], "share")
+
+    def test_one_candidate_must_satisfy_both_comparisons(self):
+        pairs = [("serial", "@view.number"), ("key", "@view.selected")]
+        match = views.any_object(equal_paths=pairs)
+        self.assertEqual((match["kind"], match["beingKind"]), (9, 1))
+        conjunction, = match["children"]
+        self.assertEqual(conjunction["kind"], 3)
+        self.assertEqual([(c["path"], c["operandPath"]) for c in conjunction["children"]], pairs)
+        self.assertEqual(views.unverified({"kind": 0}, evidence=match)["children"][-1],
+                         {"kind": 5, "children": [match]})
+
+    def test_incomplete_projection_declarations(self):
+        for invalid in (lambda: views.any_object(),
+                        lambda: views.source_match(equal_paths=["ab"]),
+                        lambda: views.unverified(evidence={"kind": 0}),
+                        lambda: views.observe_then("x", "y", {}),
+                        lambda: views.snapshot("xy", str, str),
+                        lambda: views.snapshot(["x", "x"], str, lambda k: "@book." + k)):
+            with self.assertRaises(ValueError):
+                invalid()
+
+    def test_switch_snapshot_guards_publication(self):
+        page = views.switch_snapshot(iter(["x", "y"]), str, "a.{}".format, "b.{}".format,
+                                     publish=iter([cell("active", "next", "copy")]))
+        backup, continuation = page["afterWrite"]
+        install, = continuation["children"]
+        self.assertEqual(backup["bindTogether"], [cell("a."+k, k, "copy") for k in "xy"])
+        self.assertEqual(install["bindTogether"], [cell(k, "b."+k, "copy") for k in "xy"] +
+                         [cell("active", "next", "copy")])
+        for fields, old, new, meta in [
+                ([], "a", "b", []), (["x"], "a", "a", []), (["x", "x"], "a", "b", []),
+                (["x"], "", "b", []), (["x"], "a", "b", [cell("bx", "z", "copy")])]:
+            with self.assertRaises(ValueError):
+                views.switch_snapshot(fields, str, old.__add__, new.__add__, publish=meta)
 
     def test_two_workshops(self):
         selection = garden_room.selection_group(["canvas", "undo"])["bindTogether"]

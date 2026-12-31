@@ -899,6 +899,184 @@ This is a rule about visibility. Unreadable identity metadata can also close the
 
 *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 20:16 PST.*
 
+## One source and independent recipients
+
+Zach asked for the next step after live synchronization and sparse browsing. On base `f87d111dd`, I extracted [executable examples](../architecture/law/GROUPED_PROPERTY_TRANSFERS.md#giving-another-zone-a-view) and [First Mover helpers](../../scripts/law_projections.py). The common decisions are which candidate satisfies the evidence, what to do when evidence fails, and whether to borrow a live Property or copy an edition. Workshop Laws still choose identity, routes, membership, visibility and timing. TransferPolicy still governs the transfers. The only new C++ is in the test.
+
+The [chess witness](../../tests/zones/cross_zone_chess_study_test.cpp) caught an actual torn board. With sequential copies, denying the 3D revision write let the first piece move under the old revision. The [generator](../../scripts/author_cross_zone_chess_study.py) now groups 192 piece values, four game values and four metadata values per study recipient. With the same veto, the canonical publication and 2D copy advanced while 3D retained its previous coordinate and revision. After release, another publication brought both studies current. This establishes independent recipient updates for newly generated isolated companions. Existing saves received no migration. A missed publication still needs a subsequent refresh.
+
+For the Garden Room I compared 305 Atelier Law bodies across disposable seeds with identical generated IDs. All matched. A freshly applied guard on a disposable One Garden Room copy passed the native sparse walk with serials 3, 11 and 59, including wrap, refusal, recovery, restart, duplicates, removal and an empty workshop. The walk used the existing native hand probe. No new visual design or Person acceptance is claimed.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-28 21:36 PST.*
+
+## The Button Garden in One Room
+
+Zach asked to bring the earlier interface studies into the current workshops. On base `d57270244`, [One Room](../../scripts/garden_one_room.py) now applies a [First Mover upgrade](../../scripts/garden_interface.py) after the visibility guard. [Native captures and play instructions](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#the-button-garden-in-the-continuing-room) show 13 leaf slots including optional moss, eight palette controls, two history arcs and three sculpture controls. Existing positions, identities, shelf ordering and publication Laws remain in place. No new C++ was required.
+
+**The hole that still undid a stroke.** The first test clicked inside the visually open upper arc at (1142, 170) and page five changed. The legacy tools read normalized pointer rectangles directly. We now replace just those four comparisons in each tool with the native press identity. This preserves the canvas, chrome, lock, left-down and history conditions. Starting a press elsewhere and dragging onto the arc no longer initiates an undo. The lower opening is tested at (1142, 212). A changed legacy predicate stops the upgrade for review.
+
+**Storage and scope.** The checked copy adds a stem and dedicated Materials in PixelAtelier and ShapeGarden. Existing Materials stay intact. Thirteen Set slot Laws now tint their leaves using the saved swatch color without overwriting the alpha mask. The author is Zach under the existing room identity. Agent provenance is in the upgrade record, `garden-interface.json`, new Materials and patched Law records. The stem uses the original Herbarium attribution. The existing launcher retains a sibling `before-upgrade-*` backup. This pass exercised copies only.
+
+**Reproduction.** Run `python3 -B tests/zones/garden_interface_test.py` for sampled AST and alpha agreement, orientation and gate checks. Run [garden_interface_walk.py](../../scripts/garden_interface_walk.py) with the native hand probe and December 27 fixtures for two upgraded copies and a fresh Living Ink/Reflow join. The walk checks repeated upgrades, tint and stroke through restart, gaps at 3/11/59, denial and recovery, withdrawal, both notches, the seal corner, and the page 5/6 history sequence. The math is sampled into each texture at authoring time. Editing a field later still requires rebuilding its plate. Native timing, Person acceptance, other studios and switching complete layouts remain open.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:00 PST.*
+
+## Three arrangements for one palette
+
+Zach wanted the Button Garden studies brought into the continuing workshops. On base `0aeecbcbd`, [the next One Room upgrade](../../scripts/garden_layouts.py) gives Pixel Atelier [three live arrangements](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#switch-palettes-while-painting). Nibs moved to the upper edge to leave the canvas sizing controls alone. The two compass centers are decorative. Action and history controls stay put. Other editors retain their own interfaces.
+
+**Authored state.** The existing Set slot Object carries `arrangement`. Each original swatch still owns one `swatchColor`. Thirteen stones and thirteen nibs address those Properties through ordinary Maps. Three selector Objects and a compass backing complete the 30 additions. Existing slot order and the Flow, Fixed and inserted ranks feed the placement Laws. Hidden controls move offscreen. The upgrade adds 185 Laws, qualifies the old leaf placement conditions and patches Set slot handling. These are generated data in PixelAtelier, its Materials, the Law files, `garden-palettes.json` and the continuing upgrade ledger. Zach is recorded through the room's existing author identity and the generator is identified in the records. The launcher stages a checked copy with a sibling backup. No new C++ or separate playable edition.
+
+**Evidence and limits.** A single copy Map followed by a sequence failed the existing afterWrite contract. Grouped plain copies refused the RGB vector as unsupported storage. The final Laws request the vector write, then check all three stored components against the sample before tinting the three Materials and completing Set slot. A different denied color leaves Set slot armed. Equality proves a value, including a preexisting equal value, and cannot certify that a particular write was authorized. Later tint writes remain independently governed. Denial of an individual Material write can leave its appearance stale. Placement across controls is also not a single transaction. This pass makes no latency claim.
+
+**Reproduce.** With the prepared December 29 room and native probe, run [garden_layouts_walk.py](../../scripts/garden_layouts_walk.py) on its disposable copy. The walk checks repeated upgrade, compass and nib picking, refusal and retry, Flow and Fixed, then an Orbit stroke, Nibs undo, Leaves redo and all 1,024 cells after restart in Orbit. The earlier [interface walk](../../scripts/garden_interface_walk.py) retained 47 passing checks and the focused six Python suites passed 34 tests. The captures in the guide are native readbacks. The old Leaf fixture assumes its original visible count, colors and initial arrangement. Preserve that fixture when the inhabited room moves on.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*
+
+## Authoring a fourth arrangement in Pixel Atelier
+
+Zach requested the next pass after the three palette arrangements. Starting from `bab5c9015`, [Mosaic](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#arrange-your-own-mosaic) lets the Person change the layout inside Pixel Atelier. The 3 × 7 grid, eight spare positions and click-to-place interaction are Astra’s design choices. No new C++ is involved.
+
+**State and scope.** The [First Mover upgrade](../../scripts/garden_mosaic.py) reuses the 13 Orbit stones and their canonical swatch paths. Two saved Properties on each stone, `seatX` and `seatY`, are its Mosaic position. Presentation Laws project the pair into x2D and y2D only in Mosaic. Orbit still computes bearings. During arrangement even withdrawn moss reserves its place and becomes visible. Use and Set slot stay on their existing paths in painting mode. The old Flow and Fixed controls return on leaving Mosaic. The scope is a single editable arrangement with fixed stone shapes.
+
+**Publication.** The Mosaic control holds the selected key and requested coordinates. A socket stages its coordinate pair and publishes a request on success. A receiving Law checks the selection, editing mode, grid membership and the current reservations of all 13 stones before applying one grouped transfer. That transfer commits both saved coordinates, clears the selection and restores the prompt. A veto of the second coordinate leaves the first coordinate and selection intact. The display position and highlight follow separately. This does not establish atomic renderer updates, concurrent multi-Person editing or crash-safe multi-file publication.
+
+**Upgrade and evidence.** One Room stages the PixelAtelier Zone, its Materials, 131 new Laws, 39 existing Orbit Law edits, `garden-mosaic.json` and the upgrade ledger under the room’s existing Zach identity with Codex provenance. The arrangement adds 21 sockets, a non-intercepting halo, three buttons and a prompt. Ordinary launch keeps the old room beside the checked upgrade. Work during development used disposable copies.
+
+Run [garden_mosaic_walk.py](../../scripts/garden_mosaic_walk.py) with the December 29 room and native hand probe. Tests exercised occupied selection, denial of `garden-orbit-0.seatY`, retry, unchanged brush and canvas, visibility restoration, shared pigment editing, Orbit and Leaves, Save & Home and cold restart with all 13 placements. The focused Python tests also compare every socket alpha sample with the stone’s mathematical region. Person comfort and the cost of the extra Laws remain open.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
+
+## Three saved Mosaic arrangements
+
+On base `9f0eed220`, Zach asked for the next step in interface authorship. [Three numbered pages](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#keep-three-mosaic-arrangements) share the same 13 pigments, brush, visibility rules and painting history. Only the stone positions vary by page. The [checked upgrade](../../scripts/garden_mosaic_pages.py) validates the existing coordinate pairs against the 21 Mosaic seats, refuses duplicates, and initializes three separate copies. It patches PixelAtelier with three controls, their Materials, the selector and backing Properties, 12 Laws, `garden-mosaic-pages.json` and the upgrade ledger. The existing room identity records Zach as author and the generator identifies Codex. Development used disposable copies. Normal launch retains a sibling backup.
+
+**Which values are current?** Read the active arrangement from each stone’s `seatX` and `seatY`. Its numbered backing slots can lag while it is active. For inactive pages the numbered slots hold the latest arrangement. The [reusable switch recipe](../architecture/law/GROUPED_PROPERTY_TRANSFERS.md#switch-between-editable-snapshots) copies all 26 live coordinates to the outgoing backup. Only success admits the 31 writes that install the incoming coordinates, active page, selection, prompt and two button labels together. A denied install may leave a refreshed backup. Subsequent renderer placement and disk persistence have separate boundaries. The upgrade validates initial positions. Arbitrary later Law edits to the backing slots do not pass through the Mosaic editor’s placement checks.
+
+**Witness.** [The native walk](../../scripts/garden_mosaic_pages_walk.py) uses a pre-page copy of the continuing room. It checks actual denial diagnostics for `garden-orbit-12.seat1Y` and `garden-orbit-12.seatY`, the complete outgoing backup and all active pairs, pending selection, successful retry, six directed switches, Cancel change, brush, painting and cold restart on page 3. All three arrangements returned. There is no new C++. Page naming, more than three arrangements, performance and Person acceptance remain open.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 03:34 PST.*
+
+## Editable Mosaic geometry
+
+On base `35aaf30a6`, Zach asked for the next step after three independent arrangements. [The resize controls](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#shape-a-mosaic-stone) use the existing registered shape dimensions. [The First Mover upgrade](../../scripts/garden_mosaic_geometry.py) adds `seatW` and `seatH` plus three numbered copies of both to each of 13 stones. Each 42-point seat retains its center. A placement Law computes the visible origin as the seat origin plus half the unused width or height. A math condition checks displacement, avoiding repeated writes after the stone settles. The renderer samples the existing plate and the native picker evaluates the same local region in the new rectangle. No new C++ was required.
+
+**Continuity and limits.** A stone now has four saved values per page. The grouped switch backs up 52 values and installs 52 plus five selection and label Properties. Reset groups both dimensions. The native shape and position setters follow separately, so this does not promise atomic display under an independent setter refusal. Orbit restores the original dimensions. Width and height range from 24 through 42 in six-point steps. The field itself remains the original disk in local coordinates.
+
+**Witness.** [The native walk](../../scripts/garden_mosaic_geometry_walk.py) checks a former edge pixel and its click before shrinking, after shrinking and after restart. A denied height on Reset kept the reduced width, and a veto on the last stone’s height kept the active page. The walk also checks moving a resized stone, returning from Orbit and reopening three different shapes against the same canvas. A migration trial on an earlier native save initially refused placement comparisons because the serializer adds an empty operand alongside the operand path. The upgrader recognizes both encodings and retained the edited positions on rerun. Changed paths still refuse.
+
+The checked upgrade patches PixelAtelier, adds five controls and Materials, adds 88 Laws, extends 13 placement Laws and six page-switch Laws, and records `garden-stone-geometry.json` and the upgrade ledger. Zach remains the room author with Codex provenance. Development used disposable copies. Inhabited latency and Person acceptance are open.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:23 PST.*
+
+## Painted button stencils
+
+The following records the first edition. [Live Cut and Round](#live-painted-controls) supersede the reopening step.
+
+Zach asked for the Pixel Atelier painting itself to determine button hits. On base `0a2eba80c`, Astra chose a snapshot shared across a pigment’s Mosaic pages and Orbit. [Native example and instructions](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#paint-a-button).
+
+**Capture.** [The First Mover](../../scripts/garden_stencil.py) adds Cut, Round and a receipt in PixelAtelier. The selected stone identifier, intent, dimensions and immutable field archive key publish together through the existing Law executor. A plain grouped vector copy refused as unsupported in the first trial. The existing `fieldToArchive` codec let us use the same checked archive as undo. A denied imprint write refused the group. One pending request survives save. Later strokes leave its source intact.
+
+**Opening.** [One Room](../../scripts/garden_one_room.py) checks pending work under the existing room lock and publishes through its backup and copy path. This is a trusted offline First Mover edit. Runtime transfer admission covers the request. The offline editor does not replay TransferPolicy for the destination. There is no new C++. Live authorized publication of a general field to both a texture and a hit region remains open.
+
+**Geometry.** Each painted horizontal run becomes a closed UV box. The maximum of its four signed edge distances accepts points inside. The minimum across boxes accepts their union. Erased paper contributes no box. The same mask supplies white texels for material tint and transparent holes. Boundaries belong to ink. Native filtering and pointer sampling can differ at subpixel edges. A blank mask leaves the old shape intact. Round restores the original plate and region held in `garden-stencil.json`.
+
+**Restart finding.** A 96-square plate on an 84-resolution Object looked correct for one visit. [Object::setTextureResolution](../../src/ConstructedBeing/Singular/Object/ObjectRender.cpp) resampled it onto a different material, breaking the named tint path. We now match both resolution declarations and use a square multiple of both cell counts. The largest permitted coprime pair 31 × 32 needs a 992-square plate. A checkerboard can produce 512 runs. Costs at those extremes remain unmeasured.
+
+**Evidence.** [Disposable native walk](../../scripts/garden_stencil_walk.py) takes a fresh stage directory and Garden hand executable. With default seats it paints a 16-square ring and corner, denies the final write, retries, paints the center after Cut and saves. On restart the center shows background and misses while the rim and isolated corner hit. After Round and another restart the center hits and corner misses. The walk checks framebuffer samples and hovered identifiers. Separate generator checks cover blank and rectangular masks. No claim of a lower button acting through a hole or of Person acceptance.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:58 PST.*
+
+## Live painted controls
+
+The following describes the initial live host. [Authored surface routes](#authored-surface-routes) replace its Garden-specific routing and labels.
+
+Zach asked to continue the painted-button work on base `686cb8736`. [The guide](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#paint-a-button) shows the receipt. Cut now applies the current snapshot on release. Round restores the stone’s original surface. Save & Home keeps the result. Later painting strokes have no effect until another Cut.
+
+**Temporary C++ dependency.** [The Garden host](../../scripts/garden_room_main.cpp) recognizes the two controls in PixelAtelier. [Its driver](../../scripts/garden_projection.hpp) handles local unshared region and source slots on a dedicated single-face material, CPU publication, GPU upload and notifications. This pilot hardcodes participant names, release matching, the material convention and the pairing of the hit field with face zero. The engine did not change. Existing grouped Maps can capture the canvas. The pixel writer takes a point and RGB. We found no grouped Law operation for this paired RGBA and region replacement.
+
+**Sequence.** [The upgrade and compiler worker](../../scripts/garden_live_stencil.py) finish an older queued request once in the unpublished copy. The new Laws publish an event only after the capture succeeds. Only one matching local click, event and focused release reaches the driver. The launcher supplies a private socket to its child. The worker reads a checked immutable archive or the saved original, reuses the first compiler and sends back a scalar field and square RGBA bytes. No per-frame scan. A failed capture, blank image or refused destination cannot turn into an offline retry. A transport failure closes the stream to prevent consuming a late reply on another click.
+
+**Authority and limits.** The capture and destination are separate steps. A rejected destination may leave a valid archive and request metadata. The host uses the initiating control as actor, checks the local region, stencilSource and resolution writes on the Object and Material, and rejects layered or visibly shared plates. Loaded Zone references are the extent of the sharing check. The host changes dedicated pixels directly. Those resolution checks do not establish per-pixel authority. The CPU writes precede notifications. There is no rollback for renderer failure or process loss. The synchronous worker can delay a click. No latency benchmark or Person acceptance yet.
+
+**General replacement.** Register a whole RGBA surface as a governable projection, prepare it and the scalar field in the same grouped transfer, and let the author select the source field, null predicate, receiver, transform, material and snapshot or continuous update. A navigable island map could then use a water-level predicate with the same publication contract. Independent visible and clickable fields must remain possible.
+
+**Witness.** [The native walk](../../scripts/garden_stencil_walk.py) uses a disposable default arrangement and the verification host. It exercises a blank cut, capture veto, region, source and face vetoes, live native pixels and picks, a later stroke, two independent stones, Round on just one and two restarts. Rebuild the hand with `garden_living_ink_walk.build` before running this walk with a fresh stage directory and the resulting executable as positional arguments. The normal launcher also compiled and linked. A separate upgrade from an older pending Cut applied it once and left the source intact.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:51 PST.*
+
+## Authored surface routes
+
+Zach clarified that the destination is ordinary live engine Laws, with no bespoke compiler imported into the engine. On base `9900b4b7a`, [author_routes](../../scripts/garden_live_stencil.py) patches the two capture Laws and supplies 26 destination Laws and six receipt Laws. Existing native Law machinery executes them. No engine source changed.
+
+1. A successful grouped capture writes **Awaiting surface** and publishes `surface-captured`. A denied capture cannot send a later request. The prior label can remain visible.
+2. The initiating control’s Law matches the captured key and publishes `surface-projection-requested` with the control as subject and the stone itself as object. Changing the current selection cannot redirect a captured key. The roster is finite, with one route per control and stone. Native Publish still resolves identifiers through its existing lookup. The host checks both actual participants against the active Zone.
+3. [The existing host](../../scripts/garden_room_main.cpp) checks the matching local release and reports projected, empty or refused. [Its adapter](../../scripts/garden_projection.hpp) reads authored intent and the expected material. Garden Zone names, button names, the stone prefix and display messages no longer choose the request in C++. The worker still interprets Cut and Round. The receipt Laws choose what the Person sees.
+
+**Evidence boundary.** [The isolated routing walk](../../scripts/garden_surface_laws_walk.py) ran with the December 27 hand executable predating the projection listener and with no socket. Test Laws read the actual event object, rejected a different stone and issued a synthetic completion for a match. This establishes Law dispatch in a native harness. It does not establish painted pixels in standalone Earthcall. [The full native walk](../../scripts/garden_stencil_walk.py) with the adapter passed blank, veto, two-stone, Round and restart checks. The regular Garden launcher built. Upgrading a saved live fixture preserved materials, regions and source records and a second upgrade did nothing. The inhabited room was untouched.
+
+**Still outside Laws.** The Python worker compiles horizontal runs and texels from the archive or returns a saved original. The socket and temporary C++ host still publish the region and plate. The existing [Object projection](../../src/ConstructedBeing/Singular/Object/ObjectRender.cpp) accepts RGB and [FaceTexture::writeSamples](../../src/ConstructedBeing/Singular/Object/Object/FaceTexture.cpp) sets written alpha to 255. Painting blank texels that way would fill every hole. Grouped field codecs also cannot commit a face plate alongside a scalar field. No new codec was added.
+
+**Next removal test.** Start with a previously authored hollow surface and a solid one. Require ordinary Laws to switch both visibility and hit geometry together, including a veto on the last destination and a restart. A separate shape engine, a per-button opcode or direct writes into renderer memory would leave the original dependency in place. Keep the worker until that witness and arbitrary painted masks both work on the standard path.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*
+
+## One mask for Screen and picking
+
+[Moving the published mask](#moving-the-published-mask) extends this first fixed-position version.
+
+Zach asked to remove the bespoke compiler from the transparency and clicking experiment. On base `f3db2867a`, [Stamp ink](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#stamp-a-brush-into-a-shape) does this for one fixed brush-recall control. [The First Mover](../../scripts/garden_ink_stamp.py) installs three Objects and eight Laws in PixelAtelier. It never sees the live strokes or generates a texture from a Person’s painting. No engine or host changes. Mosaic’s older Cut and Round path still uses the previous worker.
+
+**The two consumers.** [Screen](../../src/Singularity/Screen/ScreenChannel.cpp) already reads the canvas opacity field. [The picker](../../src/Singularity/Input/Interaction/InteractionChannel.cpp) reads a signed scalar field on an Object. Both understand the same local OntoMath vocabulary. The stamp’s regular material is permanently transparent. The canvas color expression supplies a dark color outside the canvas, exposed only where the opacity expression admits it. No RGB pixel writer is involved.
+
+**One formula with two coordinate domains.** The control is 80 logical points wide and Screen is wider. The expression derives a local flag by clamping 81 minus the supplied width to [0,1]. The picker sees one and uses local UV. Screen sees zero and maps the stamp’s authored rectangle into local UV, keeping the original canvas rectangle visible. For ink bit b the expression returns abs(b − local). Screen draws at one. The picker accepts at zero. This relies on the existing 1280 × 720 authoring coordinates and fixed control size. Resizing and multi-control composition need explicit transforms before wider reuse.
+
+**Capture and publication.** The active size selects an 8, 16 or 32 square sampling bound. Packed colors below PAPER contribute one bit apiece. Out-of-range rows and columns contribute zero. Each group of 16 bits carries a leading one so even an empty word has an addressable coefficient and fits exactly in float32. A second Law rechecks the dimensions and every sampled word against the source and requires visible ink. The draft stays private to the staging control until that succeeds. Existing field codecs serialize the validated field and brush. A single [bindTogether](../../src/ZonesOfEarth/AuthorsOfLaw/ActionModel.cpp) publishes the brush payload and decodes the same field into both interaction.region and atelier-artwork.frame. These are two equal values, with no shared pointer requirement. Further independent writes could separate them. The completion label follows successful publication. Solid stamp uses the same publication path. Clicking ink restores the brush field.
+
+**Costs and scope.** In separate disposable 16-square runs, the scripted Stamp click including settling took 7.93 s with full 32-square reads and 2.05 s with bounded reads. A repeat alongside the Mosaic regression took 2.75 s. These are individual observations. [Field constituent resolution](../../src/ConstructedBeing/Singular/Property/PropertyPath.cpp) builds a structured view, and the Laws read the cells twice. The generated declarations occupy about 2.5 MB. A full 32-square grid remains expensive. Do not duplicate this sampler for every stone. The next experiment should reuse one admitted sample across several receivers while preserving the Screen composition, permissions and per-control placement.
+
+**Witness.** [Disposable native walk](../../scripts/garden_ink_stamp_walk.py) takes a fresh stage directory and the pre-projection Hand executable. It disconnects the worker and rejects binaries containing the projection request event. It compares native framebuffer samples to solid and empty references and checks actual brush recall. A test-only lower receiver counted clicks through the hole before and after restart and received none through ink. The existing Mosaic Cut and Round walk also passed separately with its adapter. The stamp walk exercises blank, denied draft, denied region, denied final frame, a post-stamp edit, Save & Home, restart, white ink, 32 × 32, 8 × 8 and 7 × 8 including a hidden painted column. This is native harness evidence. Human experience in the regular launcher is still open.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 17:52 PST.*
+
+## Moving the published mask
+
+Zach asked to continue replacing bespoke runtime behavior with authored Laws. On base `ce794dc64`, [the upgrade](../../scripts/garden_stamp_position.py) adds one Move control, three Laws and updates the previous sampling and reset declarations. [Native captures and instructions](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#move-a-painted-stamp).
+
+**Mechanism.** Astra chose two positions in unused space. One transparent 80 × 330 carrier spans them. Its mathematical region excludes the intervening controls. The formula converts both local and Screen coordinates to point offsets, subtracts the selected origin and divides by the selected size. Points outside the selected square contribute no ink. An upper origin of (1102, 385) uses 80 points and a lower origin of (1110, 651) uses 64. The stamp retains its identity, including when it is hollow or disconnected.
+
+**Publication.** A click copies the last published interaction field to a private working field through the standard JSON field codecs. A Map proposes the other position. A second Law checks the transition, then a single bindTogether decodes the proposed field into interaction.region and the Screen opacity frame. There is no resampling or brush write during Move. New stamps and Solid stamp carry the existing position into their drafts and verify it before publication. A denied move leaves the old stamp in place and has no separate error label.
+
+**Evidence.** [The native walk](../../scripts/garden_ink_stamp_walk.py) ran on a disposable room with the December 27 Hand and the projection worker disabled. A separate test receiver counted actual clicks through the hole and vacated position. Native ink pixels matched a solid reference. The lower wood background varies over time, so the test checks its warm color range and independently verifies exact pick targets. Refusing the working field, region or final frame preserved the old surface. The moved shape survived restart. Solid, restamping at the lower position, returning up, sizes 32 and 8 and a rectangular 7 × 8 all passed. A separate migration of a saved previous-edition fixture preserved 132 packed and dimensional values across live and draft fields, the painting and the saved brush. The two published fields matched before, during and after its move.
+
+**Limits.** The authored presets still assume the Atelier’s reference dimensions. This proves one movable control with two sizes. Free placement, simultaneous independent masks and removing the older Mosaic worker remain open. No new engine or host C++.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:14 PST.*
+
+## Two painted controls on one Screen
+
+Zach asked to keep moving painted interaction into ordinary Laws. On top of `d6bf30407`, [the two-stamp upgrade](../../scripts/garden_stamp_pair.py) adds a second transparent receiver and three controls to Pixel Atelier. The shared sampler reads the painting once per request. A recipient Property routes its validated words to the selected stamp. Each stamp holds its own brush and recalls it through its own click Law.
+
+**Why the source matters.** Suppose you stamp A, move B, then move A. A's last hit field still contains B's old position. Copying it back to Screen would teleport B's image while its clickable shape stayed behind. This supersedes the single-stamp publication procedure above. Each operation now copies the latest artwork frame, edits only the selected piece, checks the proposed coefficients and publishes that frame and the selected interaction region together. Stamping and Solid include the brush in that group. Move leaves it alone. The other receiver ignores the stale piece in its own copy.
+
+**Boundary.** The Screen evaluates two disjoint strips. Local picking selects a piece by carrier width (80 or 56 points), which is safe only with these distinct fixed widths and the larger Screen. Equal widths, overlapping placements and arbitrary control counts need a different binding. The next falsifying test is two equal-sized controls with different holes. The sampler assumes sequential clicks. Field copies grow with the composition. One first-stamp click took 2.88 seconds including harness settling, a single observation. First Mover Python authors the upgrade. Existing field codecs, Law execution, native picking and rendering run it. No new C++ was needed. Mosaic Cut and Round still use their older adapter.
+
+**Evidence.** [The native walk](../../scripts/garden_ink_stamp_walk.py) used the Dec 27 Hand with the projection worker disconnected. An empty center passed clicks to a counted receiver while a painted center on the second stamp recalled white. The first recalled black. Both survived moving, a denied frame write during Move 2 and restart. Editing the first preserved the second. A separate saved single-stamp upgrade preserved the first brush, position and all 66 sampling values. It exposed the native codec's unused empty operand on path comparisons, now accepted. These were disposable rooms. [Try the pair](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#keep-two-painted-brushes).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:35 PST.*
+
+## Equal painted controls
+
+Zach asked to eliminate width as identity. This supersedes the width selector in the two preceding stamp editions. Starting from `5ac1573e9`, the [staged upgrade](../../scripts/garden_stamp_local.py) assigns each receiver a single local `interaction.region` and gives Screen a separate composition. Both tracks measure 64 × 330 points. Both painted areas measure 64 × 64 at either end. The native picker already knows which object it is testing. It evaluates only that object's local field. Neither deployed hit formula nor the artwork frame refers to the width variable. Earlier upgrade templates still understand the previous layouts.
+
+**What keeps them together.** The [authored Laws](../../scripts/garden_stamp_pair.py) clone the current frame and selected local field through the existing field codecs. They propose the edit on the selected Screen piece, copy the changed numeric coefficients to the receiver's draft and check those values against each other as well as the requested edit. Screen uses opacity, picking uses signed membership. A grouped write publishes both fields and, for Stamp or Solid, the brush. Move changes only placement. The local field carries no sibling snapshot. The migration checks the old geometry and each receiver's own piece against Screen before discarding its stale sibling. An upgrade of a saved pair preserved both brushes and 67 numbers per control (placement, dimensions and 64 packed words). A second upgrade was a no-op.
+
+**Decisive test.** The [native walk](../../scripts/garden_ink_stamp_walk.py) ran on an isolated copy with the December 27 Hand and the projection worker disconnected. With both stamps below Save, a click 34 points from the left and top of each square struck the second stamp's dot and recalled white, while the first passed the click through its hole to a counted receiver. The first rim recalled black. Framebuffer samples agreed. Denying either draft, the region or the frame prevented movement. Both stamps survived restart, and editing the first preserved the second. [Native capture and controls](../Agenda/Tasks/Specific%20Tasks/Interaction%20and%20Interface/Editable_Palettes/Editable_Palettes.md#keep-two-painted-brushes).
+
+**Cost and limits.** One stamp click took 2.90 seconds including test settling. No speedup claim. Next, measure the cost of copying whole fields against changing a small number of coefficients while retaining denial and restart behavior. The two routes and disjoint placements remain authored presets. Overlap and arbitrary counts are open. First Mover Python installs the Laws. No new C++ or runtime compiler is required for these stamps. Mosaic Cut and Round still use the earlier adapter.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:41 PST.*
+
 ## Maintaining this report
 
 Zach requested ongoing updates. Keep this path stable. For every pass that changes cross-Zone discovery, sharing, storage, permissions, presentation or evidence, update the affected sections and append a dated entry below in the same change. Keep the detailed chronology in the implementation plan. If a new observation overturns an earlier conclusion, correct the current conclusion and name the superseded evidence in the entry.
@@ -906,6 +1084,32 @@ Zach requested ongoing updates. Keep this path stable. For every pass that chang
 Record the edition and source revision or working-tree state, human request, changed mechanism, remaining C++ and First Mover dependencies, decisive witness and counterexample, measurements with units and population, limits, unresolved Person decisions and next falsifying test. Link the source and reproducer. Sign with harness, model, session and timestamp. Keep trial-only additions out of claims about deployment. Add new Person-only checks to the verification list.
 
 ### Change record
+
+- **2026-12-29 · [Equal painted controls](#equal-painted-controls).** Per-receiver local masks and a shared Screen frame, verified at identical dimensions. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:41 PST.*
+
+- **2026-12-29 · [Two painted controls on one Screen](#two-painted-controls-on-one-screen).** Independent brushes, positions and masks sharing a sampler and current frame. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:35 PST.*
+
+- **2026-12-29 · [Moving the published mask](#moving-the-published-mask).** Paired movement and resizing, retained brush and restart checks. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:14 PST.*
+
+- **2026-12-29 · [One mask for Screen and picking](#one-mask-for-screen-and-picking).** Live brush recall, native transparency and grouped publication without the projection adapter. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 17:52 PST.*
+
+- **2026-12-29 · [Authored surface routes](#authored-surface-routes).** Ordinary capture, delivery and receipt Laws, with separate verification of the remaining driver. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*
+
+- **2026-12-29 · [Live painted controls](#live-painted-controls).** Same-session Cut and Round, temporary host driver and saved continuity. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:51 PST.*
+
+- **2026-12-29 · [Painted button stencils](#painted-button-stencils).** Archived Cut, Round, native pixels and picking. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:58 PST.*
+
+- **2026-12-29 · [Editable geometry](#editable-mosaic-geometry).** Independent stone dimensions, native picking and migration. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:23 PST.*
+
+- **2026-12-29 · [Three saved arrangements](#three-saved-mosaic-arrangements).** Independent positions with shared pigments and a two-stage switch. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 03:34 PST.*
+
+- **2026-12-29 · [Mosaic](#authoring-a-fourth-arrangement-in-pixel-atelier).** In-room position editing and denial recovery. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
+
+- **2026-12-29 · [Three arrangements for one palette](#three-arrangements-for-one-palette).** Live layout selection, shared colors and history. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*
+
+- **2026-12-29 · [The Button Garden in One Room](#the-button-garden-in-one-room).** Native controls and the history rectangle repair. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:00 PST.*
+
+- **2026-12-28 · [One source and independent recipients](#one-source-and-independent-recipients).** Reusable view Laws and a denied chess revision. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-28 21:36 PST.*
 
 - **2026-12-27 · [Closing stale views](#closing-a-view-when-its-source-disappears).** Source visibility, removal and recovery checks. *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-27 20:16 PST.*
 

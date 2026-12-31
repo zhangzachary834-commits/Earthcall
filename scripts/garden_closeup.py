@@ -10,6 +10,7 @@ from garden_radiance_plates import dress_buttons
 from home_exhibition_trial import button, put, all_of, eq
 from home_swatch_trial import identity, value, law, write, AUTHOR
 from law_transfers import cell
+from law_projections import any_object, unverified
 
 AGENT = 'Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-27 13:43 PST'
 VIEW = 'solid-closeup'
@@ -245,13 +246,12 @@ def guard(root):
     # Visual reads are intentionally absent. Refusing a color refresh does
     # not withdraw membership. An unresolved identity can hide the view but
     # cannot delete the original, unlist it or erase the selection cursor.
-    source = all_of(eq('shapeGardenGenerated', True),
-                    eq('gallery.edition', room.stamp(root)),
-                    dict(kind=0,path='gallery.serial',op=0,operandPath=g.choice+'serial'),
-                    dict(kind=0,path='offerKey',op=0,operandPath=g.choice+'selected'))
-    found = dict(kind=9,beingKind=1,children=[source])
+    found = any_object(eq('shapeGardenGenerated', True),
+                       eq('gallery.edition', room.stamp(root)),
+                       equal_paths=[('gallery.serial', g.choice+'serial'),
+                                    ('offerKey', g.choice+'selected')])
     visible = dict(kind=0,path='position.y',op=4,operand=dict(t='double',v=0.))
-    row = law(name,VIEW,all_of(identity(VIEW),visible,dict(kind=5,children=[found])),
+    row = law(name,VIEW,unverified(identity(VIEW), visible, evidence=found),
               [put('position',(0.,-50.,0.))])
     row['injected_by'] = WATCH_AGENT
     row['law']['activation'] = 1

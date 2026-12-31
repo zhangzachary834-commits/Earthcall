@@ -4,6 +4,157 @@ For everyday painting open [Run Garden Room](../../../../../../Run%20Garden%20Ro
 
 Zach asked to author the colors in a quick palette, the number shown, and who moves when a control joins. He wanted the gradient picker beside the palette and able to supply its colors.
 
+## Keep two painted brushes
+
+In **Run Garden Room → Edit Painting**, paint a ring and use **Stamp ink**. Add a dot in its hole, choose a different brush color and press **Stamp 2** below the painting list. Wait for **2 saved**. The second shortcut appears to the left of the first. Both are 64 × 64 points. Click the same spot in the center of each. Only the one with the dot should recall its brush. Both silhouettes look dark. Each recalls its own saved brush when you click the painted part.
+
+![The second stamp with its center dot and the first hollow stamp below Save and Home](Garden_stamp_equal.png)
+
+Try **Move 2** to park the left shape below Save. Press **Move** to bring the right one alongside it. **Solid 2** replaces just that shape with a filled square and records the current brush. The original **Move** and **Solid stamp** still control the first one. A blank painting leaves the old shortcut alone. Use **Save & Home** to keep both. [How the two shapes share Screen](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#equal-painted-controls).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:35 PST.*
+
+Equal-size update by *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:41 PST.*
+
+## Move a painted stamp
+
+In **Run Garden Room → Edit Painting**, [stamp a brush](#stamp-a-brush-into-a-shape) first. Click **Move** to the right of the stamp. Your shape keeps its size and appears just below **Save & Home**. Click the same **Move** button again to bring it back.
+
+| Above Eraser (earlier, larger version) | Below Save & Home |
+|---|---|
+| ![Upper stamp and Move control](Garden_stamp_ring.png) | ![Lower stamp with its separate dot](Garden_stamp_moved.png) |
+
+Move keeps the ink you saved and leaves the active brush alone. Click the moved shape to recall that ink. **Solid stamp** and stamping a new picture both keep the chosen position. **Save & Home** keeps the placement for next time. The two positions are authored presets. [How the move works](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#moving-the-published-mask).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 18:14 PST.*
+
+## Stamp a brush into a shape
+
+Zach wanted the same painted shape to determine transparency and clicking through ordinary Laws. Try this anywhere in **Run Garden Room → Edit Painting**. You can leave the palette layout alone.
+
+![Stamp ink and Solid stamp beneath Current ink](Garden_ink_stamp_empty.png)
+
+1. Paint a ring and a separate dot. Erase the middle. White paint still counts as ink.
+2. Choose a brush you want to keep. Press **Stamp ink** beneath Current ink. Wait for **Ink saved**. The first stamp appears between Clear and Eraser. [Move](#move-a-painted-stamp) switches positions. Large pictures can pause the editor for several seconds.
+3. Choose another brush. Click the hole, then the dot. Only the dot or rim should recall the saved brush. The left button now says **Ink recalled**. Press that same button to stamp again.
+4. **Solid stamp** saves the current brush into a filled square. **Save & Home** keeps the last stamp across visits.
+
+![A painted ring and a disconnected dot next to the painting selectors](Garden_ink_stamp_ring.png)
+
+A blank painting keeps the previous stamp. **Stamp unchanged** can also indicate a refused read or write. The silhouette takes its color from the canvas exterior. The saved brush can be a different color. This is a separate shortcut from Mosaic’s Cut painting.
+
+[How the Laws publish one shape](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#one-mask-for-screen-and-picking). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 17:52 PST.*
+
+## Paint a button
+
+Zach asked to paint the clickable shape itself. In **Run Garden Room → Edit Painting**, start a new picture or use an existing one. Paint a ring with a separate dot in the corner. Leave the center untouched or use the eraser. White paint counts as ink.
+
+![Test painting made through native clicks](Garden_stencil_source.png)
+
+1. Choose **Mosaic → Arrange** and click the pigment stone you want to shape.
+2. Press **Cut painting**. When **Shape applied** appears, the new shape is already active. You can select another stone and cut it too.
+3. Press **Done**. Click the dot or ring to choose the pigment. Try the center. It leaves the pigment alone.
+4. Keep drawing if you like. Cut took a snapshot. Use **Save & Home** to keep the painting and button shapes for next time.
+
+If **Awaiting surface** stays visible, the request went out and the room has no completion receipt yet. Check for **Shape applied** or **Round restored** before relying on the change. [How the Laws route the request](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#authored-surface-routes). *Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:59 PST.*
+
+![Cut, Round and the live receipt](Garden_stencil_live.png)
+
+![One painting cut into two separate pigment buttons, each keeping its own color](Garden_stencil_pair.png)
+
+The stone keeps its palette color. The whole canvas stretches across its dimensions on each Mosaic page and in Orbit. A blank cut leaves the previous surface intact. To undo the shape, select a solid part in **Arrange**, press **Round** and look for **Round restored**. The size controls remain independent. Give tiny marks enough area to select comfortably.
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 15:51 PST.* [Live publication](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#live-painted-controls).
+
+[How the two surfaces agree](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#painted-button-stencils).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:58 PST.*
+
+## Shape a Mosaic stone
+
+Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command) → **Edit Painting** → **Mosaic**. Pick a numbered layout, press **Arrange**, then select a stone. Five controls appear above the canvas.
+
+![Width, Reset and Height controls in Pixel Atelier](Garden_resize.png)
+
+Press **Height −** three times and **Done**. The stone becomes a low oval. Its clickable edge shrinks with it. Select it again in Arrange and **Reset** restores a full circle on this layout. To move a resized stone, select it and click an empty ring. The gold ring shows the reserved space during arrangement.
+
+![A short black stone on page 1 in a native capture](Garden_oval.png)
+
+**Save & Home** keeps the dimensions. Set slot changes the shared pigment on every layout, while each Mosaic page remembers its own position and size. Orbit keeps the original round controls. Each dimension has four sizes from 24 to 42 points. This first editor makes circles and ellipses. Freehand contours remain open.
+
+Zach asked for the next step in control authorship. Astra chose the sizing bounds and independent per-page behavior. [Implementation and native checks](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#editable-mosaic-geometry).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 14:23 PST.*
+
+## Keep three Mosaic arrangements
+
+Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command) → **Edit Painting** → **Mosaic**. The three numbers below the stones select different arrangements of the same pigments. Angle brackets show which one is active. Each starts with a copy of your existing positions. **Set slot** changes a pigment everywhere. When Set slot is waiting for a choice, the page buttons give way to **Cancel change**.
+
+Try **2** → **Arrange** → click a stone → click an empty ring → **Done**. Press **1** to return to the original arrangement, then **2** to see your edit. You can switch during Arrange too. Finish a move before switching if you want to keep it. A successful switch releases the gold selection ring. **Save & Home** keeps all three layouts and the active number. Painting pages have their own separate controls.
+
+![Native Mosaic with page 3 selected and the white pigment moved into the middle](Garden_mosaic_pages.png)
+
+Zach requested the next step in authoring the interface. Astra chose three numbered pages to keep the controls within the existing palette area. [Transfer and verification notes](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#three-saved-mosaic-arrangements).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 03:34 PST.*
+
+## Arrange your own Mosaic
+
+Zach wanted to author how controls are organized. Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command), choose **Edit Painting**, then **Mosaic** above Undo.
+
+![Leaves, Orbit, Nibs and Mosaic in Pixel Atelier](Garden_four.png)
+
+1. Press **Arrange** below the palette. All 13 pigments appear, including any you have hidden. The eight empty rings have gold diamonds.
+2. Click a stone. The gold rim marks your choice. Click an empty ring to move it. Clicking a different stone changes your choice. To exchange two stones, move the first aside into a spare ring.
+3. Press **Done**. Your visibility settings return. Selecting a stone now chooses its pigment again. Set slot still edits the shared color.
+4. **Save & Home** keeps your placements. Leaves, Orbit and Nibs keep their own positions. In Mosaic, a hidden pigment keeps its place until you show it again.
+
+![First Mosaic prototype before page controls, with the black stone selected](Garden_mosaic.png)
+
+The grid gives each stone a fixed home. Arrange and Done occupy the space normally used by Flow and Fixed. This first editor changes positions within a 3 × 7 region. Each seat now supports independent stone dimensions. Palette capacity and the other controls remain authored in the room recipe. [Mechanism and native checks](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#authoring-a-fourth-arrangement-in-pixel-atelier).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 02:31 PST.*
+
+## Switch palettes while painting
+
+Zach asked to integrate the earlier Button Garden designs with One Room. Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command) and choose **Edit Painting**. Use the buttons above the page controls. The first upgrade opens with Leaves. Save & Home records the arrangement for the next visit.
+
+![Three palette buttons above the page controls](Garden_choices.png)
+
+**Leaves** puts the pigments back on the stem. **Orbit** places six stones around the upper compass and up to seven around the lower one. **Nibs** gives the top edge to the pigments so the size buttons stay accessible below the canvas. The engraved slit is part of a nib. Its transparent corners let clicks through.
+
+![Native Orbit palette with moss out](Garden_orbit.png)
+
+![Native Nibs palette with a green second pigment](Garden_nibs.png)
+
+Choose a spectrum color and press Set slot, then click a stone. Find its color again in Nibs. Draw with it, switch to Leaves and undo. Try Insert and Remove with Fixed to reserve the moss position, then Flow to close it. Changing arrangements keeps your current brush and any armed Set slot. The arrangements change the palette only. The rest of the editor stays in place.
+
+See [shared pigment behavior and verification](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#three-arrangements-for-one-palette).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:57 PST.*
+
+## The Button Garden in the continuing room
+
+Zach asked to bring the earlier designs into the latest Garden passes. Open [Run Garden Room](../../../../../../Run%20Garden%20Room.command). One Room adds the controls during its next checked upgrade. The separate Herbarium experiment below remains a historical comparison.
+
+| Pixel Atelier | Shape Garden |
+|---|---|
+| ![Upper Undo and lower Redo arcs with an open middle](Garden_history.png) | ![Outward browsing ribbons and an oval Close seal](Garden_ribbons.png) |
+
+**Edit Painting.** Pick a leaf, draw a stroke, then use the upper arc for Undo and lower arc for Redo. The openings inside the arcs should do nothing. Insert adds moss. Try Flow and Fixed after Remove. Select a color on the spectrum and use Set slot on a leaf. Its veins should survive recoloring and Save & Home. The leaf orientation follows its original identity through reflow.
+
+<details><summary>See the native palette with moss withdrawn</summary>
+
+![The spectrum, Set slot, gold stem and editable pigments](Garden_branch.png)
+
+</details>
+
+**Shape Garden.** The Print Shop's opposing directions now follow the surviving sculptures. Previous and Next point away from each other. Pressing the cutout of either ribbon should leave the selection alone. Close dismisses the representation. All three images are details of native frame captures on disposable copies.
+
+**For authors.** [The integration](../../../../../../scripts/garden_interface.py) keeps control identities and placement. It draws on the Herbarium branch, Observatory history arcs and Print Shop arrows in a single arrangement. The browser study remains the place to switch among three full layouts. When changing a silhouette, check every Law that reads pointer coordinates directly. Those reads can bypass a perfectly good pick field. See the [implementation and evidence](../../../../../Analysis/GARDEN_ROOM_CROSS_ZONE_ARCHITECTURE.md#the-button-garden-in-one-room).
+
+*Codex / GPT-6.3 Astra / session `01a1fc29-5539-7f12-bc32-783dde165cfc` / 2026-12-29 01:00 PST.*
+
 ## Native Herbarium
 
 Zach commissioned the first native experiment after the council and Sun's [native picker](../../../../../audits/NATIVE_2D_INTERACTION_REGION_2026-12-26.md). Double-click [Try Herbarium.command](../../../../../../scripts/Try%20Herbarium.command) in scripts, then choose Edit Painting. The left palette has twelve leaves. Insert adds moss in the second place. Press + to see all thirteen. Fixed preserves a vacancy on Remove, Flow compacts. A leaf carries its orientation with it. Choose a spectrum color, press Set slot, then a leaf. Try a transparent corner before selecting its center. Save & Home keeps changes **only in this trial**.

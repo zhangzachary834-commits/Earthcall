@@ -30,6 +30,7 @@ import garden_continuity as room
 import garden_room as gr
 import home_exhibition_trial as ex
 import home_swatch_trial as sw
+from law_projections import observe_then
 from home_exhibition_trial import all_of, eq, put
 from home_swatch_trial import cell, identity, law, relation, value
 
@@ -130,8 +131,8 @@ def offer_laws(token, spec, living, home, workshop, manifest, at, laws, agent):
     home["formationRelations"].append(relation(EXHIBIT, provider, "offer-" + token))
     record = law("atelier-pin-" + token, EXHIBIT, all_of(identity(EXHIBIT), eq("wantsPainting", True), eq("pin", token),
                                                          dict(kind=2, relationType="offer-" + token)), [], event=REQUEST)
-    record["law"].update(scope=0, actionModel=dict(kind=5, afterWrite=[
-        cell("canvas", f"@viaZone(offer-{token}).via.{role}.{field}", "weak"), dict(kind=10, eventType=BOUND, publishSubject=EXHIBIT)]))
+    record["law"].update(scope=0, actionModel=observe_then(
+        "canvas", f"@viaZone(offer-{token}).via.{role}.{field}", dict(kind=10, eventType=BOUND, publishSubject=EXHIBIT)))
     laws[record["identifier"]] = record
     home["lawRefs"].append(record["identifier"])
 

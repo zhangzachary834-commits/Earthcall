@@ -19,6 +19,7 @@ import zlib
 import home_swatch_trial as sw
 import home_exhibition_trial as ex
 from home_exhibition_trial import all_of, button, eq, put
+from law_projections import observe_then, source_match
 from law_transfers import bind_together, cell, screen_handoff
 from home_swatch_trial import add_tool, identity, law, relation, value, write, zone
 
@@ -706,8 +707,8 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
         def observe(lid, condition, dst, src, everyone=False):
             rec = law(lid, "atelier-exhibit", condition, [], event=request)
             rec["law"].update(scope=1 if everyone else 0, targets=[] if everyone else ["atelier-exhibit"],
-                actionModel=dict(kind=5,afterWrite=[cell(dst,src,"weak"),
-                    dict(kind=10,eventType="painting-observation-bound",publishSubject="atelier-exhibit")]))
+                actionModel=observe_then(dst, src,
+                    dict(kind=10,eventType="painting-observation-bound",publishSubject="atelier-exhibit")))
             write(root,"law",lid,rec)
             home["lawRefs"].append(lid)
         via = "@viaZone(weak-atelier-artwork).via.presents."
@@ -716,9 +717,9 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
                 art._cmp_eq_path("pinnedKey","@PixelAtelier.atelier-artwork.activeWork")), "canvas", via+"canvas")
         declare(home,"room-confirm-pin","atelier-exhibit",eq("pin","pinning"),
                 [put("pin","current")],accepted)
-        observe("atelier-restore-pin",all_of(eq("book",book),eq("isPainting",True),
+        observe("atelier-restore-pin",source_match(eq("book",book),eq("isPainting",True),
                 eq(PICTURE+"wantsPainting",True),eq(PICTURE+"pin","current"),
-                art._cmp_eq_path("paintingKey",PICTURE+"pinnedKey")),PICTURE+"canvas","canvas",True)
+                equal_paths=[("paintingKey",PICTURE+"pinnedKey")]),PICTURE+"canvas","canvas",True)
         if discovery:
             providers = [editor, *(author((u,v,w,h)) for author in invited)]
             offers = screen_offers(providers)
@@ -818,9 +819,9 @@ def connect_atelier(root, home, route, declare, signature, exhibition, pair, gal
                 declare(home,control+"-change",ROOM,can_hang,
                         [dict(kind=5,afterWrite=[group,dict(kind=5,children=[ask])])],control+"-started")
                 eligible = eq(PICTURE+"pin","live")
-                observe("atelier-pin-live",all_of(eq("book",book),eq("isPainting",True),
+                observe("atelier-pin-live",source_match(eq("book",book),eq("isPainting",True),
                         eq(requested,True),eligible,art._cmp_ne("paintingKey",value("")),
-                        art._cmp_eq_path("paintingKey",PICTURE+"pinnedKey")),PICTURE+"canvas","canvas",True)
+                        equal_paths=[("paintingKey",PICTURE+"pinnedKey")]),PICTURE+"canvas","canvas",True)
         if discovery:
             for provider in providers[1:]:
                 write(root,"zone",provider["identifier"],provider)
@@ -1186,7 +1187,7 @@ def build(stage, verify):
                     raise SystemExit(f"Garden Room build failed. See {log.name}")
         run(["cmake", "--build", ".", "--target", "earthcall_webgpu", "-j6"])
         if not verify and exe.exists() and all(p.stat().st_mtime_ns < exe.stat().st_mtime_ns
-                for p in (src, src.with_name("checkpoint_occurrence.hpp"), build_dir/"earthcall_webgpu", target/"flags.make", target/"link.txt")):
+                for p in (src, src.with_name("checkpoint_occurrence.hpp"), src.with_name("garden_projection.hpp"), build_dir/"earthcall_webgpu", target/"flags.make", target/"link.txt")):
             return exe
         flags = dict(line.split(" = ", 1) for line in (target/"flags.make").read_text().splitlines()
                      if " = " in line)
@@ -1214,6 +1215,10 @@ def build(stage, verify):
 
 def play_or_build(stage, prepared, verify):
     exe = stage/"GardenRoom"
+    host = REPO/"scripts/garden_room_main.cpp"
+    if stage.name == "garden-room-one-v1" and exe.is_file() and any(
+            p.stat().st_mtime_ns >= exe.stat().st_mtime_ns for p in (host, host.with_name("garden_projection.hpp"))):
+        prepared = False
     if prepared and not verify and exe.is_file() and not exe.is_symlink() and os.access(exe, os.X_OK):
         print("Opening the prepared Garden Room. Keep Terminal open while playing.", flush=True)
         return exe

@@ -25,7 +25,7 @@ REPO = Path(__file__).resolve().parent.parent
 def build(folder):
     """Astra's host, unchanged, with our hand where her walk would be."""
     made, target = REPO/"build", REPO/"build/CMakeFiles/earthcall_webgpu.dir"
-    for name, source in {"scripts/garden_room_main.cpp": "scripts/garden_room_main.cpp", "scripts/checkpoint_occurrence.hpp": "scripts/checkpoint_occurrence.hpp",
+    for name, source in {"scripts/garden_projection.hpp": "scripts/garden_projection.hpp", "scripts/garden_room_main.cpp": "scripts/garden_room_main.cpp", "scripts/checkpoint_occurrence.hpp": "scripts/checkpoint_occurrence.hpp",
                          "scratch/probes/garden_room_walk.hpp": "scratch/probes/garden_ink_hand.hpp"}.items():
         (folder/name).parent.mkdir(parents=True, exist_ok=True)
         (folder/name).symlink_to(REPO/source)
@@ -44,7 +44,10 @@ class Hand:
     def __init__(self, exe, stage, log):
         env = {k: v for k, v in os.environ.items() if not k.startswith("EARTHCALL_")}
         self.at, self.stage = (640, 700), Path(stage).resolve()
-        self.run = subprocess.Popen([str(exe), "walk"], cwd=self.stage, env=dict(env, EARTHCALL_DATA=str(self.stage/"data")), text=True,
+        import garden_live_stencil
+        self.channel = garden_live_stencil.channel(self.stage/"data", env)
+        fds = self.channel.__enter__()
+        self.run = subprocess.Popen([str(exe), "walk"], cwd=self.stage, pass_fds=fds, env=dict(env, EARTHCALL_DATA=str(self.stage/"data")), text=True,
                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
 
     def tell(self, line):
@@ -91,7 +94,9 @@ class Hand:
 
     def close(self):
         self.run.stdin.close()
-        return self.run.wait(60)
+        result = self.run.wait(60)
+        self.channel.__exit__(None, None, None)
+        return result
 
 
 # ---- the walk --------------------------------------------------------------------------------------
