@@ -551,7 +551,7 @@ GEM_U = abs_(sub(abs_(sub(v("S"), 0.5 * GEM_S)), 0.5 * GEM_S))                # 
 
 def altar_sdf(h=None, plain=False):
     """Three broad steps and a stone, inside the eight metres by eight by two that the altar always
-    had. h is height above the floor. plain leaves out what a reflection is too dim to show: the
+    had: ledges, horns and steps, as Ezekiel's altar had (Ezekiel 43:13-17). h is height above the floor. plain leaves out what a reflection is too dim to show: the
     eased edges, the horns and the jewels."""
     def block(half, top, r=0.018, low=None):
         r = 0.0 if plain else r
