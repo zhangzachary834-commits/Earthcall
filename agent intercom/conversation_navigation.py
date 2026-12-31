@@ -191,7 +191,9 @@ class Archive:
                 if fragment and fragment not in self.docs[key]['anchors']:
                     return target, 'missing anchor'
                 return target, None
-            if p.is_file(): return None, None  # valid source/artifact outside the document corpus
+            try:
+                if p.is_file(): return None, None  # valid source/artifact outside the document corpus
+            except OSError: continue  # prose caught between backticks can be too long to be any file's name
         if path and '/' not in path and len(self.by_name[path.casefold()]) == 1:
             key = self.by_name[path.casefold()][0]
             if fragment and fragment not in self.docs[key]['anchors']: return key + '#' + fragment, 'missing anchor'
