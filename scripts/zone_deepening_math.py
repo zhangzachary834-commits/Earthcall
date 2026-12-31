@@ -90,13 +90,33 @@ def bays(count, offset_deg, body, a="a", b="b", xv="x", zv="z"):
     nests. That matters because Let lowers to the bound expression's TEXT at every use, and
     a chain of reflections would triple it per fold. count must be a multiple of 4 and the
     directions symmetric under |x| and |z|, which offsets 0 and 180/count both are."""
+    return let("ax", abs_(v(xv)), let("az", abs_(v(zv)), let(a, _outward(count, offset_deg),
+           let(b, sqrt_(max_(poly((1, {"ax": 2}), (1, {"az": 2}), (-1, {a: 2})), 0.0)), body))))
+
+
+def _outward(count, offset_deg):
+    """The largest projection of (ax, az) onto count evenly spaced directions."""
     step = 360.0 / count
     angles = [offset_deg + k * step for k in range(count // 4 + 1) if offset_deg + k * step <= 90.0 + 1e-6]
     flats = [poly((math.cos(math.radians(g)), {"ax": 1}), (math.sin(math.radians(g)), {"az": 1})) for g in angles]
     while len(flats) > 1:
         flats = [max_(flats[i], flats[i + 1]) if i + 1 < len(flats) else flats[i] for i in range(0, len(flats), 2)]
-    return let("ax", abs_(v(xv)), let("az", abs_(v(zv)), let(a, flats[0],
-           let(b, sqrt_(max_(poly((1, {"ax": 2}), (1, {"az": 2}), (-1, {a: 2})), 0.0)), body))))
+    return flats[0]
+
+
+def from_nearest(count, radius, offset_deg=0.0):
+    """The SQUARE of the distance from the nearest of count upright axes that stand in a circle of
+    that radius. For the a and b of bays(), (a - R)^2 + b^2 = r^2 + R^2 - 2Ra, so a is written once
+    and b not at all. Anything round about each axis needs no more than this: gold rings on twelve
+    stones took 890 operations with bays() and take 115 with it."""
+    return let("ax", abs_(X), let("az", abs_(Z), max_(add(mul(v("ax"), v("ax")), mul(v("az"), v("az")), radius * radius, mul(-2.0 * radius, _outward(count, offset_deg))), 0.0)))
+
+
+def noise_at(place):
+    """Noise at a place given as one vector. noise(x, y, z) writes whatever pushes the place about
+    three times over; here it is written once, and in a chain of octaves that is the difference
+    between 582 noises and 90."""
+    return {"op": 29, "children": [place]}
 
 
 # ---------------------------------------------------------------- what was there before
@@ -107,6 +127,11 @@ def was_print(mark):
     return {"@@print": mark}
 
 
+def one_of(*values):
+    """Any of these was there before: the seed's value first, then each earlier version's."""
+    return {"@@any": list(values)}
+
+
 def single(x):
     """x as the 32-bit float the engine holds and writes."""
     return struct.unpack("<f", struct.pack("<f", x))[0]
@@ -114,8 +139,9 @@ def single(x):
 
 def fingerprint(x):
     """The same for a value as it was authored and as Save Zone writes it back: numbers are
-    compared as the 32-bit floats the engine holds, and defaults it leaves unsaid or says aloud (a TransFactor's scale
-    and shift, a function's input) make no difference."""
+    compared as the 32-bit floats the engine holds, defaults it leaves unsaid or says aloud (a
+    TransFactor's scale and shift, a function's input) make no difference, and neither does the
+    order of a product's factors, which the engine sorts."""
     def plain(x):
         if isinstance(x, bool) or x is None or isinstance(x, str):
             return x
@@ -124,7 +150,10 @@ def fingerprint(x):
         if isinstance(x, list):
             return [plain(y) for y in x]
         tacit = {"scale": 1, "shift": 0} if "kind" in x and "var" in x else {"input": "x"} if "pieces" in x else {}
-        return {k: plain(y) for k, y in x.items() if not (k in tacit and y == tacit[k])}
+        out = {k: plain(y) for k, y in x.items() if not (k in tacit and y == tacit[k])}
+        if isinstance(out.get("trans"), list):
+            out["trans"].sort(key=lambda f: json.dumps(f, sort_keys=True))
+        return out
     return hashlib.sha256(json.dumps(plain(x), sort_keys=True).encode()).hexdigest()[:16]
 
 
@@ -204,9 +233,10 @@ def living_sky(prefix, radius, name, role, radiance_of_direction, inside=(0.0, 0
     makes the lower hemisphere the reflection of the upper at that gain: the still water these
     Zones stand on.
 
-    stand and solids are for polyhedra such as the Temple's cube. The mesh shader reads one
-    light, the first, and only its position and coefficients, never its fields. So this light may stand anywhere without moving the sky, and
-    solids sets how much those beings glow of themselves; the sky's own colour divides it out."""
+    stand is where the light itself is; it may be anywhere without moving the sky. solids is its
+    ambient, which the sky's own colour divides out. Both were chosen in 2026-12 when a polyhedron,
+    such as the Temple's cube, read one light's position and coefficients and never its fields. A
+    polyhedron now takes every light's fields as a Field does (74f9fdcd1), so neither matters to it."""
     k, (ox, oy, oz) = 1.0 / radius, stand
     gain = 0.2 / solids
     seen = radiance_of_direction

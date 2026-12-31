@@ -118,12 +118,12 @@ Rebuild and relaunch the app first. In short: (1) shiny white spots are gone, (2
 [What changed and what it cost](../Specific%20Tasks/Architecture%20and%20Ontology/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332.md). Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5` / 2026-12-23T18:06:28-08:00.
 ## Three Zones deepened
 
-Everything one session left for you: three Zones, then [the Garden Room's new look](#the-garden-room-dressed). **The three Zones are not in your live app yet:** quit Earthcall, run `python3 scripts/deepen_three_zones.py --apply`, then open it again. If you ran it before the stones were stood up, run it again. What was added and why: [task](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md).
+Everything one session left for you: three Zones, then [the Garden Room's new look](#the-garden-room-dressed). **The three Zones are not in your live app yet:** build Earthcall from the current checkout, quit it, run `python3 scripts/deepen_three_zones.py --apply`, then open it again. If you ran an earlier version, run it again: Celestial Zenith was remade on 2026-12-31. What was added and why: [task](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md).
 
 1. Each Zone looks right where you arrive, and as you walk and look up.
 2. Each Zone answers a click with light and sound.
 3. The first entry's hitch and the frame rate are bearable, or not.
-4. Celestial Zenith's stones, floor and altar look the way you meant them.
+4. Celestial Zenith, remade as the hour before dawn, looks better to you than it did.
 5. Astra's Garden Room looks beautiful to you, and everything in it still works as it did.
 6. [Buttons stay in front of the world](#buttons-in-front-and-noise-that-draws), in every Zone.
 7. [Paintings take the size you give them](#paintings-of-any-size), and ink fills its cell.
@@ -131,7 +131,7 @@ Everything one session left for you: three Zones, then [the Garden Room's new lo
 
 ### Temple of Echoes
 
-- [ ] On arriving, your white cube hangs ahead inside three turning gold halos, with rings of arches beyond it standing on their own reflections. Every four seconds a gold front leaves the cube and crosses the rings, and a blue one comes back.
+- [ ] On arriving, your white cube hangs ahead inside three turning gold halos, with rings of arches beyond it standing on their own reflections. Every four seconds a gold front leaves the cube and crosses the rings, and a blue one comes back. (The cube itself has drawn nearly black since the mesh-light merge of 2026-12-24. That is a known fault, [not yet fixed](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md#known-limits).)
 - [ ] Look straight up from under the cube: sixteen ribs gather to an open ring, light falls through it, and stars wheel slowly beyond.
 - [ ] Click the cube, a halo, or the round stone below it: a three-note chord, and a pale wave runs out from ring to ring.
 
@@ -143,15 +143,18 @@ Everything one session left for you: three Zones, then [the Garden Room's new lo
 
 ### Celestial Zenith
 
-- [ ] From beside the altar, look up: twelve beams rise from your blue and pink lights to one bright star. Three gold bands turn around the gold ring.
-- [ ] Click one of the twelve small stars near the altar: it sings its note, and all twelve leap one after another round the circle.
-- [ ] If you enter right after launching and see only plain marble, you are standing inside the altar. Press S to step back. Say whether that is bearable; fixing it properly needs a way to author where a Person arrives.
-- [ ] The twelve stones stand 10 m tall, each with its light hovering just above it. The altar is a rounded marble block, 8 m wide and 2 m high, with the gold ring set in its top.
-- [ ] The floor is dark polished glass, 200 m across. It holds the reflections of the stones, lights, ring and altar.
+Remade on 2026-12-31 at your word ("MAKE THEM LOOK EVEN BETTER"). [The design](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md#hour-before-dawn). It needs a build from 2026-12-25 or later; an older one draws it black.
+
+- [ ] After a fresh launch you arrive facing a white altar with three jewels in a glowing panel. The gold ring stands in it, with dawn behind and a violet night above.
+- [ ] Walk round the altar. The gold changes as you move: dawn on one side of it, night on the other. Each side of the altar has jewels of its own colours.
+- [ ] From beside the altar, look up: twelve beams rise from your blue and pink lights to one bright star, with the Milky Way behind it. The stars turn slowly; the dawn stays.
+- [ ] From about 15 m away, look at the floor: ring, stones, bands and stars hang upside down in dark glass, under a faint twelvefold figure.
+- [ ] Click one of the twelve crystal stars near the altar: it sings its note, and all twelve leap one after another round the circle.
+- [ ] The altar is smaller than the block you approved: three steps and a stone, 1.7 m high instead of 2 m. Say if you want the old size or shape back.
 
 ### Cost, in all three
 
-- [ ] Note the frame rate in each, and how long the first entry hitches. These went from nearly empty to full-screen fields, so expect a real drop. Nothing was tuned for frame rate.
+- [ ] Note the frame rate in each, and how long the first entry hitches. These went from nearly empty to full-screen fields, so expect a real drop. Nothing was tuned for frame rate. On this session's software GPU, the remade Celestial Zenith is cheaper than the version before it: 17 s against 56 s to its first picture, then 0.3 to 0.8 s a frame against 1.0 to 1.6 s.
 
 ### The Garden Room, dressed
 
@@ -190,7 +193,7 @@ These need a fresh build of Earthcall. [What was fixed](../Specific%20Tasks/Rend
 - [ ] In third person, in such a Zone, your nametag now shows through solids. Zones with fog already did this. Say if you would rather it hid behind them.
 - [ ] Your noise-bearing places (Northern Veil, any noise terrain) look as they did.
 
-*Claude Code · session `session_01XS3MrXotdYBaqrKqtcZUhm` · 2026-12-23; the Garden Room and the renderer fixes added 2026-12-24; commissioned by Zach.*
+*Claude Code · session `session_01XS3MrXotdYBaqrKqtcZUhm` · 2026-12-23; the Garden Room and the renderer fixes added 2026-12-24; Celestial Zenith remade 2026-12-31; commissioned by Zach.*
 
 ## Atelier v2 (Law Line 2D Canvas Editor)
 
