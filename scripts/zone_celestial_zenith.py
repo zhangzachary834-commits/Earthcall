@@ -32,11 +32,12 @@ BANDS = ((8.2, 24.0, 16.0, 5.0), (9.5, -29.0, 15.0, -3.6), (10.8, 26.0, 14.0, 2.
 
 def bindings_sdf():
     """Gold on the twelve standing stones: a foot, a capital, two bands between, and a ring
-    laid into the top under each light. |y| gives the glass its share."""
-    return let("yy", abs_(Y), bays(12, 0.0, let("q", hyp(sub(v("a"), ORB_R), v("b")), sub(min_(min_(
-        hyp(sub(v("q"), 2.03), abs_(sub(abs_(sub(v("yy"), 5.0)), 4.70))),         # foot and capital
-        hyp(sub(v("q"), 2.03), abs_(sub(abs_(sub(v("yy"), 5.0)), 1.60)))),        # the two between
-        hyp(sub(v("q"), 1.25), sub(v("yy"), STONE_TOP + 0.02))), 0.10))))         # the ring on top
+    laid into the top under each light. |y| gives the glass its share. Every one of them is a ring
+    about its stone's axis."""
+    level = lambda at: abs_(sub(abs_(sub(v("yy"), 5.0)), at))
+    return let("yy", abs_(Y), let("q", sqrt_(from_nearest(12, ORB_R)), sub(min_(
+        length_(vec3(sub(v("q"), 2.03), min_(level(4.70), level(1.60)), 0.0)),    # foot and capital, and the two between
+        length_(vec3(sub(v("q"), 1.25), sub(v("yy"), STONE_TOP + 0.02), 0.0))), 0.10)))            # the ring on top
 
 
 def star_sdf(size):
@@ -52,13 +53,15 @@ def answering(name, light_, colour, *legacy, **more):
     """A material whose look is its answer to the light. It answers direct light with nothing, which
     also spares it every shadow ray. legacy is ambient, diffuse, specular and shininess, which act
     only where there is no answer; they are as version 2 wrote them."""
-    m = material(name, *legacy, colour)
+    m = material(name, *legacy, lit.plainly(colour))
     m.update(answers(light_), **more)
     return m
 
 
 def answers(light_):
-    return {"environmentResponseExpr": light_ if "pieces" in light_ else piecewise(light_), "responseExpr": piecewise(vec3(0.0, 0.0, 0.0))}
+    light_ = light_ if "pieces" in light_ else piecewise(light_)
+    light_ = {**light_, "pieces": [{k: lit.plainly(x) if k in ("mathNode", "where") else x for k, x in piece.items()} for piece in light_["pieces"]]}
+    return {"environmentResponseExpr": light_, "responseExpr": piecewise(vec3(0.0, 0.0, 0.0))}
 
 
 def second(said):
@@ -183,7 +186,7 @@ _MARK = {
     "objects": {
         "zenith.heavens.sky": {"authoredProperties.deepening.role": "469c5768ef6c2623", "authoredProperties.zenithDome": "-"},
         "zenith.heavens.reflection": {"field": "08d42e7b8ef21f35 e6c307cc2ef97ddc", "fieldExtent": "832dd70c07b809a1 e003201aab3babfe"},
-        "zenith.heavens.bindings": {"field": "e53dc20f234afce1", "fieldExtent": "380ee4d95189e539", "authoredProperties.deepening.role": "019437658b39365d"},
+        "zenith.heavens.bindings": {"field": "e53dc20f234afce1 021c7ac0064d05c9", "fieldExtent": "380ee4d95189e539", "authoredProperties.deepening.role": "019437658b39365d"},
         **{f"zenith.heavens.band.{i}{tail}": {"field": field, "authoredProperties.bandTilt": tilt, "authoredProperties.bandSway": "-"}
            for i, field, tilt in ((1, "a97a724c00ad3dbe", "33b415e08f7ca476"), (2, "2272adea1c55cc4a", "2d8e511f29f39fe2"), (3, "e0b5dd8980d5efe6", "4cdf6718ebc0bb7b"))
            for tail in ("", ".reflected")}},
@@ -246,7 +249,7 @@ def mends(beings, mats, fields, law_list):
                                   ("glow_blue", lit.lamp_light(), None), ("glow_pink", lit.lamp_light(), None)):
         given = answers(light_)
         if pattern is not None:
-            given["colorExpr"] = piecewise(pattern)
+            given["colorExpr"] = piecewise(lit.plainly(pattern))
         out.append({"kind": "materials", "id": f"zenith.{name}", "why": "answers the light",
                     "note": f"{AGENT}, for {PERSON}, 2026-12-31: {LOOK}. Its own numbers are as they were. It was given an answer to light"
                             + ("" if pattern is None else ", and the pattern that answer reads") + ".",

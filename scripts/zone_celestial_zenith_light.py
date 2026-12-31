@@ -113,6 +113,61 @@ def spelled(x):
     return x
 
 
+POWER = 80                                # what one power weighs against a multiplication; measured by compiling
+
+
+def plainly(x):
+    """The same expression with squares and cubes written as products wherever that is shorter. The
+    engine answers a power with a function of seven branches, written into the shader at each use,
+    and an answer holds hundreds of them. A product writes its base again instead, along with
+    everything the names in it stand for, so each is weighed."""
+    return _plain(x, {})[0]
+
+
+def _plain(x, names):
+    """x written plainly, and how many operations it is once every name in it is written out."""
+    op, few = x.get("op"), lambda e: e in (2, 3)
+    if op == 1:
+        return x, names.get(x["var"], 1)
+    if op == 0:
+        whole, parts, cost = [], [], 0
+        for t in x["scalarForm"]["terms"]:
+            out = [a for a, e in t["factors"].items() if few(e) and (e - 1) * (names.get(a, 1) + 1) < POWER]
+            cost += 1 + sum((int(e) if a in out else 1) * (names.get(a, 1) + 1) + (0 if e == 1 or a in out else POWER) for a, e in t["factors"].items())
+            cost += sum(names.get(q["var"], 1) + 4 for q in t.get("trans", []))
+            if out:
+                once = {"op": 0, "scalarForm": {"terms": [{**t, "factors": {a: 1.0 if a in out else e for a, e in t["factors"].items()}}]}}
+                parts.append(mul(once, *[v(a) for a in out for _ in range(int(t["factors"][a]) - 1)]))
+            else:
+                whole.append(t)
+        rest = [{"op": 0, "scalarForm": {"terms": whole}}] if whole else []
+        return (add(*rest, *parts) if len(rest + parts) > 1 else (rest + parts)[0]) if parts else x, cost
+    if op in (41, 17):                                                # a name for its value, or somewhere else for p
+        first = 0 if op == 41 else 1
+        value, weighs = _plain(x["children"][first], names)
+        inner, cost = _plain(x["children"][1 - first], {**names, **({x["var"]: weighs} if op == 41 else dict.fromkeys(("p", "x", "y", "z"), weighs))})
+        return {**x, "children": [value, inner] if op == 41 else [inner, value]}, cost
+    if "children" not in x:
+        return x, 1
+    done = [_plain(q, names) for q in x["children"]]
+    kids, costs = [q[0] for q in done], [q[1] for q in done]
+    if op == 24:
+        e = kids[1].get("scalarForm", {}).get("terms", [{}])
+        e = e[0].get("c") if len(e) == 1 and not e[0].get("factors") and not e[0].get("trans") else None
+        if few(e) and (e - 1) * costs[0] < POWER and not is_vector(kids[0]):
+            return mul(*[kids[0]] * int(e)), int(e) * (costs[0] + 1)
+        return {**x, "children": kids}, costs[0] + POWER
+    return {**x, "children": kids}, sum(costs) + 1 + (costs[1] if op == 23 else 0)          # a divisor is written twice
+
+
+def is_vector(x):
+    if x.get("op") == 1:
+        return x["var"] in ("p", "n", "wo", "surfaceColor", "environmentRadiance")
+    if x.get("op") == 41:
+        return is_vector(x["children"][1])
+    return x.get("op") in (2, 9) or (x.get("op") in (4, 5, 6, 20, 21, 24, 25, 26) and any(is_vector(q) for q in x["children"]))
+
+
 def film(light_):
     """Light to what a photograph keeps: bright things roll off to white instead of clipping, and
     the darks stay deep. Written as 1 - (1 + L/4)^-4, so that L is written once and not three times."""
@@ -165,16 +220,15 @@ def galaxy(theta=-40.0, tilt=-34.0, heart=33.0):
     up = tuple(-q for q in up) if up[1] < 0 else up
     core = tuple(math.cos(ce) * a + math.sin(ce) * b for a, b in zip(u, up))
 
-    def wave(f, wx, wy, wz, o):
+    def wave(f, shift, **push):
         """Each octave is read where the slower ones have pushed it, which is what makes smoke of it."""
-        place = lambda name, w: poly((f, {name: 1}), *[(q, {m: 1}) for m, q in w.items()], (o, {}))
-        return noise(place("sx", wx), place("sy", wy), place("sz", wz))
+        return noise_at(add(mul(f, vec3(v("sx"), v("sy"), v("sz"))), vec3(*shift), *[mul(v(m), vec3(*w)) for m, w in push.items()]))
 
-    octaves = [("n1", noise(poly((2.4, {"sx": 1}), (3.1, {})), mul(2.4, v("sy")), mul(2.4, v("sz")))),
-               ("n2", wave(5.6, {"n1": 0.9}, {"n1": -0.7}, {"n1": 0.6}, 7.7)),
-               ("n3", wave(12.5, {"n1": 0.8, "n2": 0.9}, {"n2": 0.9}, {"n1": -0.8, "n2": -0.7}, 1.3)),
-               ("n4", wave(28.0, {"n2": 1.2, "n3": 0.9}, {"n3": -1.0}, {"n2": 1.2}, 4.1)),
-               ("n5", wave(64.0, {"n3": 1.4}, {"n4": 1.2}, {"n3": -1.4}, 9.2))] + [(f"a{i}", abs_(v(f"n{i}"))) for i in (2, 3, 4)]
+    octaves = [("n1", wave(2.4, (3.1, 0, 0))),
+               ("n2", wave(5.6, (7.7, 7.7, 7.7), n1=(0.9, -0.7, 0.6))),
+               ("n3", wave(12.5, (1.3, 1.3, 1.3), n1=(0.8, 0.0, -0.8), n2=(0.9, 0.9, -0.7))),
+               ("n4", wave(28.0, (4.1, 4.1, 4.1), n2=(1.2, 0.0, 1.2), n3=(0.9, -1.0, 0.0))),
+               ("n5", wave(64.0, (9.2, 9.2, 9.2), n3=(1.4, 0.0, -1.4), n4=(0.0, 1.2, 0.0)))] + [(f"a{i}", abs_(v(f"n{i}"))) for i in (2, 3, 4)]
     # cloud is soft, each octave half the one before; dust is tendrils, which run where a slower wave crosses zero
     cloud = poly((0.95, {"n1": 1}), (0.62, {"n2": 1}), (0.30, {"n3": 1}), (0.17, {"n4": 1}), (0.09, {"n5": 1}))
     tendrils = poly((-0.45, {"n1": 1}), (-1.05, {"a2": 1}), (-0.72, {"a3": 1}), (-0.38, {"a4": 1}), (0.16, {"n4": 1}), (0.20, {"n5": 1}), (0.345, {}))
@@ -186,13 +240,13 @@ def galaxy(theta=-40.0, tilt=-34.0, heart=33.0):
     glow_ = mul(let("q", mul(1.45, v("fb")), exp_("q")),
                 add(mul(v("disc"), poly((0.16, {}), (0.62, {"long": 1})), add(vec3(0.32, 0.36, 1.25), mul(v("long"), vec3(0.66, 0.22, -0.28)))),
                     mul(1.60, v("bulge"), vec3(1.0, 0.46, 0.27))))
-    nebulae = add(mul(sq(clamp(poly((2.6, {"n3": 1}), (1.7, {"n4": 1}), (0.9, {"n1": 1}), (-1.02, {})))), v("disc"), vec3(1.0, 0.16, 0.42)),
-                  mul(sq(clamp(poly((-2.4, {"n2": 1}), (1.6, {"n4": 1}), (0.8, {"n1": 1}), (-0.90, {})))), v("disc"), vec3(0.10, 0.55, 0.95)))
-    # in the river there are more stars than sky: one in every cell of a fine net, dimmed where the dust is
-    crowd = mul(starfield(430.0, 0.00055, -0.02, 6.0, 1.0), add(0.05, mul(1.7, v("disc")), mul(1.3, v("bulge"))), exp_("dust", -1.6))
+    nebulae = mul(v("disc"), add(mul(pow_(clamp(poly((2.6, {"n3": 1}), (1.7, {"n4": 1}), (0.9, {"n1": 1}), (-1.02, {}))), 2.0), vec3(1.0, 0.16, 0.42)),
+                                 mul(pow_(clamp(poly((-2.4, {"n2": 1}), (1.6, {"n4": 1}), (0.8, {"n1": 1}), (-0.90, {}))), 2.0), vec3(0.10, 0.55, 0.95))))
+    # in the river there are more stars than sky: one in every cell of a fine net, dimmed and reddened where the dust is
+    crowd = mul(starfield(430.0, 0.00055, -0.02, 6.0, 1.0), add(0.05, mul(1.7, v("disc")), mul(1.3, v("bulge"))))
     return lets([("b", along(g)), ("c_", along(core))] + octaves + [
                 ("fb", cloud), ("df", tendrils), ("disc", disc), ("long", pow_(poly((0.5, {}), (0.5, {"c_": 1})), 2.4)), ("bulge", bulge), ("lane", rift), ("dust", dust)],
-                add(mul(0.60, tint(glow_, left)), mul(0.170, nebulae), crowd))
+                add(tint(add(mul(0.60, glow_), mul(1.15, crowd)), left), mul(0.170, nebulae)))
 
 
 def starfield(cells, radius, density=0.30, steep=26.0, gain=1.0):
@@ -343,8 +397,8 @@ def band_sdf(radius):
     """One circle: a flat hoop with a bead along each edge, and twelve gold studs."""
     u, ay = v("u"), v("ay")
     web = max_(sub(abs_(u), 0.045), sub(ay, 0.15))
-    rims = sub(hyp(u, sub(ay, 0.15)), 0.050)
-    studs = bays(12, 0.0, sub(sqrt_(add(sq(sub(v("a"), radius)), sq(v("b")), sq(Y))), 0.270))
+    rims = sub(length_(vec3(u, sub(ay, 0.15), 0.0)), 0.050)
+    studs = sub(sqrt_(add(from_nearest(12, radius), mul(Y, Y))), 0.270)
     return let("u", sub(hyp(X, Z), radius), let("ay", abs_(Y), min_(min_(web, rims), studs)))
 
 
@@ -475,9 +529,12 @@ def crystal_in_glass():
 WATERLINE = 0.01                                                    # where the altar stops and its image in the glass begins
 TIERS = ((4.0, 0.24), (3.3, 0.48), (2.6, 0.72))                     # half-width, top
 BODY, SLAB, TOP = 0.62, 0.78, 1.70
-GEM_Q, GEM_R, GEM_H, GEM_S = BODY - 0.03, 0.082, 1.16, 0.36
+GEM_R, GEM_H, GEM_S, GEM_T = 0.090, 1.16, 0.36, 0.040               # a jewel's half-width, height, spacing, and how far it stands out
+PANEL_S, PANEL_H = 0.505, 0.265                                     # half the frame about them
+ROPE = 0.026
 SQUARE = [("Q", max_(abs_(X), abs_(Z))), ("S", min_(abs_(X), abs_(Z)))]       # how far out a point is, and how far along that side
-to_gem = lambda: sq(sub(abs_(sub(v("S"), 0.5 * GEM_S)), 0.5 * GEM_S))         # three to a side: 0 and both 0.36
+SQUARE_H = SQUARE + [("H", add(Y, 1.0))]
+GEM_U = abs_(sub(abs_(sub(v("S"), 0.5 * GEM_S)), 0.5 * GEM_S))                # along the side from the nearest of three jewels: at 0 and both 0.36
 
 
 def altar_sdf(h=None, plain=False):
@@ -490,14 +547,18 @@ def altar_sdf(h=None, plain=False):
             return max_(sub(v("Q"), half), sub(v("H"), top) if low is None else middle)
         up = sub(v("H"), top - r) if low is None else sub(abs_(sub(v("H"), 0.5 * (top + low))), 0.5 * (top - low) - r)
         return let("qa", sub(v("Q"), half - r), let("qb", up,
-                   sub(add(sqrt_(add(sq(max_(v("qa"), 0.0)), sq(max_(v("qb"), 0.0)))), min_(max_(v("qa"), v("qb")), 0.0)), r)))
+                   sub(add(length_(vec3(max_(v("qa"), 0.0), max_(v("qb"), 0.0), 0.0)), min_(max_(v("qa"), v("qb")), 0.0)), r)))
     parts = [block(a, t) for a, t in TIERS] + [block(BODY + 0.10, TIERS[-1][1] + 0.12), block(BODY, TOP - 0.1), block(SLAB, TOP, 0.03, TOP - 0.17)]
     if not plain:
         # a horn at each corner of the stone (Exodus 27:2)
         parts.append(let("hq", max_(abs_(sub(v("Q"), SLAB - 0.10)), abs_(sub(v("S"), SLAB - 0.10))),
                          mul(0.92, max_(add(v("hq"), mul(0.30, sub(v("H"), TOP)), -0.085), sub(abs_(sub(v("H"), TOP + 0.06)), 0.11)))))
-        # twelve stones, three to a side (Exodus 28:17-21)
-        parts.append(sub(sqrt_(add(sq(sub(v("Q"), GEM_Q)), to_gem(), sq(sub(v("H"), GEM_H)))), GEM_R))
+        # twelve jewels, three to a side (Exodus 28:17-21), each cut: a table, eight facets down to the
+        # setting, and eight between them
+        parts.append(lets([("gu", GEM_U), ("gh", abs_(sub(v("H"), GEM_H))), ("go", sub(v("Q"), BODY))],
+                          max_(max_(sub(v("go"), GEM_T), sub(-0.03, v("go"))),
+                               max_(sub(add(mul(0.762, max_(max_(v("gu"), v("gh")), poly((0.7071, {"gu": 1}), (0.7071, {"gh": 1})))), poly((0.648, {"go": 1}))), 0.762 * GEM_R + 0.004),
+                                    sub(add(mul(0.5, max_(poly((0.9239, {"gu": 1}), (0.3827, {"gh": 1})), poly((0.3827, {"gu": 1}), (0.9239, {"gh": 1})))), poly((0.866, {"go": 1}))), 0.0655)))))
     body = parts[0]
     for q in parts[1:]:
         body = min_(body, q)
@@ -507,7 +568,9 @@ def altar_sdf(h=None, plain=False):
 
 
 def marble_colour():
-    """White marble with grey smoke and threads of gold. Where the colour is gold the answer treats it as metal."""
+    """White marble with grey smoke and threads of gold, and gold let into it, as three numbers. red:
+    how white the marble is, up to 1; from there to 2 it is gold. green and blue: how far a bead of
+    that gold leans up, and along the side it is on, which is what makes it look round."""
     n1 = noise(mul(X, 0.50), mul(Y, 0.50), poly((0.50, {"z": 1}), (2.0, {})))
     n2 = noise(poly((1.15, {"x": 1}), (1.4, {"n1": 1})), poly((1.15, {"y": 1}), (1.8, {"n1": 1})), poly((1.15, {"z": 1}), (-1.4, {"n1": 1})))
     f1 = noise(poly((0.62, {"x": 1}), (0.9, {"n1": 1}), (0.55, {"n2": 1})), poly((1.1, {"y": 1}), (0.8, {"n2": 1})), poly((0.62, {"z": 1}), (-0.9, {"n1": 1}), (0.55, {"n2": 1}), (5.0, {})))
@@ -516,59 +579,120 @@ def marble_colour():
     smoke = mul(ridge("f1", 5.5), clamp(add(0.45, mul(1.6, v("n2")))))
     fine = mul(sq(ridge("f2", 13.0)), clamp(add(0.25, mul(2.2, v("n1")))))
     thread = mul(clamp(sub(1.30, mul(125.0, abs_(v("f1"))))), clamp(add(0.10, mul(3.0, v("n2")))))
-    stone = add(vec3(0.90, 0.885, 0.865), mul(v("n2"), vec3(0.05, 0.05, 0.055)), mul(smoke, vec3(-0.30, -0.30, -0.27)), mul(fine, vec3(-0.22, -0.23, -0.23)))
-    # gold let into the edge of every step, and a frame on each side of the stone
-    trim = []
-    for a, t in TIERS:
-        trim += [max_(sub(abs_(sub(v("Q"), a - 0.11)), 0.013), sub(t - 0.02, v("H"))), max_(sub(abs_(sub(v("H"), t - 0.055)), 0.007), sub(a - 0.02, v("Q")))]
-    on_body = sub(BODY - 0.02, v("Q"))
-    trim += [let("fr", max_(sub(v("S"), 0.505), sub(abs_(sub(v("H"), GEM_H)), 0.265)), max_(sub(abs_(v("fr")), 0.008), on_body)),
-             max_(sub(sqrt_(add(to_gem(), sq(sub(v("H"), GEM_H)))), 0.108), on_body),
-             max_(sub(abs_(sub(v("H"), TOP - 0.085)), 0.030), sub(SLAB - 0.03, v("Q"))),
-             sub(TOP + 0.004, v("H"))]
+    shade = clamp(add(0.96, mul(0.06, v("n2")), mul(-0.40, smoke), mul(-0.36, fine)))
+
+    covers = lambda e: clamp(sub(0.5, mul(260.0, e)))                                # 1 within the line e < 0, over about four millimetres
+    flat, beads = [], []                                                             # beads: what it covers, how it leans up, how it leans along
+    for a, t in TIERS:                                                               # the edge of every step
+        flat.append(max_(sub(abs_(sub(v("Q"), a - 0.11)), 0.013), sub(t - 0.02, v("H"))))
+        flat.append(max_(sub(abs_(sub(v("H"), t - 0.055)), 0.007), sub(a - 0.02, v("Q"))))
     # the risers carry a row of small arches; the three steps are one height, so one line of them serves
     arch = let("hr_", sub(v("H"), mul(0.24, component(floor3(vec3(div(v("H"), 0.24), 0.0, 0.0)), "x"))),
                sub(abs_(sub(v("hr_"), add(0.045, mul(0.105, abs_(sin_("S", 2.0 * math.pi / 0.40)))))), 0.0055))
     risers = [sub(abs_(sub(v("Q"), a)), 0.004) for a, _ in TIERS]
-    trim.append(max_(max_(arch, min_(min_(risers[0], risers[1]), risers[2])), sub(v("H"), 0.70)))
-    line = trim[0]
-    for q in trim[1:]:
+    flat.append(max_(max_(arch, min_(min_(risers[0], risers[1]), risers[2])), sub(v("H"), 0.70)))
+    on_body, on_slab = sub(BODY - 0.02, v("Q")), sub(SLAB - 0.03, v("Q"))
+    level = lambda at_, half, on: beads.append((max_(sub(abs_(sub(v("H"), at_)), half), on), div(sub(v("H"), at_), half), c(0.0)))
+    # a rope about the top, between two beads, and a bead round the foot
+    beads.append((max_(sub(abs_(sub(v("H"), TOP - 0.085)), ROPE), on_slab), div(sub(v("H"), TOP - 0.085), ROPE),
+                  let("rt", poly((2 * math.pi / 0.052, {"S": 1}), (1.2 / ROPE, {"H": 1})), sin_("rt", 1.0, 0.0, 0.9))))
+    level(TOP - 0.085 + 0.041, 0.007, on_slab)
+    level(TOP - 0.085 - 0.041, 0.007, on_slab)
+    level(TIERS[-1][1] + 0.098, 0.010, sub(BODY + 0.08, v("Q")))
+    beads.append((sub(TOP + 0.004, v("H")), c(0.10), clamp(mul(6.0, sub(v("S"), SLAB - 0.10)), -0.5, 0.5)))          # the horns
+    # a frame on each side, and a finer one inside it
+    along = clamp(mul(400.0, sub(v("fs"), v("fh"))))                                 # 1 where the frame runs up the side, 0 where it runs level
+    for at_, half in ((0.0, 0.010), (-0.030, 0.004)):
+        lean = div(sub(max_(v("fs"), v("fh")), at_), half)
+        beads.append((max_(sub(abs_(sub(max_(v("fs"), v("fh")), at_)), half), on_body),
+                      mul(sub(1.0, along), lean, clamp(mul(400.0, sub(v("H"), GEM_H)), -1.0, 1.0)), mul(along, lean)))
+    # a setting round each jewel, milled along its edge
+    mill = let("cg", div(v("gu"), v("gr")), poly((128, {"cg": 8}), (-256, {"cg": 6}), (160, {"cg": 4}), (-32, {"cg": 2}), (1, {})))        # cos 8 times the angle round it
+    ring = div(sub(v("gr"), GEM_R + 0.012), 0.014)
+    milled = mul(ring, add(0.55, mul(0.75, let("m8", mill, poly((2, {"m8": 2}), (-1, {})))))) 
+    beads.append((max_(sub(abs_(sub(v("gr"), GEM_R + 0.012)), 0.014), on_body), mul(milled, div(sub(v("H"), GEM_H), v("gr"))), mul(milled, div(v("gs"), v("gr")))))
+
+    line = flat[0]
+    for q in flat[1:] + [b[0] for b in beads]:
         line = min_(line, q)
-    return lets(SQUARE + [("H", add(Y, 1.0)), ("n1", n1), ("n2", n2), ("f1", f1), ("f2", f2), ("gd", clamp(max_(sub(0.5, mul(260.0, line)), mul(0.95, thread))))],
-                add(mul(sub(1.0, v("gd")), stone), mul(v("gd"), vec3(*GOLD))))
+    gold = max_(covers(line), mul(0.95, thread))
+    sums = lambda k: add(*[mul(covers(b[0]), b[k]) for b in beads if b[k] != c(0.0)])
+    return lets(SQUARE_H + [("n1", n1), ("n2", n2), ("f1", f1), ("f2", f2), ("fs", sub(v("S"), PANEL_S)), ("fh", sub(abs_(sub(v("H"), GEM_H)), PANEL_H)),
+                            ("gu", GEM_U), ("gs", sub(v("S"), mul(GEM_S, clamp(mul(400.0, sub(v("S"), 0.5 * GEM_S)))))),
+                            ("gr", max_(hyp(v("gu"), sub(v("H"), GEM_H)), 0.001)), ("gd", gold)],
+                vec3(add(mul(sub(1.0, v("gd")), shade), mul(2.0, v("gd"))), clamp(sums(1), -1.0, 1.0), clamp(sums(2), -1.0, 1.0)))
 
 
 def jewel_hue():
     """The colour goes round with the side and the place on it, so the twelve are twelve."""
     return let("ir", div(1.0, sqrt_(poly((1, {"x": 2}), (1, {"z": 2})))),
-               pow_(vec3(*[add(0.42, mul(0.58, v("ir"), poly((math.cos(q), {"x": 1}), (math.sin(q), {"z": 1})))) for q in (math.radians(100), math.radians(220), math.radians(340))]), 2.0))
+               pow_(vec3(*[add(0.42, mul(0.58, v("ir"), poly((math.cos(q), {"x": 1}), (math.sin(q), {"z": 1})))) for q in (math.radians(100), math.radians(220), math.radians(340))]), 2.4))
+
+
+SIDE = lambda a: clamp(mul(20000.0, a), -1.0, 1.0)
 
 
 def marble_light(h=None, plain=False, gain=None, side=None):
-    """Polished marble under the star, with the dawn behind it and the ring standing in it."""
-    metal = clamp(poly((4.0, {"hr": 1}), (-4.0, {"hb": 1}), (-0.6, {})))
+    """Polished marble under the star, with the dawn behind it and the ring standing in it. The four
+    panels of the stone are cut thin, and there is a light in it (Revelation 21:23)."""
     from_ring = sub(sqrt_(add(sq(sub(sqrt_(add(sq(X), sq(sub(v("H"), 8.0)))), 6.0)), sq(Z))), 0.5)
     corner = 1.0 if plain else clamp(mul(1 / 0.20, at(altar_sdf(), add(P, mul(0.20, v("n"))))), 0.0, 1.0)       # is something close in front of it?
     # the star above, the dusk all round, the dawn behind, and light sent up by the bright steps
     dawn = mul(let("df", clamp(sub(0.45, mul(0.55, v("Nz")))), leaf((0.60, {"df": 2}))), vec3(1.0, 0.42, 0.24))
-    bounce = mul(let("hh", max_(sub(v("H"), 0.70), 0.0), exp_("hh", -1.2, 0, 0.46)), clamp(sub(1.0, v("Ny"))), vec3(1.0, 0.80, 0.62))
-    falls = add(vec3(0.190, 0.165, 0.235), mul(v("Ny"), vec3(0.015, 0.017, 0.031)), mul(max_(v("Ny"), 0.0), vec3(1.15, 1.02, 0.88)), dawn, bounce, mul(0.08, NEAR))
-    shine = add(mul(sub(1.0, v("met")), fresnel(0.045), WHITE), mul(v("met"), 4.0, vec3(*GOLD)))
-    lit = add(tint(HUE, mul(clamp(add(0.30, mul(1.1, from_ring))), falls)), tint(shine, add(seen_in(lamps=0.0 if plain else 0.8, high=0.48), mul(v("met"), vec3(0.075, 0.070, 0.062)))))
-    if not plain:                                                     # each jewel lends its colour to the stone about it
-        close = let("g2", add(sq(sub(abs_(sub(min_(abs_(X), abs_(Z)), 0.5 * GEM_S)), 0.5 * GEM_S)), sq(sub(v("H"), GEM_H))), leaf((0.55, {}, ("exp", "g2", -30.0)), (0.07, {}, ("exp", "g2", -6.0))))
-        lit = add(lit, mul(close, clamp(mul(8.0, sub(BODY + 0.13, max_(abs_(X), abs_(Z))))), jewel_hue()))
+    bounce = mul(let("hh", max_(sub(v("H"), 0.70), 0.0), exp_("hh", -1.1, 0, 0.60)), clamp(sub(1.0, v("Ny"))), vec3(1.0, 0.82, 0.66))
+    falls = add(vec3(0.400, 0.350, 0.400), mul(v("Ny"), vec3(-0.185, -0.158, -0.129)), mul(max_(v("Ny"), 0.0), vec3(1.15, 1.02, 0.88)), dawn, bounce, mul(0.08, NEAR))
+    stone = add(mul(v("sh"), vec3(0.94, 0.905, 0.865)), mul(sub(1.0, v("sh")), vec3(0.05, 0.05, 0.09)))
+    # the light within: through the panels, a little of it on the stone about them, and out over the step below
+    edge = max_(sub(v("S"), PANEL_S), sub(abs_(sub(v("H"), GEM_H)), PANEL_H))
+    spill = mul(clamp(mul(8.0, sub(BODY + 0.24, v("Q")))), let("ed", max_(edge, 0.0), exp_("ed", -5.5, 0, 0.34)), vec3(1.0, 0.66, 0.36))
+    within = mul(clamp(mul(-14.0, edge)), clamp(mul(40.0, sub(BODY + 0.05, v("Q")))), sq(v("sh")))
+    thick = lambda a, b, k: leaf((k, {}, ("exp", "ps", -a), ("exp", "ph", -b)))
+    within = mul(within, lets([("ps", sq(v("S"))), ("ph", sq(sub(v("H"), GEM_H)))], vec3(thick(2.6, 7.0, 3.6), thick(4.4, 13.0, 2.6), thick(7.5, 22.0, 1.55))))
+    pool = mul(max_(v("Ny"), 0.0), clamp(mul(20.0, sub(0.80, v("H")))), let("qo", max_(sub(v("Q"), 0.70), 0.0), exp_("qo", -2.6, 0, 0.42)))
+    lit = add(mul(sub(1.0, v("met")), add(tint(stone, add(mul(clamp(add(0.30, mul(1.1, from_ring))), falls), mul(pool, vec3(1.0, 0.66, 0.36)), spill)), within)),
+              mul(sub(1.0, v("met")), fresnel(0.045), seen_in(lamps=0.0 if plain else 0.8, high=0.48)))
+    if not plain:                                                    # the gold let into it, each bead a small mirror of its own
+        turn = [("bk", div(1.0, poly((1, {}), (1, {"hg": 2}), (1, {"hb": 2})))),
+                ("bw", mul(2.0, v("bk"), add(v("nv"), poly((1, {"hg": 1, "wo.y": 1}), (1, {"hb": 1, "Nz": 2, "wo.x": 1, "sx": 1}), (1, {"hb": 1, "Nx": 2, "wo.z": 1, "sz": 1}))))),
+                ("by", poly((1, {"bw": 1, "Ny": 1}), (1, {"bw": 1, "hg": 1}), (-1, {"wo.y": 1}))),
+                ("bz", poly((1, {"bw": 1, "Nz": 1}), (1, {"bw": 1, "hb": 1, "sz": 1, "Nx": 2}), (-1, {"wo.z": 1})))]
+        star = let("up", max_(v("by"), 0.0), leaf((5.0, {"up": 60}), (2.4, {"up": 1.8})))
+        flat = clamp(sub(1.0, mul(4.0, add(abs_(v("hg")), abs_(v("hb"))))))
+        lit = add(lit, mul(v("met"), lets([("sx", SIDE(X)), ("sz", SIDE(Z))] + turn,
+                                          add(tint(vec3(*GOLD), add(mul(4.0, seen_in("rx", "by", "bz")), mul(add(0.07, mul(0.25, flat)), WHITE))), mul(star, vec3(1.0, 0.59, 0.15))))))
     lit = mul(add(0.30, mul(0.70, v("cor"))), lit)
-    return looking(lets([("H", add(Y, 1.0) if h is None else h), ("met", metal), ("cor", corner)], film(lit if gain is None else mul(gain, lit))), side)
+    return looking(lets((SQUARE + [("H", h)] if h is not None else SQUARE_H) + [("met", clamp(sub(v("hr"), 1.0))), ("sh", min_(v("hr"), 1.0)), ("cor", corner)],
+                        film(lit if gain is None else mul(gain, lit))), side)
+
+
+def gem_light():
+    """A cut jewel. What the eye sees in one is its own back: the ray bends as it goes in, meets one of
+    eight facets there and is thrown out sideways, so each of them shows a different piece of light."""
+    pick = lambda a, b: add(mul(v("mj"), a), mul(sub(1.0, v("mj")), b))                       # along x on the sides that face z, and along z on the others
+    s, w = pick(Z, X), lambda a: v("wo." + a)
+    inside = ([("mj", clamp(mul(20000.0, sub(abs_(X), abs_(Z))))), ("gq", sqrt_(poly((0.654, {}), (0.346, {"nv": 2})))), ("gb", poly((0.588, {"nv": 1}), (-1, {"gq": 1})))]
+              + [("t" + a, poly((-0.588, {"wo." + a: 1}), (1, {"gb": 1, "N" + a: 1}))) for a in "xyz"]
+              + [("ls", pick(v("tz"), v("tx"))), ("ln", pick(mul(SIDE(X), v("tx")), mul(SIDE(Z), v("tz")))), ("gs", s),
+                 ("qs", add(v("gs"), mul(-GEM_S, component(floor3(vec3(poly((1 / GEM_S, {"gs": 1}), (0.5, {})), 0.0, 0.0)), "x")), mul(0.085, v("ls")))),
+                 ("qh", poly((1, {"y": 1}), (1.0 - GEM_H, {}), (0.085, {"ty": 1}))),
+                 ("kq", clamp(add(0.5, mul(20000.0, sub(abs_(v("qs")), abs_(v("qh"))))))),
+                 ("ms", mul(SIDE(v("qs")), poly((0.251, {}), (0.355, {"kq": 1})))), ("mh", mul(SIDE(v("qh")), poly((0.606, {}), (-0.355, {"kq": 1})))),
+                 ("dm", poly((-2, {"ls": 1, "ms": 1}), (-2, {"ty": 1, "mh": 1}), (2 * 0.755, {"ln": 1}))),
+                 ("ox", poly((1, {"ls": 1}), (1, {"dm": 1, "ms": 1}))), ("oy", poly((1, {"ty": 1}), (1, {"dm": 1, "mh": 1}))), ("oz", poly((1, {"ln": 1}), (-0.755, {"dm": 1})))])
+    toward = lambda f, o: noise(mul(f, v("ox")), mul(f, v("oy")), poly((f, {"oz": 1}), (o, {})))
+    broad = sq(clamp(add(0.42, mul(1.5, toward(2.3, 4.0)))))
+    spark = pow_(clamp(add(0.12, mul(1.7, toward(6.0, 9.0)))), 3.0)
+    J = vec3(v("jr"), v("jg"), v("jb"))
+    broken = lets(inside, add(mul(add(0.08, mul(0.9, sq(max_(v("oy"), 0.0))), mul(1.15, broad)), J), mul(7.0, spark, add(mul(0.20, WHITE), mul(0.90, J)))))
+    glint = let("up", max_(poly((0.80, {"ry": 1}), (0.60, {"rz": 1})), 0.0), leaf((4.0, {"up": 60})))
+    hue = [("j" + k, component(jewel_hue(), a)) for k, a in zip("rgb", "xyz")]
+    return looking(lets(hue, film(add(broken, mul(1.5, fresnel(0.07), seen_in(lamps=0.8, high=0.48)), mul(glint, WHITE)))))
 
 
 def altar_light():
-    """The marble, and its jewels: cut round, dark at the top where the light goes in, bright at the foot where it gathers."""
-    glint = let("up", max_(poly((0.80, {"ry": 1}), (0.60, {"rz": 1})), 0.0), leaf((3.0, {"up": 40})))
-    gather = add(0.045, mul(1.25, sq(clamp(add(0.42, mul(-0.75, v("Ny")))))), mul(0.22, pow_(v("nv"), 5.0)))
-    jewel = looking(film(add(tint(jewel_hue(), add(mul(gather, WHITE), mul(1.5, NEAR))), mul(1.5, fresnel(0.07), seen_in(lamps=0.8, high=0.48)), mul(glint, WHITE))))
-    on_jewel = lets(SQUARE, sub(sqrt_(add(sq(sub(v("Q"), GEM_Q)), to_gem(), sq(sub(Y, GEM_H - 1.0)))), GEM_R + 0.004))
-    return guarded((on_jewel, jewel), (None, marble_light()))
+    """The marble, and its jewels."""
+    on_jewel = lets(SQUARE, max_(sub(BODY + 0.0015, v("Q")), sub(hyp(GEM_U, sub(Y, GEM_H - 1.0)), GEM_R + 0.012)))
+    return guarded((on_jewel, gem_light()), (None, marble_light()))
 
 
 # ---------------------------------------------------------------- the light that stands near things, and the glass
@@ -629,16 +753,16 @@ def mirrored_sdf():
     """What the glass gives back of the beings that were already here. A tessellated being cannot be
     mirrored by a field, so their reflections are authored: the lights, the stones, the ring and the altar."""
     yy = sub(0.0, Y)
-    ring = sub(hyp(sub(hyp(X, sub(yy, 8.0)), 6.0), Z), 0.5)
-    stone = max_(sub(v("q"), 2.0), sub(abs_(sub(yy, 0.5 * STONE_TOP)), 0.5 * STONE_TOP))
-    bay = let("q", hyp(sub(v("a"), ORB_R), v("b")), min_(sub(hyp(v("q"), sub(yy, ORB_Y)), 1.5), stone))
-    return max_(min_(min_(bays(12, 0.0, bay), ring), altar_sdf(yy, plain=True)), sub(Y, -WATERLINE))
+    ring = sub(length_(vec3(sub(length_(vec3(X, add(Y, 8.0), 0.0)), 6.0), Z, 0.0)), 0.5)
+    stone = max_(sub(sqrt_(v("q2")), 2.0), sub(abs_(add(Y, 0.5 * STONE_TOP)), 0.5 * STONE_TOP))
+    bay = let("q2", from_nearest(12, ORB_R), min_(sub(sqrt_(add(v("q2"), let("h", add(Y, ORB_Y), mul(v("h"), v("h"))))), 1.5), stone))
+    return max_(min_(min_(bay, ring), altar_sdf(yy, plain=True)), sub(Y, -WATERLINE))
 
 
 def mirrored_colour():
     lamps = lets([("blue", BLUE_ARM(abs_(X), abs_(Z))), ("rose", ROSE_ARM(abs_(X), abs_(Z))), ("m", clamp(mul(20.0, sub(v("blue"), v("rose")))))],
                  add(vec3(1.0, 0.3, 0.7), mul(v("m"), vec3(-0.8, 0.3, 0.3))))
-    return let("mid", clamp(mul(sub(9.0, hyp(X, Z)), 40.0)), add(mul(v("mid"), vec3(0.80, 0.785, 0.765)), mul(sub(1.0, v("mid")), lamps)))
+    return let("mid", clamp(mul(sub(9.0, hyp(X, Z)), 40.0)), add(mul(v("mid"), vec3(0.85, 0.0, 0.0)), mul(sub(1.0, v("mid")), lamps)))
 
 
 def mirrored_light():
