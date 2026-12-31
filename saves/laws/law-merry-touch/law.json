@@ -1,0 +1,485 @@
+{
+  "identifier": "law-merry-touch",
+  "injected_by": {
+    "agent": "Claude Code",
+    "session": "session_01XS3MrXotdYBaqrKqtcZUhm",
+    "timestamp": "2026-12-31T09:00:00Z"
+  },
+  "authors": [
+    "Zach"
+  ],
+  "law": {
+    "id": "law-merry-touch",
+    "name": "The Merry Dancers: touch the ice, or anything near, and it calls the sky",
+    "enabled": true,
+    "authority": 0,
+    "activation": 0,
+    "scope": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "Zach"
+    ],
+    "conditionSubjects": [],
+    "targets": [],
+    "applicationLog": [],
+    "conditionModel": {
+      "kind": 0,
+      "path": "merryTouch",
+      "op": 0,
+      "operand": {
+        "t": "bool",
+        "v": true
+      }
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "@merry.touch.origin.x",
+          "bindings": {
+            "a": "@interaction-channel.pointerWorldX"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "a"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.touch.origin.z",
+          "bindings": {
+            "a": "@interaction-channel.pointerWorldZ"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "a"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.touch.origin.y",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 6,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": -100000.0,
+                            "factors": {}
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 1,
+                      "var": "t"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.answer.light.intensity",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 4,
+                  "children": [
+                    {
+                      "op": 1,
+                      "var": "t"
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1000.0,
+                            "factors": {}
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.answer.merrySingsAt",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 4,
+                  "children": [
+                    {
+                      "op": 1,
+                      "var": "t"
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 6.6,
+                            "factors": {}
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.answer.merryCalledAt",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "t"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.crystal.position.x",
+          "bindings": {
+            "a": "@interaction-channel.pointerWorldX"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "a"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.crystal.position.y",
+          "bindings": {},
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": -0.045000000000000005,
+                        "factors": {}
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.crystal.position.z",
+          "bindings": {
+            "a": "@interaction-channel.pointerWorldZ"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "a"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.crystal.acoustic.frequency",
+          "bindings": {
+            "d": "@interaction-channel.pointerDistance",
+            "x": "@interaction-channel.pointerWorldX",
+            "z": "@interaction-channel.pointerWorldZ"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 4,
+                  "children": [
+                    {
+                      "op": 26,
+                      "children": [
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 510.0,
+                                "factors": {}
+                              },
+                              {
+                                "c": -1.8,
+                                "factors": {
+                                  "d": 1.0
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 370.0,
+                                "factors": {}
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 510.0,
+                                "factors": {}
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "op": 41,
+                      "var": "a",
+                      "children": [
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 3.1,
+                                "factors": {
+                                  "x": 1.0
+                                }
+                              },
+                              {
+                                "c": 1.7,
+                                "factors": {
+                                  "z": 1.0
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 22.0,
+                                "factors": {},
+                                "trans": [
+                                  {
+                                    "kind": 0,
+                                    "var": "a",
+                                    "scale": 1.0,
+                                    "shift": 0.0
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.crystal.acoustic.amplitude",
+          "bindings": {
+            "d": "@interaction-channel.pointerDistance"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 41,
+                  "var": "pw",
+                  "children": [
+                    {
+                      "op": 26,
+                      "children": [
+                        {
+                          "op": 1,
+                          "var": "d"
+                        },
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 1.0,
+                                "factors": {}
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 160.0,
+                                "factors": {}
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "op": 41,
+                      "var": "pwl",
+                      "children": [
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 1.0,
+                                "factors": {},
+                                "trans": [
+                                  {
+                                    "kind": 3,
+                                    "var": "pw",
+                                    "scale": 1.0,
+                                    "shift": 0.0
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 1.0,
+                                "factors": {},
+                                "trans": [
+                                  {
+                                    "kind": 2,
+                                    "var": "pwl",
+                                    "scale": 0.6,
+                                    "shift": 0.0
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.crystal.merryRings",
+          "bindings": {},
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1.0,
+                        "factors": {}
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": [
+      {
+        "entityA": "law-merry-touch",
+        "entityB": "Zach",
+        "type": "authored-by",
+        "directed": true,
+        "weight": 1.0,
+        "events": []
+      }
+    ]
+  },
+  "triggers": [
+    "object-clicked"
+  ]
+}

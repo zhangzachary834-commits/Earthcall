@@ -56,24 +56,6 @@ def lamp_colour():
 
 
 # ---------------------------------------------------------------- vocabulary
-def leaf(*terms):
-    """One ScalarForm: a sum of coefficient * product(var^power) * product(sin | cos | exp).
-    leaf((2, {"a": 1}, ("exp", "b", -3))) = 2 a exp(-3 b)."""
-    kinds = {"sin": 0, "cos": 1, "exp": 2}
-    out = []
-    for k, factors, *trans in terms:
-        one = {"c": float(k), "factors": {a: float(b) for a, b in factors.items()}}
-        if trans:
-            one["trans"] = [{"kind": kinds[q[0]], "var": q[1], "scale": float(q[2]), "shift": float(q[3]) if len(q) > 3 else 0.0} for q in trans]
-        out.append(one)
-    return {"op": 0, "scalarForm": {"terms": out}}
-
-
-def tint(a, b):
-    """Component by component."""
-    return {"op": 9, "children": [a, b]}
-
-
 def at(field, place):
     """A field read somewhere else than here."""
     return {"op": 17, "children": [field, place]}
@@ -85,12 +67,6 @@ def askew(f, *axes):
     a list of (coefficient, name)."""
     turned = ((0.36, 0.48, -0.80), (-0.80, 0.60, 0.0), (0.48, 0.64, 0.60))
     return noise(*[poly(*[(f * r * k, {name: 1}) for r, axis in zip(row, axes) if r for k, name in axis]) for row in turned])
-
-
-def lets(pairs, x):
-    for name, value in reversed(pairs):
-        x = let(name, value, x)
-    return x
 
 
 HUE = vec3(v("hr"), v("hg"), v("hb"))            # the being's own colour, and the light standing near it,

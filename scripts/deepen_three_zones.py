@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deepen three existing Zones with authored data. No engine code.
+"""Deepen existing Zones with authored data: three at first, and The Merry Dancers since. No engine code.
 
     python3 scripts/deepen_three_zones.py                    # dry run: say what would be added
     python3 scripts/deepen_three_zones.py --apply            # patch the live data home
@@ -17,8 +17,9 @@ disk and never regenerates it:
   * the one exception is a "mend". Zach asked for Celestial Zenith's stones, floor and altar on
     2026-12-23 ("YES STAND THE PILLARS UP AND FIX THE FLOOR AND ALTAR"), for its look on
     2026-12-31 ("MAKE THEM LOOK EVEN BETTER"), and that day for the light of the Temple's cube
-    ("FIX THE TEMPLE CUBE"). A mend names every old value it may find and the new one. If a
-    being holds anything else it has been changed since, and it is left alone and named;
+    ("FIX THE TEMPLE CUBE") and for The Merry Dancers ("MAKE THE MERRY DANCERS ZONE WAY BETTER
+    TOO"). A mend names every old value it may find and the new one. If a being holds anything
+    else it has been changed since, and it is left alone and named;
   * before replacing a file it undoes every step on the new document and requires the result
     to equal the old one, then re-reads the staged bytes and compares again;
   * it refuses if the file on disk changed between being read and being replaced;
@@ -43,14 +44,23 @@ import earthcall_data_home  # noqa: E402
 import zone_temple_of_echoes  # noqa: E402
 import zone_cavern_of_light  # noqa: E402
 import zone_celestial_zenith  # noqa: E402
+import zone_merry_dancers  # noqa: E402
 from zone_deepening_math import ABSENT, AGENT, fingerprint, pv  # noqa: E402
 
-BUILDERS = {m.ZONE: m.build for m in (zone_temple_of_echoes, zone_cavern_of_light, zone_celestial_zenith)}
+BUILDERS = {m.ZONE: m.build for m in (zone_temple_of_echoes, zone_cavern_of_light, zone_celestial_zenith, zone_merry_dancers)}
 STAMP = "2026-12-23T15:30:00-08:00"
 
 
 class Refused(RuntimeError):
     pass
+
+
+def msgpack_module():
+    try:
+        import msgpack
+    except ImportError:
+        raise Refused("this Zone is stored as .ecform, and reading that needs msgpack: python3 -m pip install msgpack") from None
+    return msgpack
 
 
 # The engine resolves zone.ecsave, then zone.ecform, then zone.json. An .ecform is a msgpack
@@ -59,24 +69,29 @@ def read_doc(path: Path):
     raw = path.read_bytes()
     if path.suffix == ".json":
         return raw, json.loads(raw)
-    import msgpack
-    outer = msgpack.unpackb(raw, raw=False)
+    outer = msgpack_module().unpackb(raw, raw=False)
     if set(outer) != {"MigrationRoot"}:
         raise Refused(f"{path}: not the .ecform layout this script knows ({sorted(outer)})")
     return raw, json.loads(outer["MigrationRoot"])
 
 
-def encode(path: Path, doc, raw: bytes, added) -> bytes:
+def encode(path: Path, doc, raw: bytes, added, undo=()) -> bytes:
     """Write doc the way the file was already written. In an indented file every line that was
-    there stays as it was, and each added entry takes one line of its own, so a diff shows
-    exactly what arrived."""
+    there stays as it was, and each added entry and each mended value takes one line of its own,
+    so a diff shows exactly what arrived."""
     compact = {"ensure_ascii": False, "separators": (",", ":")}
     if path.suffix != ".json":
-        import msgpack
-        return msgpack.packb({"MigrationRoot": json.dumps(doc, **compact)}, use_bin_type=True)
+        return msgpack_module().packb({"MigrationRoot": json.dumps(doc, **compact)}, use_bin_type=True)
     if not raw.startswith(b"{\n"):
         return json.dumps(doc, **compact).encode()
     slim, held = copy.deepcopy(doc), {}
+    for i, (what, kind, oid, *path_) in enumerate(undo):
+        if what == "key":
+            where, name = slot(next(e for e in lists(slim)[kind][0] if e.get(lists(slim)[kind][1]) == oid), path_[0])
+            if isinstance(where, dict) and isinstance(where.get(name), (dict, list)):          # else its container already has a line
+                mark = f"@@mended:{i}@@"
+                held[json.dumps(mark)] = json.dumps(where[name], **compact)
+                where[name] = mark
     for kind, home, key in (("objects", slim["world"], "objectID"), ("materials", slim, "name"), ("spatialFields", slim, "id")):
         fresh = set(added[kind])
         for i, entry in enumerate(home.get(kind, [])):
@@ -94,7 +109,7 @@ def encode(path: Path, doc, raw: bytes, added) -> bytes:
 def lists(doc):
     """Each kind of entry: its name, the list that holds it, and the key that identifies it."""
     return {"objects": (doc["world"].setdefault("objects", []), "objectID"), "materials": (doc.setdefault("materials", []), "name"),
-            "spatialFields": (doc.setdefault("spatialFields", []), "id")}
+            "spatialFields": (doc.setdefault("spatialFields", []), "id"), "spatialRoot": ([doc["spatialRoot"]] if isinstance(doc.get("spatialRoot"), dict) else [], "id")}
 
 
 def holds(value, was):
@@ -108,8 +123,10 @@ def holds(value, was):
 
 
 def mend(new, extra):
-    """Apply the named changes to entries that were already there. Returns the undo record and
-    the ids left alone because something in them is neither the old value nor the new one."""
+    """Apply the named changes to entries that were already there. keys gives each place its old
+    value and its new one; where a mend has a print instead, keys gives only the new ones, and the
+    print stands for every old value together. A new value of ABSENT takes the place away. Returns
+    the undo record and the ids left alone because something in them is neither old nor new."""
     undo, left = [], []
     if "mends" not in extra:
         return undo, left
@@ -120,16 +137,20 @@ def mend(new, extra):
         if entry is None:
             continue
         have = {k: slot(entry, k)[0].get(slot(entry, k)[1], ABSENT) for k in one["keys"]}
-        due = {k: now for k, (_, now) in one["keys"].items() if not holds(have[k], now)}
+        wanted = one["keys"] if "print" in one else {k: now for k, (_, now) in one["keys"].items()}
+        due = {k: now for k, now in wanted.items() if not holds(have[k], now)}
         if not due:
             continue
-        if not all(holds(have[k], one["keys"][k][0]) for k in due):
+        if fingerprint(have) != one["print"] if "print" in one else not all(holds(have[k], one["keys"][k][0]) for k in due):
             left.append(one["id"])
             continue
         for k, now in due.items():
             where, name = slot(entry, k)
             undo.append(("key", one["kind"], one["id"], k, where.get(name, ABSENT)))
-            where[name] = copy.deepcopy(now)
+            if now is ABSENT:
+                del where[name]
+            else:
+                where[name] = copy.deepcopy(now)
         if "note" in one:                                     # who did this to a Person's being, and what it was
             if "authoredProperties" not in entry:
                 undo.append(("key", one["kind"], one["id"], "authoredProperties", ABSENT))
@@ -273,7 +294,7 @@ def deepen(root: Path, name: str, apply: bool, backups: Path) -> str | None:
         print(f"  {path.name}: adds {counts}")
         why, groups = {(one["kind"], one["id"]): one["why"] for one in extra.get("mends", [])}, {}
         for step in undo:
-            verb = {"retired": "goes: the floor does its work now", "moved": "is drawn last"}.get(step[0]) or why[step[1:3]]
+            verb = {"retired": extra.get("retiredWhy"), "moved": "is drawn last"}.get(step[0]) or why[step[1:3]]
             groups.setdefault(verb, {})[step[2]] = None
         for verb, ids in groups.items():
             print(f"    {verb}: {', '.join(ids)}")
@@ -317,7 +338,7 @@ def deepen(root: Path, name: str, apply: bool, backups: Path) -> str | None:
     for path, raw, doc, new, added, undo in plan:
         if not any(added.values()) and not undo:
             continue
-        data = encode(path, new, raw, added)
+        data = encode(path, new, raw, added, undo)
         probe = path.with_name(f".{path.stem}.check-{os.getpid()}{path.suffix}")
         probe.write_bytes(data)
         try:

@@ -1,0 +1,215 @@
+{
+  "identifier": "law-merry-touch-sky",
+  "injected_by": {
+    "agent": "Claude Code",
+    "session": "session_01XS3MrXotdYBaqrKqtcZUhm",
+    "timestamp": "2026-12-31T09:00:00Z"
+  },
+  "authors": [
+    "Zach"
+  ],
+  "law": {
+    "id": "law-merry-touch-sky",
+    "name": "The Merry Dancers: touch the sky and it answers",
+    "enabled": true,
+    "authority": 0,
+    "activation": 0,
+    "scope": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "Zach"
+    ],
+    "conditionSubjects": [],
+    "targets": [],
+    "applicationLog": [],
+    "conditionModel": {
+      "kind": 0,
+      "path": "merrySky",
+      "op": 0,
+      "operand": {
+        "t": "bool",
+        "v": true
+      }
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "@merry.touch.origin.x",
+          "bindings": {},
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 0.0,
+                        "factors": {}
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.touch.origin.z",
+          "bindings": {},
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 5000.0,
+                        "factors": {}
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.touch.origin.y",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 6,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": -100000.0,
+                            "factors": {}
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 1,
+                      "var": "t"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.answer.light.intensity",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 4,
+                  "children": [
+                    {
+                      "op": 1,
+                      "var": "t"
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 1000.0,
+                            "factors": {}
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.answer.merrySingsAt",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 4,
+                  "children": [
+                    {
+                      "op": 1,
+                      "var": "t"
+                    },
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": 6.6,
+                            "factors": {}
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.answer.merryCalledAt",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "t"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": [
+      {
+        "entityA": "law-merry-touch-sky",
+        "entityB": "Zach",
+        "type": "authored-by",
+        "directed": true,
+        "weight": 1.0,
+        "events": []
+      }
+    ]
+  },
+  "triggers": [
+    "object-clicked"
+  ]
+}

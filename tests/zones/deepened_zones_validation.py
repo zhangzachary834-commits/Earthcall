@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""The three-Zone patcher adds, and mends only what Zach named. Run: python3 tests/zones/deepened_zones_validation.py
+"""The Zone patcher adds, and mends only what Zach named. Run: python3 tests/zones/deepened_zones_validation.py
 
 Works on temporary copies of this checkout's saves/. Needs msgpack.
 Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-23, 2026-12-31.
 """
+import contextlib
 import copy
+import io
 import json
 import subprocess
 import sys
@@ -14,10 +16,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
+import author_merry_dancers  # noqa: E402
 import deepen_three_zones as d  # noqa: E402
 
 ORIGINAL = {"Temple of Echoes": 1, "Cavern of Light": 71, "Celestial Zenith": 27}
-ZENITH = "Celestial Zenith"
+ZENITH, MERRY = "Celestial Zenith", "The Merry Dancers"
 MENDED = {f"zenith.pillar.{i}.base" for i in range(12)} | {"zenith.floor", "zenith.altar.base"}
 LIT = {"zenith.gold", "zenith.obsidian", "zenith.glow_blue", "zenith.glow_pink"}        # Zach's materials that were given an answer to light
 EARLIER = {"version 1": "b9287b83", "version 2": "a2f2591e"}                             # the commits that hold them
@@ -64,8 +67,17 @@ def unknown_names(x, bound):
     return out - bound
 
 
+def new_values(one):
+    """What a mend brings. One with a print for its old values gives only the new; else each key has both."""
+    return one["keys"] if "print" in one else {k: now for k, (_, now) in one["keys"].items()}
+
+
 def by_id(doc):
     return {o["objectID"]: o for o in doc["world"]["objects"]}
+
+
+def every_zone():
+    return {name: build(d.STAMP) for name, build in d.BUILDERS.items()}
 
 
 class DeepenedZones(unittest.TestCase):
@@ -74,8 +86,8 @@ class DeepenedZones(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root, self.backups = Path(self.tmp.name) / "saves", Path(self.tmp.name) / "backups"
         self.extra, self.before = {}, {}
-        for name, build in d.BUILDERS.items():
-            self.extra[name] = build(d.STAMP)
+        for name in ORIGINAL:
+            self.extra[name] = d.BUILDERS[name](d.STAMP)
             raw, doc = d.read_doc(REPO / "saves" / "zones" / name / "zone.ecform")
             self.before[name] = bare(doc, self.extra[name])
             folder = self.root / "zones" / name
@@ -93,7 +105,7 @@ class DeepenedZones(unittest.TestCase):
         path.write_bytes(d.encode(path, doc, path.read_bytes(), NOTHING))
 
     def test_everything_already_there_is_unchanged(self):
-        for name in d.BUILDERS:
+        for name in ORIGINAL:
             with self.subTest(name):
                 self.patch(name)
                 _, after = self.load(name)
@@ -118,14 +130,14 @@ class DeepenedZones(unittest.TestCase):
         self.assertFalse((self.root / "laws").exists())
 
     def test_twice_is_once(self):
-        for name in d.BUILDERS:
+        for name in ORIGINAL:
             self.patch(name)
             raw, _ = self.load(name)
             self.patch(name)
             self.assertEqual(self.load(name)[0], raw, name)
 
     def test_it_says_when_a_zone_needs_a_newer_build(self):
-        for name in d.BUILDERS:
+        for name in ORIGINAL:
             for apply in (False, True):
                 self.assertEqual(self.patch(name, apply) is not None, name == ZENITH, name)
             self.assertIsNone(self.patch(name), f"{name}: nothing changed, so there is nothing to say")
@@ -272,10 +284,33 @@ class DeepenedZones(unittest.TestCase):
         note = next(m for m in self.load(ZENITH)[1]["materials"] if m["name"] == "zenith.gold")["authoredProperties"]["mended_by"]["v"]
         self.assertTrue(note.startswith("someone else, earlier | ") and "for Zach" in note)
 
+    def test_a_value_reads_the_same_after_an_engine_save(self):
+        as_floats = {"pieces": [{"c": 0.10000000149011612, "trans": [{"kind": 1, "var": "x"}]}], "input": "x"}
+        self.assertEqual(d.fingerprint({"pieces": [{"c": 0.1, "trans": [{"kind": 1, "var": "x", "scale": 1.0, "shift": 0.0}]}]}), d.fingerprint(as_floats))
+        self.assertNotEqual(d.fingerprint(0.1), d.fingerprint(0.1001))
+        # the engine sorts the factors of a product, and only those
+        one, two = {"kind": 2, "var": "cc", "scale": -2.0}, {"kind": 2, "var": "b", "scale": 9.0, "shift": -9.0}
+        self.assertEqual(d.fingerprint({"c": 1.0, "trans": [one, two]}), d.fingerprint({"c": 1.0, "trans": [two, one]}))
+        self.assertNotEqual(d.fingerprint({"children": [one, two]}), d.fingerprint({"children": [two, one]}))
+
+    def test_an_indented_file_keeps_its_lines(self):
+        name = "Cavern of Light"
+        old = json.dumps(self.before[name], ensure_ascii=False, indent=2)
+        new, added = d.merge(self.before[name], self.extra[name])
+        text = d.encode(Path("zone.json"), new, old.encode(), added).decode()
+        self.assertEqual(json.loads(text), new)
+        kept = set(text.splitlines())
+        moved = [line for line in old.splitlines() if line not in kept and line + "," not in kept]
+        self.assertEqual(moved, [])
+
+
+class EveryZone(unittest.TestCase):
+    """What holds of all of them: the first three, and The Merry Dancers."""
+
     def test_every_expression_reads_only_names_the_renderer_binds(self):
-        for name, extra in self.extra.items():
+        for name, extra in every_zone().items():
             given = [(e, k, x) for kind in ("objects", "materials", "spatialFields") for e in extra[kind] for k, x in e.items() if k in BOUND]
-            given += [(one, k, now) for one in extra.get("mends", []) for k, (_, now) in one["keys"].items() if k in BOUND]
+            given += [(one, k, now) for one in extra.get("mends", []) for k, now in new_values(one).items() if k in BOUND and now is not d.ABSENT]
             read = set()
             for entry, key, x in given:
                 where = entry.get("objectID") or entry.get("name") or entry.get("id")
@@ -286,17 +321,8 @@ class DeepenedZones(unittest.TestCase):
                             self.assertEqual(unknown_names(piece[part], BOUND[key]), set(), f"{where}.{key}")
             self.assertLessEqual({"field", "lightChroma", "volumeEmission"}, read, name)      # and it did look inside them
 
-    def test_a_value_reads_the_same_after_an_engine_save(self):
-        as_floats = {"pieces": [{"c": 0.10000000149011612, "trans": [{"kind": 1, "var": "x"}]}], "input": "x"}
-        self.assertEqual(d.fingerprint({"pieces": [{"c": 0.1, "trans": [{"kind": 1, "var": "x", "scale": 1.0, "shift": 0.0}]}]}), d.fingerprint(as_floats))
-        self.assertNotEqual(d.fingerprint(0.1), d.fingerprint(0.1001))
-        # the engine sorts the factors of a product, and only those
-        one, two = {"kind": 2, "var": "cc", "scale": -2.0}, {"kind": 2, "var": "b", "scale": 9.0, "shift": -9.0}
-        self.assertEqual(d.fingerprint({"c": 1.0, "trans": [one, two]}), d.fingerprint({"c": 1.0, "trans": [two, one]}))
-        self.assertNotEqual(d.fingerprint({"children": [one, two]}), d.fingerprint({"children": [two, one]}))
-
     def test_every_new_being_names_its_author(self):
-        for name, extra in self.extra.items():
+        for name, extra in every_zone().items():
             for being in extra["objects"] + extra["spatialFields"] + [m for m in extra["materials"] if m["name"] == "zenith.altar"]:
                 props = being["authoredProperties"]
                 self.assertEqual([a["v"] for a in props["authors"]["v"]], ["Zach"])
@@ -311,15 +337,134 @@ class DeepenedZones(unittest.TestCase):
             named = {"material." + m["name"] for m in extra["materials"]}
             self.assertTrue({o["materialId"] for o in extra["objects"]} <= named, name)
 
-    def test_an_indented_file_keeps_its_lines(self):
-        name = "Cavern of Light"
-        old = json.dumps(self.before[name], ensure_ascii=False, indent=2)
-        new, added = d.merge(self.before[name], self.extra[name])
-        text = d.encode(Path("zone.json"), new, old.encode(), added).decode()
-        self.assertEqual(json.loads(text), new)
-        kept = set(text.splitlines())
-        moved = [line for line in old.splitlines() if line not in kept and line + "," not in kept]
-        self.assertEqual(moved, [])
+    def test_no_law_waits_for_a_time_it_will_not_be_woken_for(self):
+        """The engine looks at a condition again when the property on its left changes, and time passing
+        changes none. One that weighs a property against the time has to name its being outright: such
+        a one is looked at every tick."""
+        def waits(x):
+            if x.get("operandPath") == "time":
+                yield x["path"]
+            for child in x.get("children", []):
+                yield from waits(child)
+        found = [path for extra in every_zone().values() for one in extra["laws"] for path in waits(one["law"]["conditionModel"])]
+        self.assertTrue(found)
+        self.assertEqual([path for path in found if not path.startswith("@")], [])
+
+    def test_every_sound_is_sung_by_a_being_that_has_a_voice(self):
+        def sounds(x):
+            if x.get("kind") == 18:
+                yield x["propertyName"]
+            for child in x.get("children", []):
+                yield from sounds(child)
+        extra = every_zone()[MERRY]
+        singers = {o["objectID"] for o in extra["objects"] if "acoustic.form" in o["authoredProperties"]}
+        self.assertEqual({who for one in extra["laws"] for who in sounds(one["law"]["actionModel"])}, singers)
+        self.assertEqual(singers, {"merry.ice", "merry.sky"})
+
+
+class MerryDancersMadeAgain(unittest.TestCase):
+    """Zach, 2026-12-31: "MAKE THE MERRY DANCERS ZONE WAY BETTER TOO". The script that made the first one
+    is still here, so the Zone he had can always be made again and patched."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root, self.backups = Path(self.tmp.name) / "saves", Path(self.tmp.name) / "backups"
+        self.path = self.root / "zones" / MERRY / "zone.json"
+        self.path.parent.mkdir(parents=True)
+        self.old = author_merry_dancers.build_zone()
+        self.path.write_text(json.dumps(self.old, indent=1))
+        self.extra = d.BUILDERS[MERRY](d.STAMP)
+
+    def patch(self, apply=True):
+        """Returns what it said, and what it says the Zone needs."""
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            needs = d.deepen(self.root, MERRY, apply, self.backups)
+        return said.getvalue(), needs
+
+    def load(self):
+        return json.loads(self.path.read_text())
+
+    def test_it_starts_from_the_zone_zach_had(self):
+        kept = subprocess.run(["git", "show", f"8ade118c:saves/zones/{MERRY}/zone.json"], cwd=REPO, capture_output=True)
+        if kept.returncode:
+            self.skipTest("this clone does not reach 8ade118c")
+        self.assertEqual(self.path.read_bytes(), kept.stdout)
+
+    def test_it_changes_what_it_says_it_changes_and_nothing_else(self):
+        self.patch()
+        new, given = self.load(), {one["id"]: one for one in self.extra["mends"]}
+        self.assertEqual({k: v for k, v in new.items() if k not in ("world", "materials", "spatialRoot", "spatialFields", "lawRefs")},
+                         {k: v for k, v in self.old.items() if k not in ("world", "materials", "spatialRoot", "spatialFields")})
+        pairs = [(was, by_id(new)[was["objectID"]], was["objectID"]) for was in self.old["world"]["objects"]]
+        pairs += [(was, next(m for m in new["materials"] if m["name"] == was["name"]), was["name"]) for was in self.old["materials"]]
+        pairs.append((self.old["spatialRoot"], new["spatialRoot"], self.old["spatialRoot"]["id"]))
+        self.assertEqual(len(pairs), 28 + 3 + 1)
+        for was, now, oid in pairs:
+            named = {one for mend in self.extra["mends"] if mend["id"] == oid for one in mend["keys"]}
+            whole = {k for k in named if not k.startswith("authoredProperties.")}
+            props = {k.removeprefix("authoredProperties.") for k in named - whole} | {"mended_by"}
+            self.assertLessEqual({k for k in {**was, **now} if was.get(k) != now.get(k)}, whole | {"authoredProperties"}, oid)
+            held, holds = was.get("authoredProperties", {}), now["authoredProperties"]
+            self.assertLessEqual({k for k in {**held, **holds} if held.get(k) != holds.get(k)}, props, oid)
+            self.assertIn("for Zach", holds["mended_by"]["v"])
+            self.assertIn(oid, given)
+        self.assertEqual([f["id"] for f in new["spatialFields"]], [f["id"] for f in self.extra["spatialFields"]])        # the curtains are gone
+
+    def test_what_a_person_changed_is_left_alone_and_named(self):
+        doc = self.load()
+        tree, shore = by_id(doc)["merry.spruce.east.05"], next(m for m in doc["materials"] if m["name"] == "merry.shore")
+        curtain = next(f for f in doc["spatialFields"] if f["id"] == "merry.aurora.far-band")
+        tree["transform"][12] += 4.0
+        shore["colorExpr"] = {"input": "x", "pieces": [{"mathNode": d.zone_merry_dancers.vec3(1.0, 0.0, 0.0)}]}
+        curtain["origin"][1] += 10.0
+        kept = copy.deepcopy((tree, shore, curtain))
+        self.path.write_text(json.dumps(doc, indent=1))
+        said, _ = self.patch()
+        new = self.load()
+        self.assertEqual((by_id(new)["merry.spruce.east.05"], next(m for m in new["materials"] if m["name"] == "merry.shore"),
+                          next(f for f in new["spatialFields"] if f["id"] == "merry.aurora.far-band")), kept)
+        for oid in ("merry.spruce.east.05", "merry.shore", "merry.aurora.far-band"):
+            self.assertIn(f"{oid}: changed since, so left as it is", said)
+        self.assertIn("mended_by", by_id(new)["merry.spruce.east.06"]["authoredProperties"])                             # and the rest still comes
+        self.assertNotIn("merry.aurora.overhead-arc", [f["id"] for f in new["spatialFields"]])
+
+    def test_a_dry_run_writes_nothing_and_twice_is_once(self):
+        before = self.path.read_bytes()
+        _, needs = self.patch(apply=False)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertFalse((self.root / "laws").exists())
+        self.assertIn("2026-12-25", needs)                                                                               # it says which build it needs
+        self.patch()
+        after = self.path.read_bytes()
+        self.assertNotEqual(after, before)
+        self.assertEqual((self.backups / MERRY / "zone.json").read_bytes(), before)
+        self.assertEqual(sorted(p.name for p in (self.root / "laws").iterdir()), sorted(one["identifier"] for one in self.extra["laws"]))
+        self.assertIsNone(self.patch()[1])
+        self.assertEqual(self.path.read_bytes(), after)
+
+    def test_what_was_not_mended_keeps_its_line(self):
+        self.patch()
+        stays = copy.deepcopy(self.old)
+        stays["spatialFields"] = []
+        for one in self.extra["mends"]:
+            entry = next(e for e in d.lists(stays)[one["kind"]][0] if e[d.lists(stays)[one["kind"]][1]] == one["id"])
+            for key in one["keys"]:
+                where, name = d.slot(entry, key)
+                where.pop(name, None)
+        lines = {line.rstrip(",") for line in self.path.read_text().splitlines()}
+        empty = {"{}", "[]"}                                                       # a list or a dict that the pops above left bare
+        lost = [line for line in json.dumps(stays, indent=1).splitlines() if line.rstrip(",") not in lines and line.rstrip(",")[-2:] not in empty]
+        self.assertEqual(lost, [])
+
+    def test_the_ice_is_last_and_a_touch_reaches_all_that_stands_near(self):
+        self.patch()
+        beings = self.load()["world"]["objects"]
+        self.assertEqual((beings[-1]["objectID"], len(beings)), ("merry.ice", 50))
+        near = {o["objectID"] for o in beings if "merryTouch" in o["authoredProperties"]}
+        self.assertEqual({o["objectID"] for o in beings} - near, {"merry.sky", "merry.crystal"})
+        self.assertIn("merrySky", by_id(self.load())["merry.sky"]["authoredProperties"])
 
 
 if __name__ == "__main__":

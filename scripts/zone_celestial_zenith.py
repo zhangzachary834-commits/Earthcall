@@ -270,6 +270,7 @@ def mends(beings, mats, fields, law_list):
                 ("beams.reflected", "5390541138f29bb1", "15df3449b9ee259e", "27274556e9911a50", "4664752d7701f146"),
                 ("morning-star.reflected", "ea5dd56d4327d216", "94c02184f2109a8b", "00396c7d585f6f0e", "b85da8cec3d3a247"),
                 ("sea", "99c9e614d10abf3c b025fe8d4f992808", "94c02184f2109a8b", "3f5ecfbd64bc1772 a078bb6768eb4e55", "35ac1014d3852dae"))],
+            "retiredWhy": "goes: the floor does its work now",
             # see-through surfaces blend over what is drawn before them, so the floor goes last
             "last": ("zenith.floor", "zenith.heavens."),
             "lawMends": [(turn, "50fe5893134886a9")]}

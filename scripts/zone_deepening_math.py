@@ -68,6 +68,76 @@ def poly(*terms):
                                               for k, f in terms]}}
 
 
+def leaf(*terms):
+    """One ScalarForm: a sum of coefficient * product(var^power) * product(sin | cos | exp | ln).
+    leaf((2, {"a": 1}, ("exp", "b", -3))) = 2 a exp(-3 b)."""
+    kinds = {"sin": 0, "cos": 1, "exp": 2, "ln": 3}
+    out = []
+    for k, factors, *trans in terms:
+        one = {"c": float(k), "factors": {a: float(b) for a, b in factors.items()}}
+        if trans:
+            one["trans"] = [{"kind": kinds[q[0]], "var": q[1], "scale": float(q[2]), "shift": float(q[3]) if len(q) > 3 else 0.0} for q in trans]
+        out.append(one)
+    return {"op": 0, "scalarForm": {"terms": out}}
+
+
+def tint(a, b):
+    """Component by component."""
+    return {"op": 9, "children": [a, b]}
+
+
+def lets(pairs, x):
+    for name, value in reversed(pairs):
+        x = let(name, value, x)
+    return x
+
+
+def unit(a):
+    """A vector's direction."""
+    return {"op": 10, "children": [a]}
+
+
+def powr(a, e, name="pw"):
+    """a^e for a > 0, as exp(e ln a). The engine's own power is a function of seven branches, written
+    into the shader at each use. Where one powr reads another, give one of them another name."""
+    return let(name, a, let(name + "l", leaf((1, {}, ("ln", name, 1))), leaf((1, {}, ("exp", name + "l", e)))))
+
+
+def exp_of(rate, x):
+    """exp(rate * x) of any expression."""
+    return let("xe", x, leaf((1, {}, ("exp", "xe", rate))))
+
+
+def matrix(rows):
+    return {"op": 30, "rows": len(rows), "cols": len(rows[0]), "children": [n(x) for row in rows for x in row]}
+
+
+def matrix_sum(all_):
+    """Added in pairs, so that the brackets nest log2 deep."""
+    all_ = list(all_)
+    while len(all_) > 1:
+        all_ = [{"op": 32, "children": [all_[i], all_[i + 1]]} if i + 1 < len(all_) else all_[i] for i in range(0, len(all_), 2)]
+    return all_[0]
+
+
+def matrix_times(k, m):
+    return {"op": 34, "children": [k, m]}
+
+
+def matrix_product(a, b):
+    return {"op": 35, "children": [a, b]}
+
+
+def matrix_on(m, x):
+    return {"op": 36, "children": [m, x]}
+
+
+def cut_on(axis, *pieces):
+    """(lo, hi, value) ... : a field cut across one coordinate, each piece worked out only where it holds."""
+    return {"input": axis, "pieces": [dict({"mathNode": value}, **({} if lo is None else {"lo": float(lo)}), **({} if hi is None else {"hi": float(hi)}))
+                                      for lo, hi, value in pieces]}
+
+
 def sq(a):
     return pow_(a, 2.0)
 
@@ -299,6 +369,10 @@ def cond(path, op, value=None, kind="bool", operand_path=None):
     else:
         node["operand"] = pv(kind, value)
     return node
+
+
+def all_(*conditions):
+    return {"kind": 3, "children": list(conditions)}
 
 
 def map_(path, bindings, node):
