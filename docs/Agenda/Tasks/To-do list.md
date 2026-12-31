@@ -569,6 +569,7 @@ on a quiet machine) so the tripwire tightens behind the fix.
 - OntoMath and ActionNode and possibly more should all be unified under a fundamental set of opcode invariants.
 
 ## OntoMath, Opcodes, and Properties
+- **A name bound by `Let` is written out in the shader at every use** — Naming each repeat once cut The Merry Dancers' first picture to about a third and its compile memory by more than half with identical pictures; the fix is C++ in the renderer and waits on Zach. → [measurement and questions for Astra](../../audits/MERRY_DANCERS_AUTHORING_FRICTION_2026-12-31.md)
 - **Seven shape vocabularies, one atom** — Pin serialized shape enums and retire unsupported kind branching; [preserved full entry](Specific%20Tasks/Architecture%20and%20Ontology/Seven_shape_vocabularies_one_atom_579/Seven_shape_vocabularies_one_atom_579.md).
 - Specify Zone-governed PropertyPath identity resolution across inter-Zone reads, with one Person identity, machine custody, authorized Zone stewardship, Ourverse recognition, and no path-owned ID. → [full task](Specific%20Tasks/Rendering%20and%20OntoMath/Property_Storage_and_OntoMath_Binding/Property_Storage_and_OntoMath_Binding.md)
 - Specify authorable path-following, shared/unique/weak value-cell relationships, copies, and derivation while preserving Property as a predicate of a Singular. → [full task](Specific%20Tasks/Rendering%20and%20OntoMath/Property_Storage_and_OntoMath_Binding/Property_Storage_and_OntoMath_Binding.md)
