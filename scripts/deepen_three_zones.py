@@ -14,11 +14,11 @@ disk and never regenerates it:
 
   * it adds by stable id. A being, material, field or law that already exists is left exactly
     as it is, including one of these that a Person has since changed;
-  * the one exception is a "mend", and only Celestial Zenith has them. Zach asked for its
-    stones, floor and altar on 2026-12-23 ("YES STAND THE PILLARS UP AND FIX THE FLOOR AND
-    ALTAR"), and for its look on 2026-12-31 ("MAKE THEM LOOK EVEN BETTER"). A mend names every
-    old value it may find and the new one. If a being holds anything else it has been changed
-    since, and it is left alone and named;
+  * the one exception is a "mend". Zach asked for Celestial Zenith's stones, floor and altar on
+    2026-12-23 ("YES STAND THE PILLARS UP AND FIX THE FLOOR AND ALTAR"), for its look on
+    2026-12-31 ("MAKE THEM LOOK EVEN BETTER"), and that day for the light of the Temple's cube
+    ("FIX THE TEMPLE CUBE"). A mend names every old value it may find and the new one. If a
+    being holds anything else it has been changed since, and it is left alone and named;
   * before replacing a file it undoes every step on the new document and requires the result
     to equal the old one, then re-reads the staged bytes and compares again;
   * it refuses if the file on disk changed between being read and being replaced;

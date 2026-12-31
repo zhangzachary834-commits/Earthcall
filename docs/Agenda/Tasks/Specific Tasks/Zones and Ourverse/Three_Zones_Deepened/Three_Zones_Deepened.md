@@ -1,6 +1,6 @@
 # Three Zones, deepened: Temple of Echoes, Cavern of Light, Celestial Zenith
 
-*Claude Code / session `session_01XS3MrXotdYBaqrKqtcZUhm` / 2026-12-23, continued 2026-12-31. Commissioned by Zach: "GO INTO SEVERAL ZONES AND MAKE THEM WAY COOLER", then "AND DONT ADD A NEW LINE OF PRODUCTION CPP FOR THIS". Zach set the task and the constraint. The choice of Zones, the designs and the Scriptures they answer to are this session's, offered for Zach to keep, change or throw out. Later the same day, asked about three things this session had found and left alone, Zach answered: "YES STAND THE PILLARS UP AND FIX THE FLOOR AND ALTAR". [That is done](#stones-floor-altar). On 2026-12-31 he asked again: "NOW PICK ONE OF THE ZONES U WOKRED ON EARLIER AND MAKE THEM LOOK EVEN BETTER!!!!!!!! (not the garden zones though)". This session picked [Celestial Zenith](#hour-before-dawn).*
+*Claude Code / session `session_01XS3MrXotdYBaqrKqtcZUhm` / 2026-12-23, continued 2026-12-31. Commissioned by Zach: "GO INTO SEVERAL ZONES AND MAKE THEM WAY COOLER", then "AND DONT ADD A NEW LINE OF PRODUCTION CPP FOR THIS". Zach set the task and the constraint. The choice of Zones, the designs and the Scriptures they answer to are this session's, offered for Zach to keep, change or throw out. Later the same day, asked about three things this session had found and left alone, Zach answered: "YES STAND THE PILLARS UP AND FIX THE FLOOR AND ALTAR". [That is done](#stones-floor-altar). On 2026-12-31 he asked again: "NOW PICK ONE OF THE ZONES U WOKRED ON EARLIER AND MAKE THEM LOOK EVEN BETTER!!!!!!!! (not the garden zones though)". This session picked [Celestial Zenith](#hour-before-dawn). Told that the Temple's own cube had gone dark, he answered the same day: "FIX THE TEMPLE CUBE". [That is done too](#temple-cube).*
 
 **Status:** authored, patched into this checkout's `saves/`, and seen only in offscreen stills. **Not in the live data home**, which this cloud session cannot reach. Zach's eye is still to come: [Person Verification List](../../../For%20Zach/Person%20Verification%20List.md#three-zones-deepened).
 
@@ -17,7 +17,7 @@ python3 scripts/deepen_three_zones.py            # dry run: lists what would be 
 python3 scripts/deepen_three_zones.py --apply    # patches the live data home
 ```
 
-It needs `msgpack` (`python3 -m pip install msgpack`) because these Zones are stored as `.ecform`. It adds by stable id and leaves alone whatever is already there, including one of these beings after a Person has changed it. The exceptions are all in Celestial Zenith, where Zach asked for [a repair](#stones-floor-altar) and then [a better look](#hour-before-dawn). Running it twice is safe, and any earlier version of this script is brought up to date. Old files are copied to `Earthcall-zone-backups/`, beside the data home and never inside it. The rules it follows are [FIRST_MOVER_AUTHORING §7](../../../../../architecture/law/FIRST_MOVER_AUTHORING.md).
+It needs `msgpack` (`python3 -m pip install msgpack`) because these Zones are stored as `.ecform`. It adds by stable id and leaves alone whatever is already there, including one of these beings after a Person has changed it. The exceptions are the ones Zach asked for: in Celestial Zenith [a repair](#stones-floor-altar) and then [a better look](#hour-before-dawn), and in the Temple [the cube's light](#temple-cube). Running it twice is safe, and any earlier version of this script is brought up to date. Old files are copied to `Earthcall-zone-backups/`, beside the data home and never inside it. The rules it follows are [FIRST_MOVER_AUTHORING §7](../../../../../architecture/law/FIRST_MOVER_AUTHORING.md).
 
 ## What is there now
 
@@ -106,7 +106,7 @@ All in this session's Linux container, 2026-12-23. The pictures came from the pr
 | The engine's own pointer pick (`Object::raycastFace`) | from standing height: the cube, the Voice Stone, all six crystals and the stars aimed at each answer, as do the floor, the altar, a stone and a light in Celestial Zenith. After the first ray, about 0.01 to 0.15 ms |
 | Zone files the engine does not load first | `zone.json` was patched beside `zone.ecform` for the Temple and the Cavern. Celestial Zenith's is an older seed with no `spatialRoot`, so it was left alone |
 | Arrival point against the engine's collision | inside nothing in the Temple; in the Cavern the shore lifts the Person 4.5 cm; in Celestial Zenith [inside the altar](#stones-floor-altar) |
-| `tests/zones/deepened_zones_validation.py` (new) | 12/12 then, 16/16 on 2026-12-31: adds only, dry run writes nothing, twice is once, a Person's later change is kept, backups stay outside the root, authorship on every being; the stones stand and meet the floor; a stone a Person has moved is left alone; the first version upgrades to the same Zone as a fresh install |
+| `tests/zones/deepened_zones_validation.py` (new) | 12/12 then, 17/17 on 2026-12-31: adds only, dry run writes nothing, twice is once, a Person's later change is kept, backups stay outside the root, authorship on every being; the stones stand and meet the floor; a stone a Person has moved is left alone; the first version upgrades to the same Zone as a fresh install; the Temple's first version gains the cube's light and nothing else |
 | `tests/support/test_save_tree_guard.py` | 12/12 |
 
 Not run: any C++ test (no C++ changed), anything on a Mac, sound through a device. The notes were seen to be authored and their Laws to fire, not heard.
@@ -142,7 +142,21 @@ Not run: any C++ test (no C++ changed), anything on a Mac, sound through a devic
 - **First entry will hitch.** Shaders compile, and the first pointer ray builds a CPU mesh of each field. The mesh part measured 1.4 s (Temple), 2.1 s (Cavern) and 0.6 s (Zenith, first look) here, against 3.7 s for The Merry Dancers on the same machine. An authored `fieldCellSize` on the sky dome removed about 2.5 to 3 s of it; The Merry Dancers' dome could take the same edit.
 - **The new walls do not stop anyone.** A field pushes a Person out by a few millimetres a frame, which is existing engine behaviour for every field. Running the engine's correction loop at 8 cm a frame, a walk straight through a Temple pier and one out through the Cavern's rock both came out the other side. Celestial Zenith's stones and altar could always be walked through, and still can. The Cavern's cube does stop a Person.
 - **Pointing at far architecture is coarse.** Picking reads that mesh, not the exact field. The touchable beings were checked and answer correctly.
-- **The Temple's white cube draws nearly black since 2026-12-24. Not fixed.** Until then a mesh read one light and none of its fields. `74f9fdcd1` made meshes read every light's fields, which is right, but the Temple's lights were authored for Fields and are dim where the cube hangs (0.06 to 0.65 as a front passes). The same file and view gave (255, 255, 255) on the engine of 2026-12-23 and (24, 28, 43) now. Its reflection in the water, a Field with a material of its own, is still white. The remedy is authored data, in the lights this session gave the Temple. The Cavern's cube looks the same on both engines.
+- **The Temple's cube is told which face is which by the light, not by its own shape.** Its light knows where each face is because the cube is where Zach left it. Turn or move the cube and the tones, and past 1.25 m the light itself, stay behind.
+
+<a id="temple-cube"></a>
+## The Temple's cube, lit again (2026-12-31)
+
+Zach's white cube drew nearly black from 2026-12-24. Until then a mesh read one light's numbers and none of its fields, and this session's Temple leaned on that. `74f9fdcd1` made meshes read every light's fields, which is right, and the Temple's lights turned out to be dim where the cube hangs (0.06 to 0.65 as a front passes).
+
+The remedy is authored data in a light of this session's own, `temple.echo.voice`, "The Call and the Answer", which stands at the cube's heart. Its colour now also lights whatever is within 1.25 m of it, and that is the cube and nothing else. **The cube, its material and its place are untouched.** One value changed in the Zone: that light's `lightChroma`.
+
+- The cube is white, with a tone for each face and a bright line where two meet.
+- The Call already left the cube's heart as a growing sphere. So each call now breaks through the six faces as a gold disc, washes over them and fades to white; two seconds later the answer comes home and leaves the cube blue for a moment.
+
+Checked on lavapipe at 1280 × 720, old file against new: in four views (arrival, close, from 35 m, from behind) every pixel that differs lies on the cube, and the middle of its face on arrival went from (15, 15, 22) to (252, 243, 235). Later frames took 2.18 to 2.54 s with either file, so the cost is below what this can measure. An engine older than 2026-12-24 ignores the change and still draws the cube white, as it did.
+
+One route was refused: a piece of its own for the ball, which would have cost everything outside it a single test. A light's colour accepts pieces cut by one coordinate (`lo` and `hi`) and not by a `where`.
 
 ## Found in the Zones, left alone
 

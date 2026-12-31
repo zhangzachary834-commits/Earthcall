@@ -221,6 +221,28 @@ class DeepenedZones(unittest.TestCase):
                     self.assertEqual([k for k in a if a[k] != b[k]], [], kind)
                 self.assertEqual(got["world"]["objects"][-1]["objectID"], "zenith.floor")
 
+    def test_the_temples_first_version_gains_the_cubes_light_and_nothing_else(self):
+        name = "Temple of Echoes"
+        self.patch(name)
+        want = self.load(name)[1]
+        first = subprocess.run(["git", "show", f"{EARLIER['version 1']}:saves/zones/{name}/zone.ecform"], cwd=REPO, capture_output=True)
+        if first.returncode:
+            self.skipTest(f"this clone does not reach {EARLIER['version 1']}")
+        (self.root / "zones" / name / "zone.ecform").write_bytes(first.stdout)
+        old = self.load(name)[1]
+        self.patch(name)
+        new = self.load(name)[1]
+        changed = [(a["id"], k) for a, b in zip(old["spatialFields"], new["spatialFields"]) for k in a if a[k] != b.get(k)]
+        self.assertEqual(changed, [("temple.echo.voice", "lightChroma")])
+        self.assertEqual({**old, "spatialFields": 0}, {**new, "spatialFields": 0})
+        self.assertEqual(new["spatialFields"], want["spatialFields"])
+        # and a colour a Person has since given that light is theirs
+        voice = next(f for f in old["spatialFields"] if f["id"] == "temple.echo.voice")
+        voice["lightChroma"] = {"input": "x", "pieces": [{"mathNode": d.zone_temple_of_echoes.vec3(1.0, 0.0, 0.0)}]}
+        self.store(name, old)
+        self.patch(name)
+        self.assertEqual(self.load(name)[1], old)
+
     def test_what_a_person_has_changed_is_not_brought_up_to_date(self):
         self.earlier("version 2")
         _, doc = self.load(ZENITH)

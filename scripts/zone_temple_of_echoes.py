@@ -7,7 +7,12 @@ of arches stands around it, each 1.7 times the last, one authored bay repeated o
 way an echo is. Light leaves the cube as a gold front, crosses each ring in turn, and comes
 back blue. A still water lies at y = 0, so every arch stands on its own reflection.
 
-Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-23.
+The cube is a tessellated being. Until 2026-12-24 the engine lit one of those by the first light's
+numbers and none of its fields, and this Zone leaned on that; when the engine learned to read every
+light's fields, the cube went nearly black. Zach, 2026-12-31: "FIX THE TEMPLE CUBE". The light at
+its heart now lights it on purpose: see cube_light().
+
+Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-23, 2026-12-31.
 """
 from zone_deepening_math import *  # noqa: F401,F403
 from zone_deepening_math import X, Y, Z, T, P, WHITE
@@ -88,7 +93,24 @@ def stone(gilt_only=False):
             mul(water, fade, body))))))))
 
 
-def fronts(gate_sign):
+VOICE_AMBIENT = 0.07                    # how much of the Call's colour a being takes from standing in it
+
+
+def cube_light():
+    """What the Call gives the cube, and nothing but the cube: white, with a tone of its own for each
+    face so they can be told apart and a bright line where two meet. It blushes gold as a call leaves
+    it, and blue as an answer comes home. Reads r, c1 and c2, which fronts() binds. It is over by
+    1.25 m, short of the nearest halo. (A piece of its own would cost the rest nothing, but a light's
+    colour takes pieces cut by one coordinate only, and refuses one cut by a ball.)"""
+    near = clamp(mul(4.0, sub(1.25, v("r"))))
+    face = lambda axis, side, gives: mul(gives, clamp(poly((80.0 * side, {axis: 1}), (-80.0 * 0.4875, {}))))
+    faces = add(poly((0.80, {}), (0.06, {"y": 1})), face("y", 1, 0.25), face("z", 1, 0.17), face("x", 1, 0.09),
+                face("x", -1, 0.05), face("z", -1, 0.09))
+    hue = add(vec3(0.97, 0.98, 1.0), mul(exp_("c1", -6.0), vec3(0.0, -0.24, -0.62)), mul(exp_("c2", -7.0), vec3(-0.52, -0.22, 0.0)))
+    return mul(near, 1.0 / VOICE_AMBIENT, faces, hue)
+
+
+def fronts(gate_sign, *more):
     """The call and the answer. A front is sharp ahead and long behind, so the phase behind it
     is what decays: exp(-6 * fraction since it passed)."""
     fract = lambda e, nm, inner: let(nm + "0", e, let(nm, sub(v(nm + "0"), component(floor3(vec3(v(nm + "0"), 0.0, 0.0)), "x")), inner))
@@ -98,7 +120,7 @@ def fronts(gate_sign):
               mul(exp_("c1", -7.0), div(1.0, add(1.0, mul(v("r"), 0.018))), vec3(1.75, 1.04, 0.40)),
               mul(exp_("c2", -8.0), div(1.0, add(1.0, mul(v("r"), 0.030))), vec3(0.22, 0.56, 1.45)))
     gate = clamp(mul(add(mul(Y, gate_sign), CY), 20.0))
-    return let("r", length_(P), fract(call, "c1", fract(answer, "c2", mul(gate, lit))))
+    return let("r", length_(P), fract(call, "c1", fract(answer, "c2", mul(gate, add(lit, *more) if more else lit))))
 
 
 def sky():
@@ -156,11 +178,10 @@ def temple():
     mats.append(material("temple.echo.voice.reflected", 5.0, 0.3, 0.0, 1.0, vec3(0.62, 0.70, 0.90)))
 
     fields = [
-        # First on purpose: a tessellated being, like the cube, is shaded by the first enabled source.
         living_sky("temple.echo", SKY_R, "The Living Sky", "moving stars, and the call crossing the heavens", sky(),
                    inside=(0.105, 0.125, 0.225), mirrored=0.45, stand=(CX + 9.0, 13.0, CZ + 15.0), solids=0.34),
         light("temple.echo.voice", "The Call and the Answer", "gold fronts out from the cube, blue ones home to it",
-              (CX, CY, CZ), (1.0, 0.8, 0.5), 1.0, 0.07, 1.0, 0.5, chroma=fronts(1.0), reach=480.0),
+              (CX, CY, CZ), (1.0, 0.8, 0.5), 1.0, VOICE_AMBIENT, 1.0, 0.5, chroma=fronts(1.0, cube_light()), reach=480.0),
         light("temple.echo.deep", "Deep", "the same call, heard from under the water",
               (CX, -CY, CZ), (0.5, 0.7, 1.0), 1.15, 0.07, 1.0, 0.0, chroma=fronts(-1.0), reach=480.0),
         # A Law writes this light's height: y = -20 * (seconds since the call). Its colour reads that
@@ -213,5 +234,8 @@ def laws(stamp):
 
 def build(stamp):
     beings, mats, fields = temple()
+    voice = next(f for f in fields if f["id"] == "temple.echo.voice")
     return {"zone": ZONE, "objects": beings, "materials": mats, "spatialFields": fields,
-            "rootProperties": {"view.farPlane": pv("float", FAR)}, "laws": laws(stamp)}
+            "rootProperties": {"view.farPlane": pv("float", FAR)}, "laws": laws(stamp),
+            "mends": [{"kind": "spatialFields", "id": "temple.echo.voice", "why": "lights the cube again",
+                       "keys": {"lightChroma": (was_print("f6e4a10f28fe2a98"), voice["lightChroma"])}}]}

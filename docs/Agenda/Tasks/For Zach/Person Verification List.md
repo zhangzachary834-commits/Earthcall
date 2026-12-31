@@ -107,7 +107,8 @@ Everything one session left for you: three Zones, then [the Garden Room's new lo
 
 ### Temple of Echoes
 
-- [ ] On arriving, your white cube hangs ahead inside three turning gold halos, with rings of arches beyond it standing on their own reflections. Every four seconds a gold front leaves the cube and crosses the rings, and a blue one comes back. (The cube itself has drawn nearly black since the mesh-light merge of 2026-12-24. That is a known fault, [not yet fixed](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md#known-limits).)
+- [ ] On arriving, your white cube hangs ahead inside three turning gold halos, with rings of arches beyond it standing on their own reflections. Every four seconds a gold front leaves the cube and crosses the rings, and a blue one comes back.
+- [ ] Your cube is white again ([it had gone nearly black](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md#temple-cube)). Watch it as a call leaves: gold breaks through every face as a disc, spreads and fades to white, and two seconds later the answer leaves it blue for a moment.
 - [ ] Look straight up from under the cube: sixteen ribs gather to an open ring, light falls through it, and stars wheel slowly beyond.
 - [ ] Click the cube, a halo, or the round stone below it: a three-note chord, and a pale wave runs out from ring to ring.
 
