@@ -83,7 +83,7 @@ class DeepenedZones(unittest.TestCase):
             (folder / "zone.ecform").write_bytes(d.encode(folder / "zone.ecform", self.before[name], raw, NOTHING))
 
     def patch(self, name, apply=True):
-        d.deepen(self.root, name, apply, self.backups)
+        return d.deepen(self.root, name, apply, self.backups)
 
     def load(self, name):
         return d.read_doc(self.root / "zones" / name / "zone.ecform")
@@ -123,6 +123,12 @@ class DeepenedZones(unittest.TestCase):
             raw, _ = self.load(name)
             self.patch(name)
             self.assertEqual(self.load(name)[0], raw, name)
+
+    def test_it_says_when_a_zone_needs_a_newer_build(self):
+        for name in d.BUILDERS:
+            for apply in (False, True):
+                self.assertEqual(self.patch(name, apply) is not None, name == ZENITH, name)
+            self.assertIsNone(self.patch(name), f"{name}: nothing changed, so there is nothing to say")
 
     def test_a_persons_later_change_is_kept(self):
         name = "Temple of Echoes"

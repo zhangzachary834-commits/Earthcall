@@ -282,5 +282,8 @@ def build(stamp):
             b["authoredProperties"]["zenithClock"] = pv("bool", True)
     law_list = laws(stamp)
     return {"zone": ZONE, "objects": beings, "materials": mats, "spatialFields": fields,
+            # Its look rests on environmentResponseExpr reaching the shaders (4ce237c15), with noise in it (c65cf891d),
+            # and on meshes reading every light (74f9fdcd1, late on 2026-12-24).
+            "needs": "an Earthcall built from 2026-12-25 or later. An older build draws it black or wrongly lit, or stops as you go in",
             "rootProperties": {"view.farPlane": pv("float", FAR)}, "laws": law_list,
             **mends(beings, mats, fields, law_list)}

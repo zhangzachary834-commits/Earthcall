@@ -244,7 +244,8 @@ def replace_atomically(path: Path, data: bytes):
     os.replace(staged, path)
 
 
-def deepen(root: Path, name: str, apply: bool, backups: Path) -> None:
+def deepen(root: Path, name: str, apply: bool, backups: Path) -> str | None:
+    """Patch one Zone. Returns what its new look needs of the engine, if it changes and needs anything."""
     folder = root / "zones" / name
     print(f"\n{name}")
     if (folder / "zone.ecsave").exists():
@@ -252,7 +253,7 @@ def deepen(root: Path, name: str, apply: bool, backups: Path) -> None:
     files = [folder / f for f in ("zone.ecform", "zone.json") if (folder / f).exists()]
     if not files:
         print("  no such Zone here; nothing done")
-        return
+        return None
     extra = BUILDERS[name](STAMP)
 
     plan = []
@@ -301,8 +302,9 @@ def deepen(root: Path, name: str, apply: bool, backups: Path) -> None:
         else:
             new_laws.append((target, one))
             print(f"  {one['identifier']}: {'writing' if apply else 'would write'}")
+    needs = extra.get("needs") if any(undo or any(added.values()) for *_, added, undo in plan) else None
     if not apply:
-        return
+        return needs
 
     for target, one, old_raw in mended_laws:
         keep = backups / "laws" / one["identifier"] / "law.json"
@@ -331,6 +333,7 @@ def deepen(root: Path, name: str, apply: bool, backups: Path) -> None:
         keep.write_bytes(raw)
         replace_atomically(path, data)
         print(f"  {path.name}: patched ({len(raw):,} -> {len(data):,} bytes); the old file is at {keep}")
+    return needs
 
 
 def main():
@@ -348,15 +351,18 @@ def main():
     if root == backups or root in backups.parents:
         sys.exit("refused: backups must be outside the saves root, or Earthcall would load them as Zones")
     print(f"{'Patching' if a.apply else 'Dry run on'} {root}")
-    failed = False
+    failed, needs = False, {}
     for name in a.zone or list(BUILDERS):
         try:
-            deepen(root, name, a.apply, backups)
+            needs[name] = deepen(root, name, a.apply, backups)
         except Refused as why:
             failed = True
             print(f"  REFUSED: {why}")
     if not a.apply:
         print("\nNothing was written. Add --apply to write.")
+    for name, what in needs.items():
+        if what:
+            print(f"\nBefore you go in: {name} needs {what}.")
     sys.exit(1 if failed else 0)
 
 
