@@ -266,3 +266,21 @@ tests were not rerun for this doctrine-only change.
 
 *Codex / GPT-6.1 Sol / session `01a10a2b-a247-7c11-9d5f-7a8b89df6cfc` /
 2026-10-17T16:41:45-07:00; canonized at Zach's explicit request.*
+
+## A Vector clamped between Scalar limits — 2026-12-31
+
+Zach reported (observed 2026-12-24) that a Screen colour using `Clamp(Vector, Scalar, Scalar)`,
+which OntoMath admits, aborted the process: WGSL's `clamp` needs three arguments of one type.
+`SdfWgsl.cpp` now splats a scalar limit whenever the clamped value is a vector, in both emitters:
+`emitMathNode` (every expression channel) and `emitMathNodeGrad` (the analytic SDF gradient, which
+had treated every Clamp as scalar). Operand kinds come from `emitsVector`, which asks `MathNode::typeOf`
+with the emitter's own names, Let bindings and Bind values; `Pow` now shares it. There is no GLSL
+lowering of MathNode to repair, and CPU evaluation already splatted. Op numbers are unchanged.
+
+`webgpu_vector_clamp_test` judges the text and compares pixels with CPU evaluation; the previous
+emitter aborts in it. Executed on lavapipe, not yet on Metal.
+
+Open: `typeOf` admits a Scalar value with a Vector limit. The CPU evaluator answers nothing for it,
+and the expression emitter still writes the mismatched call, so it should be refused at type admission.
+
+*Claude Code / Claude Opus 5.6 / session `session_01XS3MrX9pQkQ4KDoXeLt4r5` / 2026-12-31T02:32:53Z.*

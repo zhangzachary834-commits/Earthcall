@@ -326,6 +326,8 @@ struct Emit {
     // Names an Integral binds while its office decomposition is emitted (the
     // interval's centre and half-width): internal, never authored names.
     std::map<std::string, std::string> boundNames;
+    // The Let names in scope whose value is a vector (see emitsVector).
+    std::set<std::string> boundVectors;
 
     // The refusal (see Program::ok). Once set it is never overwritten: the
     // FIRST thing the compiler could not honour is the one worth reporting;
@@ -608,6 +610,35 @@ std::string emitMathNode(const OntoMath::MathNode& node, Emit& e, const std::str
     e.kernelNode = parent;
     return result;
 }
+// Whether this expression lowers to a vec3. OntoMath lets one op take either a
+// Scalar or a Vector where WGSL needs different text for each (Pow, Clamp).
+// Type admission has already run; this only asks the same judge which it was,
+// so every name that pointComponent or Bind can answer with a vec3 is listed.
+bool emitsVector(const OntoMath::MathNode& node, const Emit& e) {
+    static const std::set<std::string> vectors = {
+        OntoMath::kAmbientPointVar, "wi", "wo", "omega", OntoMath::kSurfaceNormalVar,
+        OntoMath::kSurfaceColorVar, OntoMath::kEnvironmentRadianceVar, OntoMath::kIncidentRadianceVar,
+        OntoMath::kLegacyDiffuseIncidentVar, OntoMath::kLegacySpecularIncidentVar};
+    OntoMath::TypeEnv env;
+    std::set<std::string> names, paths;
+    node.collectDependencies(names);
+    node.collectPropertyBindings(paths);
+    for (const auto& name : names) {
+        const bool vector = e.boundNames.count(name) ? e.boundVectors.count(name) > 0
+                                                     : vectors.count(name) > 0;
+        env[name] = vector ? OntoMath::ValueKind::Vector : OntoMath::ValueKind::Scalar;
+    }
+    for (const auto& path : paths) {
+        bool vector = false;
+        if (e.propertyBindings) {
+            const auto it = e.propertyBindings->find(path);
+            vector = it != e.propertyBindings->end() && std::holds_alternative<glm::vec3>(it->second);
+        }
+        env[path] = vector ? OntoMath::ValueKind::Vector : OntoMath::ValueKind::Scalar;
+    }
+    const auto type = node.typeOf(env, "operand", false);
+    return type.success && type.kind == OntoMath::ValueKind::Vector;
+}
 std::string emitMathNodeUncached(const OntoMath::MathNode& node, Emit& e, const std::string& pt) {
     // The table holds values at this medium's original sample p. SDF and
     // Gradient rebind their field to another point and must evaluate it there.
@@ -747,21 +778,21 @@ std::string emitMathNodeUncached(const OntoMath::MathNode& node, Emit& e, const 
             }
             // Type admission already checks the operands. Vector MathNode Pow
             // is componentwise on CPU; WGSL user functions cannot overload.
-            OntoMath::TypeEnv env;
-            std::set<std::string> deps;
-            node.children[0]->collectDependencies(deps);
-            for (const auto& name : deps) {
-                const bool vector = name == "p" || name == "wi" || name == "wo" ||
-                                    name == "omega" || name == "n";
-                env[name] = vector ? OntoMath::ValueKind::Vector : OntoMath::ValueKind::Scalar;
-            }
-            const auto type = node.children[0]->typeOf(env, "pow.base", false);
-            const std::string fn = type.success && type.kind == OntoMath::ValueKind::Vector
-                ? "ontoPow3" : "ontoPow";
+            const std::string fn = emitsVector(*node.children[0], e) ? "ontoPow3" : "ontoPow";
             return fn + "((" + arg(0) + "), (" + arg(1) + "))";
         }
         case Op::Abs:   return "abs(" + arg(0) + ")";
-        case Op::Clamp: return "clamp((" + arg(0) + "), (" + arg(1) + "), (" + arg(2) + "))";
+        case Op::Clamp: {
+            // A Vector may be clamped between Scalar limits; WGSL's clamp takes
+            // three arguments of one type, so a scalar limit is splatted.
+            const auto given = [&](std::size_t i) { return i < node.children.size() && node.children[i]; };
+            const bool vector = given(0) && emitsVector(*node.children[0], e);
+            const auto limit = [&](std::size_t i) {
+                const bool splat = vector && given(i) && !emitsVector(*node.children[i], e);
+                return (splat ? "vec3<f32>(" : "(") + arg(i) + ")";
+            };
+            return "clamp((" + arg(0) + "), " + limit(1) + ", " + limit(2) + ")";
+        }
         case Op::Sqrt:  return "sqrt(max((" + arg(0) + "), 0.0))";
         case Op::Tan:   return "tan(" + arg(0) + ")";
         case Op::Noise: e.callsNoise = true; return "cnoise3(" + arg(0) + ")";
@@ -982,13 +1013,18 @@ std::string emitMathNodeUncached(const OntoMath::MathNode& node, Emit& e, const 
                 return "0.0";
             }
             const std::string name = "(" + arg(0) + ")";
+            const bool vector = !node.children.empty() && node.children[0] && emitsVector(*node.children[0], e);
+            const auto outerVectors = e.boundVectors;
             const auto previous = e.boundNames.find(node.variableName);
             const bool shadowing = previous != e.boundNames.end();
             const std::string saved = shadowing ? previous->second : std::string();
             e.boundNames[node.variableName] = name;
+            if (vector) e.boundVectors.insert(node.variableName);
+            else e.boundVectors.erase(node.variableName);
             const std::string body = arg(1);
             if (shadowing) e.boundNames[node.variableName] = saved;
             else e.boundNames.erase(node.variableName);
+            e.boundVectors = outerVectors;
             return body;
         }
         case Op::LineIntegral:
@@ -2174,6 +2210,31 @@ JetExpr emitMathNodeGrad(const OntoMath::MathNode& node, Emit& e,
             JetExpr u = emitMathNodeGrad(*node.children[0], e, pt, body, nextVar);
             JetExpr lo = emitMathNodeGrad(*node.children[1], e, pt, body, nextVar);
             JetExpr hi = emitMathNodeGrad(*node.children[2], e, pt, body, nextVar);
+            if (u.kind == JetKind::Vector) {
+                // Each component is held by its own limits; a scalar limit
+                // serves all three (the splat emitMathNode writes).
+                const auto wide = [](const JetExpr& limit) {
+                    if (limit.kind == JetKind::Vector) return limit;
+                    return JetExpr{ JetKind::Vector, "vec3<f32>(" + limit.value + ")", "", limit.grad, limit.grad, limit.grad };
+                };
+                const JetExpr l = wide(lo), h = wide(hi);
+                const std::string v = "clpv" + std::to_string(nextVar++);
+                body += "    let " + v + " = clamp((" + u.value + "), (" + l.value + "), (" + h.value + "));\n";
+                const auto gradient = [&](const char* axis, const std::string& gu, const std::string& gl, const std::string& gh) {
+                    const std::string g = "clpg" + std::to_string(nextVar++);
+                    body += "    let " + g + " = select(select((" + gu + "), (" + gl + "), (" + u.value + ")" + axis + " < (" + l.value + ")" + axis +
+                            "), (" + gh + "), (" + u.value + ")" + axis + " > (" + h.value + ")" + axis + ");\n";
+                    return g;
+                };
+                const std::string gx = gradient(".x", u.gradX, l.gradX, h.gradX);
+                const std::string gy = gradient(".y", u.gradY, l.gradY, h.gradY);
+                const std::string gz = gradient(".z", u.gradZ, l.gradZ, h.gradZ);
+                return JetExpr{ JetKind::Vector, v, "", gx, gy, gz };
+            }
+            if (lo.kind != JetKind::Scalar || hi.kind != JetKind::Scalar) {
+                e.refuse("Clamp of a scalar expects scalar limits in analytic gradient emitter");
+                return JetExpr{ JetKind::Scalar, "0.0", "vec3<f32>(0.0)", "", "", "" };
+            }
             std::string v = "clpv" + std::to_string(nextVar++);
             std::string g = "clpg" + std::to_string(nextVar++);
             body += "    let " + v + " = clamp((" + u.value + "), (" + lo.value + "), (" + hi.value + "));\n";
