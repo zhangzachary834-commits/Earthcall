@@ -2,7 +2,7 @@
 """The three-Zone patcher adds, and mends only what Zach named. Run: python3 tests/zones/deepened_zones_validation.py
 
 Works on temporary copies of this checkout's saves/. Needs msgpack.
-Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-23.
+Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-23, 2026-12-31.
 """
 import copy
 import json
@@ -19,7 +19,12 @@ import deepen_three_zones as d  # noqa: E402
 ORIGINAL = {"Temple of Echoes": 1, "Cavern of Light": 71, "Celestial Zenith": 27}
 ZENITH = "Celestial Zenith"
 MENDED = {f"zenith.pillar.{i}.base" for i in range(12)} | {"zenith.floor", "zenith.altar.base"}
-VERSION_1 = "b9287b83"                    # the commit whose Celestial Zenith had no mends yet
+LIT = {"zenith.gold", "zenith.obsidian", "zenith.glow_blue", "zenith.glow_pink"}        # Zach's materials that were given an answer to light
+EARLIER = {"version 1": "b9287b83", "version 2": "a2f2591e"}                             # the commits that hold them
+# what the renderer binds for each kind of expression; anything else is an unknown name there
+PLACE = {"p", "x", "y", "z"}
+BOUND = {"field": PLACE, "colorExpr": PLACE, "lightChroma": PLACE | {"t"}, "volumeDensity": PLACE | {"t"}, "volumeEmission": PLACE | {"t"},
+         "environmentResponseExpr": PLACE | {"n", "surfaceColor", "environmentRadiance", "wo.x", "wo.y", "wo.z"}, "responseExpr": PLACE | {"n"}}
 NOTHING = {k: [] for k in ("objects", "materials", "spatialFields")}
 
 
@@ -32,18 +37,31 @@ def bare(doc, extra):
     doc.pop("spatialFields", None)
     doc.pop("lawRefs", None)
     doc["spatialRoot"].pop("authoredProperties", None)
-    beings = {o["objectID"]: o for o in doc["world"]["objects"]}
+    entries = {"objects": by_id(doc), "materials": {m["name"]: m for m in doc["materials"]}}
     for one in extra.get("mends", []):
-        being = beings.get(one["id"]) if one["kind"] == "objects" else None
-        if being is None or "authoredProperties" not in being:
+        entry = entries.get(one["kind"], {}).get(one["id"])
+        if entry is None or "authoredProperties" not in entry:
             continue
-        del being["authoredProperties"]
+        del entry["authoredProperties"]
         for path, (was, _) in one["keys"].items():
-            where, key = d.slot(being, path)
-            where[key] = was
-            if was is d.ABSENT:
+            where, key = d.slot(entry, path)
+            where[key] = was["@@any"][0] if isinstance(was, dict) and "@@any" in was else was
+            if where[key] is d.ABSENT:
                 del where[key]
     return doc
+
+
+def unknown_names(x, bound):
+    """The names an expression reads that neither it nor the renderer binds."""
+    if x.get("op") == 41:
+        value, body = x["children"]
+        return unknown_names(value, bound) | unknown_names(body, bound | {x["var"]})
+    out = {x["var"]} if x.get("op") == 1 else set()
+    for t in x.get("scalarForm", {}).get("terms", []):
+        out |= set(t.get("factors", {})) | {q["var"] for q in t.get("trans", [])}
+    for child in x.get("children", []):
+        out |= unknown_names(child, bound)
+    return out - bound
 
 
 def by_id(doc):
@@ -84,7 +102,11 @@ class DeepenedZones(unittest.TestCase):
                 keep = [o for o in old["world"]["objects"] if name != ZENITH or o["objectID"] not in MENDED]
                 self.assertEqual(len(keep), ORIGINAL[name] - (len(MENDED) if name == ZENITH else 0))
                 self.assertEqual([by_id(after)[o["objectID"]] for o in keep], keep)
-                self.assertEqual(after["materials"][:len(old["materials"])], old["materials"])
+                for was, now in zip(old["materials"], after["materials"]):
+                    if name == ZENITH and was["name"] in LIT:
+                        self.assertIn("for Zach", now["authoredProperties"]["mended_by"]["v"])
+                        now = {k: v for k, v in now.items() if k in was}
+                    self.assertEqual(now, was)
                 for key in old:
                     if key not in ("world", "materials", "spatialRoot"):
                         self.assertEqual(after[key], old[key], key)
@@ -163,35 +185,91 @@ class DeepenedZones(unittest.TestCase):
         stone = by_id(self.load(ZENITH)[1])["zenith.pillar.4.base"]
         self.assertEqual((stone["authoredProperties"]["name"]["v"], stone["targetRotation"]), ("Zach's", [90, 0, 0]))
 
-    def test_version_1_arrives_at_the_same_zone(self):
+    def earlier(self, version):
+        """Put the Zone, and the Law about its bands, back to how an earlier version left them."""
         def shown(path):
-            return subprocess.run(["git", "show", f"{VERSION_1}:{path}"], cwd=REPO, capture_output=True)
-        zone = shown(f"saves/zones/{ZENITH}/zone.ecform")
+            return subprocess.run(["git", "show", f"{EARLIER[version]}:{path}"], cwd=REPO, capture_output=True)
+        zone, law = shown(f"saves/zones/{ZENITH}/zone.ecform"), shown("saves/laws/law-zenith-bands-turn/law.json")
         if zone.returncode:
-            self.skipTest(f"this clone does not reach {VERSION_1}")
-        self.patch(ZENITH)
-        want = self.load(ZENITH)[1]
+            self.skipTest(f"this clone does not reach {EARLIER[version]}")
         (self.root / "zones" / ZENITH / "zone.ecform").write_bytes(zone.stdout)
         turn = self.root / "laws" / "law-zenith-bands-turn" / "law.json"
-        law = turn.read_text()
-        turn.write_bytes(shown("saves/laws/law-zenith-bands-turn/law.json").stdout)
-        self.assertNotEqual(turn.read_text(), law)
+        turn.parent.mkdir(parents=True, exist_ok=True)
+        turn.write_bytes(law.stdout)
+        return turn
+
+    def test_every_earlier_version_arrives_at_the_same_zone(self):
         self.patch(ZENITH)
-        got = self.load(ZENITH)[1]
-        self.assertEqual(turn.read_text(), law)
-        for kind in ("objects", "materials", "spatialFields"):
-            a, b = ({e[key]: e for e in entries} for entries, key in (d.lists(want)[kind], d.lists(got)[kind]))
-            self.assertEqual(a, b, kind)
-        self.assertEqual(got["world"]["objects"][-1]["objectID"], "zenith.floor")
+        want = self.load(ZENITH)[1]
+        law = (self.root / "laws" / "law-zenith-bands-turn" / "law.json").read_text()
+        for version in EARLIER:
+            with self.subTest(version):
+                turn = self.earlier(version)
+                self.assertNotEqual(self.load(ZENITH)[1], want)
+                self.patch(ZENITH)
+                got = self.load(ZENITH)[1]
+                self.assertEqual(turn.read_text(), law)
+                for kind in ("objects", "materials", "spatialFields"):
+                    a, b = ({e[key]: e for e in entries} for entries, key in (d.lists(want)[kind], d.lists(got)[kind]))
+                    self.assertEqual(sorted(a), sorted(b), kind)
+                    self.assertEqual([k for k in a if a[k] != b[k]], [], kind)
+                self.assertEqual(got["world"]["objects"][-1]["objectID"], "zenith.floor")
+
+    def test_what_a_person_has_changed_is_not_brought_up_to_date(self):
+        self.earlier("version 2")
+        _, doc = self.load(ZENITH)
+        gold = next(m for m in doc["materials"] if m["name"] == "zenith.gold")
+        band = next(m for m in doc["materials"] if m["name"] == "zenith.heavens.band")
+        sea = next(f for f in doc["spatialFields"] if f["id"] == "zenith.heavens.sea")
+        altar = by_id(doc)["zenith.altar.base"]
+        gold["colorExpr"] = {"input": "x", "pieces": [{"mathNode": d.zone_celestial_zenith.vec3(1.0, 0.8, 0.0)}]}
+        band["colorExpr"] = copy.deepcopy(gold["colorExpr"])
+        sea["scale"] = [5.0, 5.0, 5.0]
+        altar["materialId"] = "material.zachs.own"
+        self.store(ZENITH, doc)
+        self.patch(ZENITH)
+        after = self.load(ZENITH)[1]
+        mats = {m["name"]: m for m in after["materials"]}
+        self.assertEqual((mats["zenith.gold"], mats["zenith.heavens.band"]), (gold, band))
+        self.assertEqual(by_id(after)["zenith.altar.base"], altar)
+        self.assertIn(sea, after["spatialFields"])
+        self.assertIn("environmentResponseExpr", mats["zenith.obsidian"])            # and the rest still is
+
+    def test_a_note_another_hand_left_is_kept(self):
+        doc = copy.deepcopy(self.before[ZENITH])
+        gold = next(m for m in doc["materials"] if m["name"] == "zenith.gold")
+        gold["authoredProperties"] = {"mended_by": {"t": "string", "v": "someone else, earlier"}}
+        self.store(ZENITH, doc)
+        self.patch(ZENITH)
+        note = next(m for m in self.load(ZENITH)[1]["materials"] if m["name"] == "zenith.gold")["authoredProperties"]["mended_by"]["v"]
+        self.assertTrue(note.startswith("someone else, earlier | ") and "for Zach" in note)
+
+    def test_every_expression_reads_only_names_the_renderer_binds(self):
+        for name, extra in self.extra.items():
+            given = [(e, k, x) for kind in ("objects", "materials", "spatialFields") for e in extra[kind] for k, x in e.items() if k in BOUND]
+            given += [(one, k, now) for one in extra.get("mends", []) for k, (_, now) in one["keys"].items() if k in BOUND]
+            read = set()
+            for entry, key, x in given:
+                where = entry.get("objectID") or entry.get("name") or entry.get("id")
+                for piece in x.get("pieces", [x]):                              # a shape's field is a single piece
+                    for part in ("mathNode", "where"):
+                        if part in piece:
+                            read |= {key for _ in unknown_names(piece[part], set())}
+                            self.assertEqual(unknown_names(piece[part], BOUND[key]), set(), f"{where}.{key}")
+            self.assertLessEqual({"field", "lightChroma", "volumeEmission"}, read, name)      # and it did look inside them
 
     def test_a_value_reads_the_same_after_an_engine_save(self):
         as_floats = {"pieces": [{"c": 0.10000000149011612, "trans": [{"kind": 1, "var": "x"}]}], "input": "x"}
         self.assertEqual(d.fingerprint({"pieces": [{"c": 0.1, "trans": [{"kind": 1, "var": "x", "scale": 1.0, "shift": 0.0}]}]}), d.fingerprint(as_floats))
         self.assertNotEqual(d.fingerprint(0.1), d.fingerprint(0.1001))
+        # the engine sorts the factors of a product, and only those
+        one, two = {"kind": 2, "var": "cc", "scale": -2.0}, {"kind": 2, "var": "b", "scale": 9.0, "shift": -9.0}
+        self.assertEqual(d.fingerprint({"c": 1.0, "trans": [one, two]}), d.fingerprint({"c": 1.0, "trans": [two, one]}))
+        self.assertNotEqual(d.fingerprint({"children": [one, two]}), d.fingerprint({"children": [two, one]}))
 
     def test_every_new_being_names_its_author(self):
         for name, extra in self.extra.items():
-            for being in extra["objects"] + extra["spatialFields"]:
+            for being in extra["objects"] + extra["spatialFields"] + [m for m in extra["materials"] if m["name"] == "zenith.altar"]:
                 props = being["authoredProperties"]
                 self.assertEqual([a["v"] for a in props["authors"]["v"]], ["Zach"])
                 self.assertTrue(props["injected_by"]["v"])

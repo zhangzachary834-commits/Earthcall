@@ -11,74 +11,23 @@ a note.
 At Zach's word the stones now stand and the floor and altar have the size they were written
 with; see mends(). The floor is obsidian, which is glass, so it is itself the sea of glass.
 
-Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-23.
+At Zach's word again on 2026-12-31 ("MAKE THEM LOOK EVEN BETTER") the Zone was given its light:
+the hour before dawn, gold that reflects, an altar with steps, horns and twelve jewels. What each
+being looks like is in zone_celestial_zenith_light.py; what is there, and what it does, is here.
+
+Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-23, 2026-12-31.
 """
+import zone_celestial_zenith_light as lit
+from zone_celestial_zenith_light import ORB_R, STAR_BLUE, STAR_ROSE, STAR_Y, STONE_TOP
 from zone_deepening_math import *  # noqa: F401,F403
 from zone_deepening_math import X, Y, Z, T, P, WHITE
 
 ZONE = "Celestial Zenith"
 SKY_R, FAR = 700.0, 1600.0
-STAR_Y = 34.0                             # the Morning Star, straight up from the altar
-ORB_R, ORB_Y = 20.0, 12.0                 # where the Zone's own twelve lights already are
-STONE_TOP = 10.0                          # the twelve stones stand from the floor to here
-MIRROR = 0.62
-
-
-def heaven():
-    """A galaxy seen from inside: a bright river of cloud on a tilted great circle, dust lanes
-    through it, two nebulae, and stars that wheel."""
-    # height above the galactic plane, whose pole leans toward +X and back
-    plane = poly((0.62, {"sx": 1}), (0.55, {"sy": 1}), (-0.56, {"sz": 1}))
-    big = noise(mul(v("sx"), 2.3), mul(v("sy"), 2.3), poly((2.3, {"sz": 1}), (0.010, {"t": 1})))
-    mid = noise(mul(v("sx"), 6.1), poly((6.1, {"sy": 1}), (0.014, {"t": 1})), mul(v("sz"), 6.1))
-    fine = noise(mul(v("sx"), 15.0), mul(v("sy"), 15.0), mul(v("sz"), 15.0))
-    river = let("gp", add(plane, mul(0.16, v("big"))),
-                pow_(clamp(sub(1.0, mul(1.9, abs_(v("gp"))))), 2.0))
-    lane = clamp(add(0.52, mul(1.7, v("mid")), mul(0.75, v("fine"))))
-    core = add(mul(0.5, plane), mul(0.5, poly((-0.35, {"sx": 1}), (0.62, {"sy": 1}), (-0.45, {"sz": 1}))))
-    galaxy = mul(v("river"), v("lane"), add(vec3(0.26, 0.22, 0.50), mul(v("lane"), vec3(0.50, 0.30, 0.36)),
-                                            mul(pow_(clamp(mul(1.5, core)), 3.0), vec3(0.42, 0.30, 0.14))))
-    neb = lambda d, rgb3, w: mul(pow_(clamp(mul(poly((d[0], {"sx": 1}), (d[1], {"sy": 1}), (d[2], {"sz": 1})), 1.0)), w),
-                                 clamp(add(0.36, mul(1.35, v("mid")), mul(0.55, v("fine")), mul(0.5, v("big")))), vec3(*rgb3))
-    veils = add(neb((-0.62, 0.35, -0.70), (0.10, 0.62, 0.74), 7.0), neb((0.66, 0.28, -0.70), (0.86, 0.16, 0.52), 9.0),
-                neb((0.10, 0.45, 0.88), (0.34, 0.24, 0.95), 6.0))
-    low = add(mul(pow_(sub(1.0, v("dy")), 7.0), vec3(0.10, 0.13, 0.26)), vec3(0.006, 0.008, 0.026))
-    body = let("big", big, let("mid", mid, let("fine", fine, let("river", river, let("lane", lane,
-           add(galaxy, veils, stars(150.0, 0.00115, 0.18, 24.0, 1.25)))))))
-    return add(low, wheel(body, 34.0, 0.010))
-
-
-BLUE_ARM = lambda x, z: max_(x, add(mul(0.5, x), mul(0.8660254, z)))           # outward along 0, 60 ...
-ROSE_ARM = lambda x, z: max_(z, add(mul(0.8660254, x), mul(0.5, z)))           # outward along 30, 90 ...
-
-
-def blue_or_rose(blue, rose):
-    """The Zone alternates its lights every thirty degrees, blue at 0 and pink at 30, so the
-    nearer set of six arms names the colour. Reads "blue" and "rose", bound by the caller."""
-    return let("m", clamp(mul(20.0, sub(v("blue"), v("rose")))), add(vec3(*rose), mul(v("m"), vec3(*[b - r for b, r in zip(blue, rose)]))))
-
-
-def kindled():
-    """Starlight on everything, a warmth around the altar, and the twelve lights: each shines
-    on what is close to it and runs down the black stone it stands over. The lights and the
-    stones are the Zone's own beings; this is what lets the one be seen on the other."""
-    x, y, z = (mul(SKY_R, v(k)) for k in ("dx", "dy", "dz"))      # dy is already |height|
-    r2 = poly((1, {"ax": 2}), (1, {"az": 2}))
-    # squared distance from the nearest stone's axis: r^2 - 2 R a + R^2, a the longest arm
-    stones = let("blue", BLUE_ARM(v("ax"), v("az")), let("rose", ROSE_ARM(v("ax"), v("az")),
-             let("q2", add(r2, mul(-2.0 * ORB_R, max_(v("blue"), v("rose"))), ORB_R * ORB_R), add(
-        mul(div(1.05, add(1.0, sq(mul(add(v("q2"), sq(sub(v("wy"), ORB_Y))), 0.34)))), WHITE),
-        # only the stone itself, radius 2 and 10 high: the gold is at 2.03 round it and at 10.02
-        # on its top, and keeps its own light
-        mul(clamp(mul(sub(4.06, v("q2")), 40.0)), clamp(mul(sub(10.04, v("wy")), 25.0)),
-            let("low", min_(v("wy"), 11.0), exp_("low", 0.36, -3.6, 46.0)),       # unclamped, 0 * exp(sky) is NaN and draws black
-            blue_or_rose((0.55, 1.15, 1.35), (1.75, 0.55, 0.85)))))))
-    heart = div(0.50, add(1.0, mul(0.012, add(r2, sq(sub(v("wy"), 7.0))))))
-    # A lamp for the altar alone: warm from the ring above it, cooler from the glass below.
-    altar = mul(clamp(sub(12.0, mul(0.36, r2))), clamp(mul(sub(2.5, v("wy")), 2.0)),
-                add(vec3(0.62, 0.66, 0.92), mul(v("wy"), vec3(0.62, 0.52, 0.34))))
-    return add(vec3(0.15, 0.16, 0.27), let("ax", abs_(x), let("az", abs_(z), let("wy", y,
-               add(stones, mul(heart, vec3(1.0, 0.92, 0.80)), altar)))))
+STAND = (0.0, 30.0, 14.0)                 # where the sky's light stands; near_light() works from there
+LOOK = "NOW PICK ONE OF THE ZONES U WOKRED ON EARLIER AND MAKE THEM LOOK EVEN BETTER"
+LATER = "2026-12-31T04:15:00Z"             # when what version 3 adds was written
+BANDS = ((8.2, 24.0, 16.0, 5.0), (9.5, -29.0, 15.0, -3.6), (10.8, 26.0, 14.0, 2.4))          # radius, tilt, sway, rate
 
 
 def bindings_sdf():
@@ -90,39 +39,6 @@ def bindings_sdf():
         hyp(sub(v("q"), 1.25), sub(v("yy"), STONE_TOP + 0.02))), 0.10))))         # the ring on top
 
 
-def altar_sdf(y=Y):
-    """The altar the seed asked for: 4 by 1 by 4 as half-sizes, every edge rounded by 0.5."""
-    q = [sub(abs_(X), 3.5), sub(abs_(y), 0.5), sub(abs_(Z), 3.5)]
-    out = sqrt_(add(*[sq(max_(a, 0.0)) for a in q]))
-    return sub(add(out, min_(max_(max_(q[0], q[1]), q[2]), 0.0)), 0.5)
-
-
-def reflection_sdf():
-    """What the polished floor gives back of the beings that were already here. A tessellated
-    being cannot be mirrored by a field, so their reflections are authored: the twelve
-    lights, the twelve stones under them, and the ring."""
-    yy = sub(0.0, Y)
-    ring = sub(hyp(sub(hyp(X, sub(yy, 8.0)), 6.0), Z), 0.5)
-    bay = let("q", hyp(sub(v("a"), ORB_R), v("b")), min_(
-        sub(hyp(v("q"), sub(yy, ORB_Y)), 1.5),
-        max_(sub(v("q"), 2.0), sub(abs_(sub(yy, 0.5 * STONE_TOP)), 0.5 * STONE_TOP))))
-    return min_(min_(bays(12, 0.0, bay), ring), altar_sdf(sub(yy, 1.0)))
-
-
-def reflection_colour():
-    # The material's ambient is 5, so each colour here is the being's own colour times its own
-    # ambient, over 5; the light that falls on the stone and the altar falls on these as well.
-    lights_ = let("blue", BLUE_ARM(abs_(X), abs_(Z)), let("rose", ROSE_ARM(abs_(X), abs_(Z)),
-              blue_or_rose((0.16, 0.62, 1.05), (1.05, 0.28, 0.70))))
-    yy = sub(0.0, Y)
-    is_orb = clamp(mul(sub(yy, 10.3), 40.0))
-    is_mid = clamp(mul(sub(9.0, hyp(X, Z)), 40.0))
-    is_altar = clamp(mul(sub(1.99, yy), 40.0))
-    middle = add(mul(is_altar, vec3(0.054, 0.054, 0.057)), mul(sub(1.0, is_altar), vec3(0.42, 0.33, 0.09)))
-    return mul(MIRROR, add(mul(is_mid, middle),
-                           mul(sub(1.0, is_mid), add(mul(is_orb, lights_), mul(sub(1.0, is_orb), vec3(0.001, 0.001, 0.0016))))))
-
-
 def star_sdf(size):
     """A small eight-pointed star: two octahedra, one turned forty-five degrees and drawn thin."""
     octa = lambda a, b, cc, s: mul(0.577350269, sub(add(abs_(a), abs_(b), abs_(cc)), s))
@@ -132,39 +48,50 @@ def star_sdf(size):
     return min_(tri, octa(X, Y, Z, size * 0.52))
 
 
-def armillary(radius, thick, width):
-    """A flat gold band, graduated like an instrument: thirty-six notches."""
-    r = hyp(X, Z)
-    band = max_(sub(abs_(sub(r, radius)), thick), sub(abs_(Y), width))
-    beads = bays(12, 0.0, sub(sqrt_(add(sq(sub(v("a"), radius)), sq(v("b")), sq(Y))), width * 1.9))
-    return min_(band, beads)
+def answering(name, light_, colour, *legacy, **more):
+    """A material whose look is its answer to the light. It answers direct light with nothing, which
+    also spares it every shadow ray. legacy is ambient, diffuse, specular and shininess, which act
+    only where there is no answer; they are as version 2 wrote them."""
+    m = material(name, *legacy, colour)
+    m.update(answers(light_), **more)
+    return m
+
+
+def answers(light_):
+    return {"environmentResponseExpr": light_ if "pieces" in light_ else piecewise(light_), "responseExpr": piecewise(vec3(0.0, 0.0, 0.0))}
+
+
+def second(said):
+    """What version 3 adds was asked for on another day, in other words."""
+    said["commission"] = pv("string", f"{PERSON}, 2026-12-31: {LOOK}")
+    return said
 
 
 def zenith():
     beings, mats, fields = [], [], []
-    d, m = dome("zenith.heavens", SKY_R, "The Heavens"); beings.append(d); mats.append(m)
+    d, _ = dome("zenith.heavens", SKY_R, "The Heavens")
+    d["authoredProperties"].update({"deepening.role": pv("string", "the Milky Way and its stars, turning; the dawn over them does not"), "zenithDome": pv("bool", True)})
+    beings.append(d)
+    mats.append(answering("zenith.heavens.sky", lit.heavens_light(), lit.heavens(SKY_R), 1.0, 0.0, 0.0, 1.0))
     beings.append(field_object("zenith.heavens.reflection", "The Sea of Glass", "what the glass gives back of the beings already here",
-                               "material.zenith.heavens.reflection", (0, 0, 0), (22.4, 15.0, 22.4),
-                               max_(reflection_sdf(), sub(Y, -0.2))))
-    mats.append(material("zenith.heavens.reflection", 5.0, 0.55, 0.0, 1.0, reflection_colour()))
+                               "material.zenith.heavens.reflection", (0, 0, 0), (22.4, 15.0, 22.4), lit.mirrored_sdf()))
+    mats.append(answering("zenith.heavens.reflection", lit.mirrored_light(), lit.mirrored_colour(), 5.0, 0.55, 0.0, 1.0))
     beings.append(field_object("zenith.heavens.bindings", "The Twelve Bindings", "gold about the twelve stones",
                                "material.zenith.heavens.bindings", (0, 0, 0), (22.4, 10.4, 22.4), bindings_sdf()))
-    mats.append(material("zenith.heavens.bindings", 1.9, 1.1, 1.0, 50.0,
-                         mul(add(MIRROR, mul(1.0 - MIRROR, clamp(mul(Y, 20.0)))), vec3(1.0, 0.72, 0.30))))
-    # Three gold bands about the ring that was already over the altar. Each leans and slowly
-    # nods: 40, 44 and 40 degrees at most, which is what clears the altar's top (y = 2, 5.6 m to
-    # its corners) and the floor for a circle of that size centred 8 m up.
-    for i, (rad, tilt, sway, rate) in enumerate(((8.2, 24.0, 16.0, 5.0), (9.5, -29.0, 15.0, -3.6), (10.8, 26.0, 14.0, 2.4)), 1):
+    mats.append(answering("zenith.heavens.bindings", lit.bindings_light(), WHITE, 1.9, 1.1, 1.0, 50.0))
+    # Three circles about the ring that was already over the altar. Each leans and slowly nods:
+    # 40, 44 and 40 degrees at most, which is what clears the altar's top and the floor for a
+    # circle of that size centred 8 m up.
+    for i, (rad, tilt, sway, rate) in enumerate(BANDS, 1):
         for mirror in (1, -1):
             beings.append(field_object(f"zenith.heavens.band.{i}" + ("" if mirror > 0 else ".reflected"),
                           f"Armillary band {i}" + ("" if mirror > 0 else " in the glass"), "a slow circle of the heavens",
                           "material.zenith.heavens.band" + ("" if mirror > 0 else ".reflected"), (0, 8.0 * mirror, 0), (rad + 0.35, 0.35, rad + 0.35),
-                          armillary(rad, 0.07, 0.15),
+                          lit.band_sdf(rad),
                           {"zenithBand": pv("bool", True), "bandTilt": pv("float", tilt), "bandSway": pv("float", sway), "bandRate": pv("float", rate),
                            "bandSide": pv("float", float(mirror))}))
-    gold = add(vec3(1.0, 0.70, 0.28), mul(noise(mul(X, 1.3), mul(Y, 6.0), mul(Z, 1.3)), vec3(0.25, 0.2, 0.1)))
-    mats.append(material("zenith.heavens.band", 1.25, 0.9, 1.0, 60.0, gold))
-    mats.append(material("zenith.heavens.band.reflected", 1.6, 0.4, 0.0, 60.0, mul(MIRROR, gold)))
+    mats.append(answering("zenith.heavens.band", lit.band_light(), lit.band_pattern([b[0] for b in BANDS]), 1.25, 0.9, 1.0, 60.0))
+    mats.append(answering("zenith.heavens.band.reflected", lit.gold_light(gain=lit.IN_GLASS, side=-1.0, lamps=0.0), WHITE, 1.6, 0.4, 0.0, 60.0))
     # twelve singing stars, a pentatonic ladder so any two of them agree
     ladder = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.26, 783.99, 880.00, 1046.50, 1174.66]
     for i in range(12):
@@ -182,18 +109,25 @@ def zenith():
                            "starDelay": pv("float", 0.11 * i),
                            **({"zenithSinger": pv("bool", True), "acoustic.frequency": pv("float", ladder[i]),
                                "acoustic.amplitude": pv("float", 0.17)} if mirror > 0 else {})}))
-    for name, col in (("blue", vec3(0.55, 0.92, 1.35)), ("rose", vec3(1.35, 0.70, 1.02))):
-        mats.append(material(f"zenith.heavens.star.{name}", 1.55, 0.45, 0.5, 40.0, col))
-        mats.append(material(f"zenith.heavens.star.{name}.reflected", 1.9 * MIRROR, 0.2, 0.0, 40.0, col))
+    for name, hue in (("blue", STAR_BLUE), ("rose", STAR_ROSE)):
+        mats.append(answering(f"zenith.heavens.star.{name}", lit.crystal_light(hue), lit.crystal_pattern(), 1.55, 0.45, 0.5, 40.0))
+        mats.append(answering(f"zenith.heavens.star.{name}.reflected", lit.crystal_in_glass(), vec3(*hue), 1.9 * 0.62, 0.2, 0.0, 40.0))
+    mats.append(answering("zenith.altar", lit.altar_light(), lit.marble_colour(), 0.3, 0.8, 0.3, 16.0,
+                          authoredProperties=second(provenance("The Altar's Stone", "marble, with gold worked into it and twelve jewels"))))
+    mats.append(answering("zenith.floor", lit.floor_light(), vec3(0.020, 0.020, 0.034), 1.0, 0.35, 0.6, 90.0, opacity=0.35))
 
     fields += [
-        living_sky("zenith.heavens", SKY_R, "The Turning Heavens", "the galaxy, its nebulae and its stars, wheeling",
-                   heaven(), inside=kindled(), mirrored=MIRROR, stand=(0.0, 30.0, 14.0), solids=0.80),
+        light("zenith.heavens.sky-light", "The Turning Heavens", "dusk on everything, each lamp on what is near it, and the time, told to the glass", STAND,
+              (1, 1, 1), 1.0, 0.8, 0.8, 0.3, radiance=0.0, chroma=lit.near_light(STAND, 500.0)),
         light("zenith.heavens.morning-light", "Morning Light", "what the star over the altar gives the bands and the stones",
               (0, STAR_Y, 0), (1.0, 0.94, 0.82), 1.0, 0.03, 1.1, 0.8, radiance=div(1500.0, add(900.0, dot_(P, P))), reach=300.0,
               chroma=vec3(1.0, 0.92, 0.78)),
+        glow("zenith.heavens.beams", "The Twelve Beams", "each of the Zone's twelve lights answering one star", *lit.beams()),
+        glow("zenith.heavens.morning-star", "The Morning Star", "one star standing over the altar", (0, STAR_Y, 0), (7.6, 7.6, 7.6), 1.0, lit.morning_star()),
     ]
-    fields += media()
+    where, half, smoke = lit.incense()
+    fields.append(glow("zenith.heavens.incense", "The Smoke of the Incense", "the star's light coming down on the altar, and smoke rising in it", where, half, 1.0, smoke))
+    second(fields[-1]["authoredProperties"])
     # The song: a ring of light opened by a touched star. Its height is the time since the touch.
     fields.append(light("zenith.heavens.song", "The Song", "a wave across the bands when a star is touched", (0, -1000.0, 0),
                         (1, 1, 1), 0.0, 1.0, 0.0, 0.0, radiance=0.0,
@@ -201,66 +135,6 @@ def zenith():
                                    mul(clamp(mul(v("behind"), 1.2)), exp_("behind", -0.26), vec3(1.0, 0.86, 1.0))),
                         props={"sungAt": pv("float", -100.0), "zenithSong": pv("bool", True)}))
     return beings, mats, fields
-
-
-def beam_field():
-    """Twelve beams from the twelve lights to the star. In one bay it is a single line in the
-    (outward, up) plane, so its distance is one linear form. The pulses run inward."""
-    dx, dy = -ORB_R, STAR_Y - ORB_Y
-    ln = math.hypot(dx, dy)
-    ux, uy = dx / ln, dy / ln
-    # box centre is at height c0, so y here is measured from it
-    c0 = 0.5 * (ORB_Y + STAR_Y)
-    along = add(mul(ux, sub(v("a"), ORB_R)), mul(uy, add(Y, c0 - ORB_Y)))
-    across = add(mul(-uy, sub(v("a"), ORB_R)), mul(ux, add(Y, c0 - ORB_Y)))
-    d2 = add(sq(across), sq(v("b")))
-    pulse = let("ph", poly((0.30, {"s": 1}), (-1.9, {"t": 1})), sin_("ph", 1.0, 0.0, 0.5))
-    beam = let("s", along, let("d2", d2, mul(clamp(mul(v("s"), 2.0)), clamp(mul(sub(ln, v("s")), 2.0)),
-               add(mul(0.52, exp_("d2", -16.0)), mul(0.050, exp_("d2", -1.5))), add(0.75, pulse),
-               add(0.55, mul(0.020, v("s"))))))
-    return beam, c0
-
-
-def media():
-    out = []
-    rr2 = add(sq(X), sq(Y), sq(Z))
-    # Nothing below y = 0 here: the floor owns the depth there, and a medium is composed in front
-    # of whatever owns the depth, so a mirrored beam would be paid for and never seen.
-    # (Version 1 had them, scaled; the factors of one keep these two equal to what it wrote.)
-    beam, c0 = beam_field()
-    half = 0.5 * (STAR_Y - ORB_Y)
-    # The cheap gate: a cone shell around the beams, everywhere else in the box is empty.
-    slope = ORB_R / (STAR_Y - ORB_Y)
-    shell = sub(1.6, abs_(sub(hyp(X, Z), mul(slope, sub(half, Y)))))
-    out.append(glow("zenith.heavens.beams", "The Twelve Beams",
-                    "each of the Zone's twelve lights answering one star", (0, c0, 0), (ORB_R + 0.6, half, ORB_R + 0.6),
-                    clamp(mul(shell, 8.0)), mul(1.0, bays(12, 0.0, beam), vec3(0.92, 0.95, 1.20))))
-    # The Morning Star: a core, a glow, and eight long rays in the plane a Person looks up through.
-    body = let("r2", rr2, let("tw", add(0.92, sin_("t", 1.3, 0.0, 0.08)),
-           mul(v("tw"), clamp(mul(0.14, sub(7.6, sqrt_(v("r2"))))),
-               add(mul(div(0.055, add(0.09, v("r2"))), vec3(1.0, 0.92, 0.78)), mul(exp_("r2", -1.6, 0.0, 2.6), vec3(1.0, 0.98, 0.94)),
-                   mul(long_ray(X, Z), vec3(1.0, 0.86, 0.66)), mul(long_ray(Z, X), vec3(1.0, 0.86, 0.66)),
-                   mul(0.6, long_ray(poly((0.7071, {"x": 1}), (0.7071, {"z": 1})), poly((0.7071, {"x": 1}), (-0.7071, {"z": 1}))), vec3(0.8, 0.9, 1.2)),
-                   mul(0.6, long_ray(poly((0.7071, {"x": 1}), (-0.7071, {"z": 1})), poly((0.7071, {"x": 1}), (0.7071, {"z": 1}))), vec3(0.8, 0.9, 1.2))))))
-    out.append(glow("zenith.heavens.morning-star", "The Morning Star",
-                    "one star standing over the altar", (0, STAR_Y, 0), (7.6, 7.6, 7.6), 1.0, mul(1.0, body)))
-    # the sea of glass: a twelvefold inlay of light at the waterline
-    line = lambda e, w: clamp(sub(1.0, mul(abs_(e), 1.0 / w)))
-    figure = let("rr", hyp(X, Z), add(
-        mul(0.9, line(sub(v("rr"), 9.0), 0.10)), mul(0.9, line(sub(v("rr"), 9.5), 0.05)), mul(0.8, line(sub(v("rr"), 26.0), 0.16)),
-        mul(0.8, line(sub(v("rr"), 5.9), 0.07)),
-        bays(12, 0.0, add(mul(line(v("b"), 0.08), clamp(mul(sub(v("a"), 9.35), 6.0)), clamp(mul(sub(26.0, v("a")), 6.0))),
-                          mul(0.75, line(sub(add(mul(0.30, v("a")), v("b")), 7.8 * 0.72), 0.09), clamp(mul(sub(v("a"), 9.35), 6.0)))))))
-    wave = let("rr", hyp(X, Z), let("ph", poly((0.55, {"rr": 1}), (-1.1, {"t": 1})), add(0.60, sin_("ph", 1.0, 0.0, 0.40))))
-    out.append(glow("zenith.heavens.sea", "The Glass", "a twelvefold figure drawn in light on the sea of glass", (0, 0.03, 0), (60.0, 0.03, 60.0),
-                    1.0, add(vec3(0.010, 0.014, 0.030), mul(wave, figure, clamp(mul(0.05, sub(46.0, hyp(X, Z)))), vec3(4.6, 3.3, 1.6)))))
-    return out
-
-
-def long_ray(a, b):
-    """One long thin ray along a, tapering: 1 / (1 + (width-scaled offset)^2), faded along a."""
-    off2 = add(sq(b), sq(Y))
-    return mul(div(0.0050, add(0.0040, off2)), sq(clamp(sub(1.0, mul(abs_(a), 1.0 / 7.4)))), 0.50)
 
 
 def laws(stamp):
@@ -292,6 +166,9 @@ def laws(stamp):
                      map_("@zenith.heavens.song.light.intensity", {"t": "time", "sung": "@zenith.heavens.song.sungAt"},
                           let("e", since, mul(0.55, exp_("e", -0.45), clamp(sub(9.0, v("e"))))))),
             [], stamp),
+        # a fifth of a degree a second: once round in half an hour
+        law("law-zenith-heavens-turn", "Celestial Zenith: the stars go round and the dawn stays", 1, 1, cond("zenithDome", 0, True),
+            map_("rotation", {"t": "time"}, vec3(0.0, poly((0.2, {"t": 1})), 0.0)), [], LATER),
     ]
 
 
@@ -300,30 +177,50 @@ def floor_sdf():
     return max_(max_(sub(abs_(X), 100.0), sub(abs_(Z), 100.0)), sub(abs_(Y), 1.0))
 
 
-def floor_colour():
-    """Obsidian is glass. A dark body with slow veins in it; the rest is let through, so the
-    sky below reads as what a polished floor gives back."""
-    vein = clamp(sub(1.0, mul(22.0, abs_(noise(mul(X, 0.11), mul(Z, 0.11), 3.7)))))
-    return add(vec3(0.020, 0.020, 0.034), mul(vein, clamp(mul(0.02, sub(90.0, hyp(X, Z)))), vec3(0.030, 0.032, 0.060)))
+# What versions 1 and 2 (both 2026-12-23) of this session's own beings held where version 3 holds
+# something else, as fingerprint() gives it. "-" is absent.
+_MARK = {
+    "objects": {
+        "zenith.heavens.sky": {"authoredProperties.deepening.role": "469c5768ef6c2623", "authoredProperties.zenithDome": "-"},
+        "zenith.heavens.reflection": {"field": "08d42e7b8ef21f35 e6c307cc2ef97ddc", "fieldExtent": "832dd70c07b809a1 e003201aab3babfe"},
+        "zenith.heavens.bindings": {"field": "e53dc20f234afce1", "fieldExtent": "380ee4d95189e539", "authoredProperties.deepening.role": "019437658b39365d"},
+        **{f"zenith.heavens.band.{i}{tail}": {"field": field, "authoredProperties.bandTilt": tilt, "authoredProperties.bandSway": "-"}
+           for i, field, tilt in ((1, "a97a724c00ad3dbe", "33b415e08f7ca476"), (2, "2272adea1c55cc4a", "2d8e511f29f39fe2"), (3, "e0b5dd8980d5efe6", "4cdf6718ebc0bb7b"))
+           for tail in ("", ".reflected")}},
+    "materials": {name: {"colorExpr": mark, "environmentResponseExpr": "-", "responseExpr": "-"} for name, mark in {
+        "zenith.floor": "3af741a3d5868860", "zenith.heavens.sky": "c7482bd42db30fd4", "zenith.heavens.reflection": "4cde5ad015f81e0b cdbc9628185e6bee",
+        "zenith.heavens.bindings": "8c4490ddf7b86491", "zenith.heavens.band": "4c3fd134262405f6", "zenith.heavens.band.reflected": "3a6cf276b52a52ed",
+        "zenith.heavens.star.blue": "5a1ebd306f1e2799", "zenith.heavens.star.blue.reflected": "5a1ebd306f1e2799",
+        "zenith.heavens.star.rose": "b074326e77ce0c33", "zenith.heavens.star.rose.reflected": "b074326e77ce0c33"}.items()},
+    "spatialFields": {
+        "zenith.heavens.sky-light": {"lightChroma": "28e982bdc578afdf 2c0532295d147423", "authoredProperties.deepening.role": "2721e34972ca2cab"},
+        "zenith.heavens.beams": {"origin": "1c84cfaf12a030ca", "scale": "4664752d7701f146", "volumeDensity": "73e9bcbf4d401a18", "volumeEmission": "37f00183bb299de7"},
+        "zenith.heavens.morning-star": {"volumeEmission": "193351f839a04688"}},
+}
 
 
 def mends(beings, mats, fields, law_list):
-    """What changes about beings that were already in the Zone. Zach, 2026-12-23: "YES STAND
-    THE PILLARS UP AND FIX THE FLOOR AND ALTAR".
+    """What changes about beings that were already in the Zone.
 
-    The seed (scratch/generate_zenith.py) wrote half-sizes, and its own positions prove it:
-    stones 10 high centred at 5, an altar 2 high centred at 1, a floor 2 thick centred at -1.
-    All three meet at y = 0, and each light hovers half a metre over its stone. Two engine
-    facts hid that. A cylinder's length runs along z, so the stones lay down; and the box
-    kinds are always one unit across, so the floor and altar ignored their sizes.
+    THE SIZES. Zach, 2026-12-23: "YES STAND THE PILLARS UP AND FIX THE FLOOR AND ALTAR". The
+    seed (scratch/generate_zenith.py) wrote half-sizes, and its own positions prove it: stones
+    10 high centred at 5, an altar 2 high centred at 1, a floor 2 thick centred at -1. All three
+    meet at y = 0, and each light hovers half a metre over its stone. Two engine facts hid that.
+    A cylinder's length runs along z, so the stones lay down; and the box kinds are always one
+    unit across, so the floor and altar ignored their sizes.
 
-    A mend applies only while every key still holds what is named here as the old value. A
-    being that a Person has since changed is left alone. Old values are literals for Zach's
-    beings and fingerprints of version 1 for this session's own.
+    THE LIGHT. Zach, 2026-12-31: "MAKE THEM LOOK EVEN BETTER". The altar's block becomes three
+    steps and a smaller stone inside the same eight metres by eight by two. His gold, obsidian
+    and two glows keep every number he gave them and gain an answer to light, which is all the
+    engine now draws a shine from; whatever else he makes of them here answers the same way. The
+    altar's answer knows the altar's shape, so it has a material of its own, as the floor does.
+
+    A mend applies only while every key still holds a value named here as old, or already holds
+    the new one. A being that a Person has since changed is left alone. Old values are literals
+    for Zach's beings and fingerprints for this session's own.
     """
     said = f"{AGENT}, for {PERSON}, 2026-12-23: YES STAND THE PILLARS UP AND FIX THE FLOOR AND ALTAR. "
-    by = {b["objectID"]: b for b in beings}
-    fld, mat = {f["id"]: f for f in fields}, {m["name"]: m for m in mats}
+    new = {"objects": {b["objectID"]: b for b in beings}, "materials": {m["name"]: m for m in mats}, "spatialFields": {f["id"]: f for f in fields}}
     out = []
     for i in range(12):
         a = 2.0 * math.pi * i / 12
@@ -334,36 +231,40 @@ def mends(beings, mats, fields, law_list):
             # without this the engine would ease the stone back to where it lay
             "targetRotation": ([0, 0, 0], [90.0, 0.0, 0.0])}})
     # A Field is exact in metres. A stretched unit box would stretch its rounding with it, and
-    # its flat faces draw as plain meshes, which nothing behind them can show through.
-    for oid, was, seed, sdf, half, more in (
-            ("zenith.floor", 0, "Seed: Cube, r 100, ry 1, rz 100.", floor_sdf(), (100.5, 1.02, 100.5), {"materialId": ("material.zenith.obsidian", "material.zenith.floor")}),
-            ("zenith.altar.base", 9, "Seed: RoundedBox, r 4, ry 1, rz 4, fillet 0.5.", altar_sdf(), (4.05, 1.02, 4.05), {})):
+    # its flat faces draw as plain meshes, which nothing behind them can show through. Save Zone
+    # does not keep shapeParams on a Field, so the seed's own words go in the note.
+    for oid, was, seed, more, sdf, half, field_was, dressed in (
+            ("zenith.floor", 0, "Seed: Cube, r 100, ry 1, rz 100.", "", floor_sdf(), (100.5, 1.02, 100.5), ABSENT, ("material.zenith.obsidian", "material.zenith.floor")),
+            ("zenith.altar.base", 9, "Seed: RoundedBox, r 4, ry 1, rz 4, fillet 0.5.", f" 2026-12-31: {LOOK}. Inside that size it is now three steps and a stone.",
+             lit.altar_sdf(), (4.05, 1.02, 4.05), one_of(ABSENT, was_print("9f69e551f584e0dd")), ("material.zenith.marble", "material.zenith.altar"))):
         shaped = field_object(oid, "", "", "", (0, 0, 0), half, sdf)
-        out.append({"kind": "objects", "id": oid, "why": "takes the size it was written with",
-                    # Save Zone does not keep shapeParams on a Field, so the seed's own words go here
-                    "note": said + seed + " It was one unit across; it is now a Field of that size.", "keys": {
+        out.append({"kind": "objects", "id": oid, "why": "takes the size it was written with" + (", as three steps and a stone" if more else ""),
+                    "note": said + seed + " It was one unit across; it is now a Field of that size." + more, "keys": {
             "geometryType": (was, 10), "shapeKind": (was, 10), "shape.kind": (was, 10),
-            "field": (ABSENT, shaped["field"]), "fieldExtent": (ABSENT, shaped["fieldExtent"]), **more}})
-    ours = lambda kind, oid, keys: out.append({"kind": kind, "id": oid, "why": "follows the stones, floor and altar", "keys": keys})
-    for oid, a, b in (("bindings", "e53dc20f234afce1", "380ee4d95189e539"), ("reflection", "08d42e7b8ef21f35", "832dd70c07b809a1")):
-        one = by[f"zenith.heavens.{oid}"]
-        extra = {"authoredProperties.deepening.role": (pv("string", "gold about the twelve stones, which are untouched"),
-                                                       one["authoredProperties"]["deepening.role"])} if oid == "bindings" else {}
-        ours("objects", one["objectID"], {"field": (was_print(a), one["field"]), "fieldExtent": (was_print(b), one["fieldExtent"]), **extra})
-    ours("materials", "zenith.heavens.reflection", {"colorExpr": (was_print("4cde5ad015f81e0b"), mat["zenith.heavens.reflection"]["colorExpr"])})
-    for i, tilt in ((1, 18.0), (2, 52.0), (3, 78.0)):
-        for tail in ("", ".reflected"):
-            now = by[f"zenith.heavens.band.{i}{tail}"]["authoredProperties"]
-            ours("objects", f"zenith.heavens.band.{i}{tail}", {
-                "authoredProperties.bandTilt": (pv("float", tilt), now["bandTilt"]), "authoredProperties.bandSway": (ABSENT, now["bandSway"])})
-    ours("spatialFields", "zenith.heavens.sky-light", {"lightChroma": (was_print("28e982bdc578afdf"), fld["zenith.heavens.sky-light"]["lightChroma"])})
-    ours("spatialFields", "zenith.heavens.sea", {"volumeEmission": (was_print("99c9e614d10abf3c"), fld["zenith.heavens.sea"]["volumeEmission"]),
-                                                 "origin": ([0, 0, 0], fld["zenith.heavens.sea"]["origin"])})
+            "field": (field_was, shaped["field"]), "fieldExtent": (ABSENT, shaped["fieldExtent"]), "materialId": dressed}})
+    for name, light_, pattern in (("gold", lit.ring_light(), lit.ring_pattern()), ("obsidian", lit.stone_light(), lit.stone_pattern()),
+                                  ("glow_blue", lit.lamp_light(), None), ("glow_pink", lit.lamp_light(), None)):
+        given = answers(light_)
+        if pattern is not None:
+            given["colorExpr"] = piecewise(pattern)
+        out.append({"kind": "materials", "id": f"zenith.{name}", "why": "answers the light",
+                    "note": f"{AGENT}, for {PERSON}, 2026-12-31: {LOOK}. Its own numbers are as they were. It was given an answer to light"
+                            + ("" if pattern is None else ", and the pattern that answer reads") + ".",
+                    "keys": {k: (ABSENT, value) for k, value in given.items()}})
+    held = lambda marks: one_of(*[ABSENT if q == "-" else was_print(q) for q in marks.split()])
+    for kind, entries in _MARK.items():
+        for oid, keys in entries.items():
+            now = new[kind][oid]
+            value = lambda k: now["authoredProperties"][k.split(".", 1)[1]] if k.startswith("authoredProperties.") else now[k]
+            out.append({"kind": kind, "id": oid, "why": "brought up to date", "keys": {k: (held(marks), value(k)) for k, marks in keys.items()}})
     turn = next(one for one in law_list if one["identifier"] == "law-zenith-bands-turn")
     return {"mends": out,
-            # version 1 mirrored these below the glass; the floor now owns that depth
-            "retired": [("spatialFields", "zenith.heavens.beams.reflected", "volumeEmission", "5390541138f29bb1"),
-                        ("spatialFields", "zenith.heavens.morning-star.reflected", "volumeEmission", "ea5dd56d4327d216")],
+            # Version 1 mirrored two of these below the glass, where the floor owns the depth. The third
+            # was the glow laid on the floor by version 2; the floor now carries that figure itself.
+            "retired": [("spatialFields", f"zenith.heavens.{oid}", {k: held(m) for k, m in zip(("volumeEmission", "volumeDensity", "origin", "scale"), marks)}) for oid, *marks in (
+                ("beams.reflected", "5390541138f29bb1", "15df3449b9ee259e", "27274556e9911a50", "4664752d7701f146"),
+                ("morning-star.reflected", "ea5dd56d4327d216", "94c02184f2109a8b", "00396c7d585f6f0e", "b85da8cec3d3a247"),
+                ("sea", "99c9e614d10abf3c b025fe8d4f992808", "94c02184f2109a8b", "3f5ecfbd64bc1772 a078bb6768eb4e55", "35ac1014d3852dae"))],
             # see-through surfaces blend over what is drawn before them, so the floor goes last
             "last": ("zenith.floor", "zenith.heavens."),
             "lawMends": [(turn, "50fe5893134886a9")]}
@@ -374,9 +275,6 @@ def build(stamp):
     for b in beings:
         if b["objectID"] == "zenith.heavens.reflection":
             b["authoredProperties"]["zenithClock"] = pv("bool", True)
-    floor = material("zenith.floor", 1.0, 0.35, 0.6, 90.0, floor_colour())
-    floor["opacity"] = 0.35
-    mats.append(floor)
     law_list = laws(stamp)
     return {"zone": ZONE, "objects": beings, "materials": mats, "spatialFields": fields,
             "rootProperties": {"view.farPlane": pv("float", FAR)}, "laws": law_list,

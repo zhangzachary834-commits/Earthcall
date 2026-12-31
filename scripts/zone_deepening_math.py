@@ -107,6 +107,11 @@ def was_print(mark):
     return {"@@print": mark}
 
 
+def one_of(*values):
+    """Any of these was there before: the seed's value first, then each earlier version's."""
+    return {"@@any": list(values)}
+
+
 def single(x):
     """x as the 32-bit float the engine holds and writes."""
     return struct.unpack("<f", struct.pack("<f", x))[0]
@@ -114,8 +119,9 @@ def single(x):
 
 def fingerprint(x):
     """The same for a value as it was authored and as Save Zone writes it back: numbers are
-    compared as the 32-bit floats the engine holds, and defaults it leaves unsaid or says aloud (a TransFactor's scale
-    and shift, a function's input) make no difference."""
+    compared as the 32-bit floats the engine holds, defaults it leaves unsaid or says aloud (a
+    TransFactor's scale and shift, a function's input) make no difference, and neither does the
+    order of a product's factors, which the engine sorts."""
     def plain(x):
         if isinstance(x, bool) or x is None or isinstance(x, str):
             return x
@@ -124,7 +130,10 @@ def fingerprint(x):
         if isinstance(x, list):
             return [plain(y) for y in x]
         tacit = {"scale": 1, "shift": 0} if "kind" in x and "var" in x else {"input": "x"} if "pieces" in x else {}
-        return {k: plain(y) for k, y in x.items() if not (k in tacit and y == tacit[k])}
+        out = {k: plain(y) for k, y in x.items() if not (k in tacit and y == tacit[k])}
+        if isinstance(out.get("trans"), list):
+            out["trans"].sort(key=lambda f: json.dumps(f, sort_keys=True))
+        return out
     return hashlib.sha256(json.dumps(plain(x), sort_keys=True).encode()).hexdigest()[:16]
 
 
@@ -204,9 +213,10 @@ def living_sky(prefix, radius, name, role, radiance_of_direction, inside=(0.0, 0
     makes the lower hemisphere the reflection of the upper at that gain: the still water these
     Zones stand on.
 
-    stand and solids are for polyhedra such as the Temple's cube. The mesh shader reads one
-    light, the first, and only its position and coefficients, never its fields. So this light may stand anywhere without moving the sky, and
-    solids sets how much those beings glow of themselves; the sky's own colour divides it out."""
+    stand is where the light itself is; it may be anywhere without moving the sky. solids is its
+    ambient, which the sky's own colour divides out. Both were chosen in 2026-12 when a polyhedron,
+    such as the Temple's cube, read one light's position and coefficients and never its fields. A
+    polyhedron now takes every light's fields as a Field does (74f9fdcd1), so neither matters to it."""
     k, (ox, oy, oz) = 1.0 / radius, stand
     gain = 0.2 / solids
     seen = radiance_of_direction

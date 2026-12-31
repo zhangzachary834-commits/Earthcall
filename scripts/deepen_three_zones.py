@@ -14,17 +14,19 @@ disk and never regenerates it:
 
   * it adds by stable id. A being, material, field or law that already exists is left exactly
     as it is, including one of these that a Person has since changed;
-  * the one exception is a "mend": Celestial Zenith's twelve stones, floor and altar, which
-    Zach asked for on 2026-12-23 ("YES STAND THE PILLARS UP AND FIX THE FLOOR AND ALTAR"),
-    and what this script had put around them. A mend names the old value and the new. If a
-    being holds anything else it has been changed since, and it is left alone and named;
+  * the one exception is a "mend", and only Celestial Zenith has them. Zach asked for its
+    stones, floor and altar on 2026-12-23 ("YES STAND THE PILLARS UP AND FIX THE FLOOR AND
+    ALTAR"), and for its look on 2026-12-31 ("MAKE THEM LOOK EVEN BETTER"). A mend names every
+    old value it may find and the new one. If a being holds anything else it has been changed
+    since, and it is left alone and named;
   * before replacing a file it undoes every step on the new document and requires the result
     to equal the old one, then re-reads the staged bytes and compares again;
   * it refuses if the file on disk changed between being read and being replaced;
   * the previous file is copied to a backup outside the Zone's folder first;
   * Law files are written before the Zone that names them, so no Zone ever names a missing Law.
 
-Author of record: Zach. Injected by: Claude Code / session_01XS3MrXotdYBaqrKqtcZUhm, 2026-12-23.
+Author of record: Zach. Injected by: Claude Code / session_01XS3MrXotdYBaqrKqtcZUhm, 2026-12-23
+to 2026-12-31.
 """
 from __future__ import annotations
 
@@ -41,7 +43,7 @@ import earthcall_data_home  # noqa: E402
 import zone_temple_of_echoes  # noqa: E402
 import zone_cavern_of_light  # noqa: E402
 import zone_celestial_zenith  # noqa: E402
-from zone_deepening_math import ABSENT, fingerprint, pv  # noqa: E402
+from zone_deepening_math import ABSENT, AGENT, fingerprint, pv  # noqa: E402
 
 BUILDERS = {m.ZONE: m.build for m in (zone_temple_of_echoes, zone_cavern_of_light, zone_celestial_zenith)}
 STAMP = "2026-12-23T15:30:00-08:00"
@@ -96,6 +98,8 @@ def lists(doc):
 
 
 def holds(value, was):
+    if isinstance(was, dict) and "@@any" in was:
+        return any(holds(value, one) for one in was["@@any"])
     if isinstance(was, dict) and "@@print" in was:
         return value is not ABSENT and fingerprint(value) == was["@@print"]
     if was is ABSENT or value is ABSENT:
@@ -105,7 +109,7 @@ def holds(value, was):
 
 def mend(new, extra):
     """Apply the named changes to entries that were already there. Returns the undo record and
-    the ids left alone because they hold neither the old value nor the new one."""
+    the ids left alone because something in them is neither the old value nor the new one."""
     undo, left = [], []
     if "mends" not in extra:
         return undo, left
@@ -116,12 +120,13 @@ def mend(new, extra):
         if entry is None:
             continue
         have = {k: slot(entry, k)[0].get(slot(entry, k)[1], ABSENT) for k in one["keys"]}
-        if all(holds(have[k], now) for k, (_, now) in one["keys"].items()):
+        due = {k: now for k, (_, now) in one["keys"].items() if not holds(have[k], now)}
+        if not due:
             continue
-        if not all(holds(have[k], was) for k, (was, _) in one["keys"].items()):
+        if not all(holds(have[k], one["keys"][k][0]) for k in due):
             left.append(one["id"])
             continue
-        for k, (_, now) in one["keys"].items():
+        for k, now in due.items():
             where, name = slot(entry, k)
             undo.append(("key", one["kind"], one["id"], k, where.get(name, ABSENT)))
             where[name] = copy.deepcopy(now)
@@ -130,14 +135,16 @@ def mend(new, extra):
                 undo.append(("key", one["kind"], one["id"], "authoredProperties", ABSENT))
                 entry["authoredProperties"] = {}
             props = entry["authoredProperties"]
-            undo.append(("key", one["kind"], one["id"], "authoredProperties.mended_by", props.get("mended_by", ABSENT)))
-            props["mended_by"] = pv("string", one["note"])
-    for kind, oid, k, mark in extra.get("retired", []):
+            said = props.get("mended_by", ABSENT)
+            undo.append(("key", one["kind"], one["id"], "authoredProperties.mended_by", said))
+            others = "" if said is ABSENT or str(said.get("v")).startswith(AGENT) else f"{said.get('v')} | "
+            props["mended_by"] = pv("string", others + one["note"])
+    for kind, oid, keys in extra.get("retired", []):
         entries, key = home[kind]
         i = next((i for i, e in enumerate(entries) if e.get(key) == oid), None)
         if i is None:
             continue
-        if fingerprint(entries[i].get(k)) != mark:
+        if not all(holds(entries[i].get(k, ABSENT), was) for k, was in keys.items()):
             left.append(oid)
             continue
         undo.append(("retired", kind, oid, i, entries.pop(i)))
@@ -263,10 +270,12 @@ def deepen(root: Path, name: str, apply: bool, backups: Path) -> None:
             raise Refused(f"{path}: the changes do not come back out cleanly; nothing written")
         counts = ", ".join(f"{len(v)} {k}" for k, v in added.items() if v) or "nothing (already here)"
         print(f"  {path.name}: adds {counts}")
-        why = {one["id"]: one["why"] for one in extra.get("mends", [])}
-        for oid in dict.fromkeys(step[2] for step in undo):
-            verb = why.get(oid) or next({"retired": "goes: hidden by the floor", "moved": "is drawn last"}[s[0]] for s in undo if s[2] == oid)
-            print(f"    mends {oid}: {verb}")
+        why, groups = {(one["kind"], one["id"]): one["why"] for one in extra.get("mends", [])}, {}
+        for step in undo:
+            verb = {"retired": "goes: the floor does its work now", "moved": "is drawn last"}.get(step[0]) or why[step[1:3]]
+            groups.setdefault(verb, {})[step[2]] = None
+        for verb, ids in groups.items():
+            print(f"    {verb}: {', '.join(ids)}")
         for oid in left:
             print(f"    {oid}: changed since, so left as it is")
         plan.append((path, raw, doc, new, added, undo))
