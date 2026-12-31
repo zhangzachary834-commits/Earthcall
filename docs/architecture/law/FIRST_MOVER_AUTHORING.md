@@ -484,7 +484,7 @@ one way to genuinely corrupt a world.
 
 | # | Kind | Payload keys |
 |---|---|---|
-| 0 | `Compare` | `path`, `op`, `operand`; `operandPath` (rhs read live); `tolerance` (Near); `lo`/`hi` (InRange) |
+| 0 | `Compare` | `path`, `op`, `operand`; `operandPath` (rhs read live, but until [this defect](../../Agenda/Tasks/Specific%20Tasks/Law%20and%20Reasoning/A_comparison_is_deaf_to_its_right_hand_side/A_comparison_is_deaf_to_its_right_hand_side.md) is fixed a change on that side does not wake a continuous Law: put what moves on the left); `tolerance` (Near); `lo`/`hi` (InRange) |
 | 1 | `InRegion` | `region` (SDF tree), `probe` (default `"position"`) — *a shape IS the condition* |
 | 2 | `Related` | `relationType`, `otherId` |
 | 3 | `All` | `children[]` — `&&` |

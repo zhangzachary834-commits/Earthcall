@@ -20,11 +20,12 @@ one does: a thin magenta hem, then oxygen's green, then violet and magenta at th
     one point. That costs nothing: it is where k - crown is nought, and the needles are noise of the
     way from there. A curtain has the same needles from its hem to its crown, and the next curtain has
     others, so where two of them hang one behind the other the eye can still tell them apart.
-  * Zach on the first version, 2026-11-06: "needle-fan structures rather than quills", "the more continuous,
-    tapestry-like form real auroras have", "varied more visible horizontal *thickness*", "Make the
-    curtains illuminate the air and sky around them". Hence VEIL, light with no needles in it that holds
-    the fans together in one cloth; WIDTH_VARIES; NEAR_AIR; and the fog in below(). He also wrote that the
-    contrast "against a dark background does wonders", so VEIL is weak: four times as much fills the gaps.
+  * Zach on the first version (docs/Art and Wonder/, November 2026): "needle-fan structures rather than
+    quills", "the more continuous, tapestry-like form real auroras have", "varied more visible horizontal
+    *thickness*", "Make the curtains illuminate the air and sky around them". Hence VEIL, light with no
+    needles in it that holds the fans together in one cloth; WIDTH_VARIES; NEAR_AIR; and the fog in
+    below(). He also wrote that the contrast "against a dark background does wonders", so VEIL is weak:
+    four times as much fills the gaps.
   * powr(high, -low) is the longer way through the air at a slant. Low curtains are brighter for it.
 
 It is a function of direction and of t, so it can be read a second time in the ice, and it moves.

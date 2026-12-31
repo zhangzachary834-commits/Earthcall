@@ -17,7 +17,7 @@ python3 scripts/deepen_three_zones.py            # dry run: lists what would be 
 python3 scripts/deepen_three_zones.py --apply    # patches the live data home
 ```
 
-It needs `msgpack` (`python3 -m pip install msgpack`) because these Zones are stored as `.ecform`. It adds by stable id and leaves alone whatever is already there, including one of these beings after a Person has changed it. The exceptions are the ones Zach asked for: in Celestial Zenith [a repair](#stones-floor-altar) and then [a better look](#hour-before-dawn), and in the Temple [the cube's light](#temple-cube). Running it twice is safe, and any earlier version of this script is brought up to date. Old files are copied to `Earthcall-zone-backups/`, beside the data home and never inside it. The rules it follows are [FIRST_MOVER_AUTHORING §7](../../../../../architecture/law/FIRST_MOVER_AUTHORING.md).
+It needs `msgpack` (`python3 -m pip install msgpack`) because these Zones are stored as `.ecform`. It adds by stable id and leaves alone whatever is already there, including one of these beings after a Person has changed it. The exceptions are the ones Zach asked for: in Celestial Zenith [a repair](#stones-floor-altar) and then [a better look](#hour-before-dawn), and in the Temple [the cube's light](#temple-cube). The same script also carries [The Merry Dancers](../The_Merry_Dancers/The_Merry_Dancers.md), made again the same day; `--zone` picks one Zone. Running it twice is safe, and any earlier version of this script is brought up to date. Old files are copied to `Earthcall-zone-backups/`, beside the data home and never inside it. The rules it follows are [FIRST_MOVER_AUTHORING §7](../../../../../architecture/law/FIRST_MOVER_AUTHORING.md).
 
 ## What is there now
 
@@ -81,7 +81,7 @@ The altar's ledges, horns and steps are Ezekiel's (Ezek 43:13-17); Exodus forbid
 
 These are authored data over what the substrate already does.
 
-1. **A sky that moves.** [The Merry Dancers](../The_Merry_Dancers/The_Merry_Dancers.md) records its surface sky as still, because a Material's `colorExpr` binds no time, and expected a moving one to need an engine change or a Law. A light's `lightChroma` does bind `t`, and it reaches surfaces through the ambient term, which ignores the normal. So the dome is plain white (ambient 1, diffuse 0) and its light is the sky. Set the light's radiance to 0 and gate its colour by distance, or it will tint everything inside the dome. Give every *other* light a finite reach too, or it washes the dome.
+1. **A sky that moves.** [The Merry Dancers](../The_Merry_Dancers/The_Merry_Dancers.md) had recorded its surface sky as still, because a Material's `colorExpr` binds no time, and expected a moving one to need an engine change or a Law. (It moves this way itself since 2026-12-31.) A light's `lightChroma` does bind `t`, and it reaches surfaces through the ambient term, which ignores the normal. So the dome is plain white (ambient 1, diffuse 0) and its light is the sky. Set the light's radiance to 0 and gate its colour by distance, or it will tint everything inside the dome. Give every *other* light a finite reach too, or it washes the dome.
 2. **A light's position as a parameter.** Fields cannot read arbitrary properties, but a Law can write `origin.y`, and a light's colour is a field of `p - origin`. With radiance 0 the direction no longer matters, so height is free to mean *seconds since the touch*. One property then carries a whole expanding wave.
 3. **Still water without a reflection pass.** Write the form in `|y|`. A ray crossing y = 0 enters the mirrored world. Darken below the line, gate direct lights to their own half, and lay a thin emissive medium at y = 0: it brightens near the horizon by itself, because the path through it lengthens.
 4. **Repetition without nested folds.** `Let` lowers to its expression's text at every use, so chained reflections grow threefold each. For n bays, take the largest projection onto n directions as `a` and `sqrt(r^2 - a^2)` as `b`; nothing nests.
@@ -92,6 +92,7 @@ These are authored data over what the substrate already does.
 9. **Give `Noise` its place as one vector.** Pushing x, y and z separately writes the push three times, and a chain of octaves multiplies it. The sky went from 582 noises to 90 (`noise_at`).
 10. **Shape is what costs.** A field's shape is written out again for every light and every sample of its normal, and each power is a call to a function with seven branches. The first version of this altar ran the compiler out of memory at about 14 GB. `plainly()` writes squares and cubes as products where that is shorter.
 11. **A flat being's first click.** Picking meshes a Field on the CPU, by default 24 cells each way however flat it is. An authored `fieldCellSize` of 0.27 took the altar's first click from 445 ms to 243 ms.
+12. **Thin sheets of light without marching, deeper colours, and ice that mirrors** came later, with The Merry Dancers: [how it is made](../The_Merry_Dancers/The_Merry_Dancers.md#how-it-is-made).
 
 <a id="checks-run"></a>
 ## Checks run
@@ -106,7 +107,7 @@ All in this session's Linux container, 2026-12-23. The pictures came from the pr
 | The engine's own pointer pick (`Object::raycastFace`) | from standing height: the cube, the Voice Stone, all six crystals and the stars aimed at each answer, as do the floor, the altar, a stone and a light in Celestial Zenith. After the first ray, about 0.01 to 0.15 ms |
 | Zone files the engine does not load first | `zone.json` was patched beside `zone.ecform` for the Temple and the Cavern. Celestial Zenith's is an older seed with no `spatialRoot`, so it was left alone |
 | Arrival point against the engine's collision | inside nothing in the Temple; in the Cavern the shore lifts the Person 4.5 cm; in Celestial Zenith [inside the altar](#stones-floor-altar) |
-| `tests/zones/deepened_zones_validation.py` (new) | 12/12 then, 17/17 on 2026-12-31: adds only, dry run writes nothing, twice is once, a Person's later change is kept, backups stay outside the root, authorship on every being; the stones stand and meet the floor; a stone a Person has moved is left alone; the first version upgrades to the same Zone as a fresh install; the Temple's first version gains the cube's light and nothing else |
+| `tests/zones/deepened_zones_validation.py` (new) | 12/12 then, 17/17 and, with The Merry Dancers, 25/25 on 2026-12-31: adds only, dry run writes nothing, twice is once, a Person's later change is kept, backups stay outside the root, authorship on every being; the stones stand and meet the floor; a stone a Person has moved is left alone; the first version upgrades to the same Zone as a fresh install; the Temple's first version gains the cube's light and nothing else |
 | `tests/support/test_save_tree_guard.py` | 12/12 |
 
 Not run: any C++ test (no C++ changed), anything on a Mac, sound through a device. The notes were seen to be authored and their Laws to fire, not heard.
@@ -139,7 +140,7 @@ Not run: any C++ test (no C++ changed), anything on a Mac, sound through a devic
 | the Zone file | 211 KB | 588 KB |
 
   Metal will have its own numbers, and the proportions may not hold there.
-- **First entry will hitch.** Shaders compile, and the first pointer ray builds a CPU mesh of each field. The mesh part measured 1.4 s (Temple), 2.1 s (Cavern) and 0.6 s (Zenith, first look) here, against 3.7 s for The Merry Dancers on the same machine. An authored `fieldCellSize` on the sky dome removed about 2.5 to 3 s of it; The Merry Dancers' dome could take the same edit.
+- **First entry will hitch.** Shaders compile, and the first pointer ray builds a CPU mesh of each field. The mesh part measured 1.4 s (Temple), 2.1 s (Cavern) and 0.6 s (Zenith, first look) here, against 3.7 s for The Merry Dancers on the same machine. An authored `fieldCellSize` on the sky dome removed about 2.5 to 3 s of it; The Merry Dancers' dome has had the same edit since 2026-12-31.
 - **The new walls do not stop anyone.** A field pushes a Person out by a few millimetres a frame, which is existing engine behaviour for every field. Running the engine's correction loop at 8 cm a frame, a walk straight through a Temple pier and one out through the Cavern's rock both came out the other side. Celestial Zenith's stones and altar could always be walked through, and still can. The Cavern's cube does stop a Person.
 - **Pointing at far architecture is coarse.** Picking reads that mesh, not the exact field. The touchable beings were checked and answer correctly.
 - **The Temple's cube is told which face is which by the light, not by its own shape.** Its light knows where each face is because the cube is where Zach left it. Turn or move the cube and the tones, and past 1.25 m the light itself, stay behind.
@@ -160,4 +161,5 @@ One route was refused: a piece of its own for the ball, which would have cost ev
 
 ## Found in the Zones, left alone
 
+- **A touch from before the clock was set back.** A Zone's own save does not hold the world's time, so a Zone opened from it begins again at nought. If someone had touched something there before it was saved, the wave of that touch would come round once more with nobody there to make it. The Merry Dancers has a fifth Law that lets such a touch go; these three do not yet. Seen in The Merry Dancers, and by reading here; not tested in these three.
 - **Cavern of Light's seventy tori are hidden** inside the cube at the same point.
