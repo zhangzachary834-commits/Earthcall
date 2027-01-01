@@ -314,7 +314,8 @@ def mound(radius, height, stones):
     yy = abs_(Y)
     r2 = poly((1 / radius ** 2, {"x": 2}), (1 / radius ** 2, {"z": 2}))
     top = mul(height, pow_(clamp(sub(1.0, r2), 0.0001, 1.0), 0.7), add(1.0, mul(0.45, noise(mul(0.55, X), 1.0, mul(0.55, Z)))))
-    body = mul(0.75, sub(yy, sub(top, 0.02)))
+    # It ends at its rim. Past it the mound would lie a hair under the ice, and from far off a hair counts as a hit: its box's square floor
+    body = max_(mul(0.75, sub(yy, sub(top, 0.02))), sub(length_(vec3(X, 0.0, Z)), radius))
     for x, z, q, k in stones:
         body = min_(body, mul(0.55 * min(q, k), sub(length_(vec3(poly((1 / q, {"x": 1}), (-x / q, {})), mul(1 / k, yy), poly((1 / q, {"z": 1}), (-z / q, {})))), v("gr"))))
     return let("gr", add(1.0, mul(0.34, noise(mul(1.25, X), mul(1.25, yy), mul(1.25, Z)))), body)

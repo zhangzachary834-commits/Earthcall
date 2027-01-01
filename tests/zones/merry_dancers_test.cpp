@@ -352,6 +352,23 @@ int main(int argc, char** argv) {
         check(mountains == 6 && land == 6, "six mountains, each standing hundreds of metres high with open air over it, before it and behind it");
     }
 
+    // --- 6c. The isles end in a shoreline ----------------------------------------------
+    {
+        // Where a being lies within a hair of nothing, the renderer takes the hair for a hit from far off:
+        // past their rims the isles once lay 2 cm under the ice, and were drawn as square tiles of snow.
+        int isles = 0, clear = 0;
+        for (const auto& o : objects) {
+            if (o->getIdentifier().rfind("merry.isle.", 0) != 0) continue;
+            ++isles;
+            const glm::vec3 half = o->getFieldExtent();
+            float nearest = 1e9f;
+            for (float x : {-1.f, 1.f}) for (float z : {-1.f, 1.f})
+                nearest = std::min(nearest, geom::evalSdf(o->getFieldData(), {x * half.x, 0.f, z * half.z}));
+            if (nearest > 1.f) ++clear;
+        }
+        check(isles == 3 && clear == 3, "the corners of an isle's box are empty, so it is drawn with a shoreline and not as a tile");
+    }
+
     // --- 7. A touch ------------------------------------------------------------------
     struct Heard { std::string who, voice; double at, pitch, loud; glm::vec3 from; };
     std::vector<Heard> heard;

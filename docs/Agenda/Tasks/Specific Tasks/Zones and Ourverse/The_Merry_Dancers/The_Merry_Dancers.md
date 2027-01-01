@@ -65,6 +65,10 @@ Two faults that no picture showed. A test that points a real pointer found both,
 - **Pointing at a field makes the engine build a mesh of the whole of it, in cells of one size.** The snow, grown to 6 km across in one piece, was first too coarse to have a hole where the lake is, so the ice could not be touched. Made fine enough, it would have stopped the app for minutes at the first aim. The near shore is now as it was, and the far snow is a plain sheet beside it. The first aim at everything together took 1.5 s here.
 - **A pointer can pass through the seam between two cells of that mesh.** Straight ahead is exactly such a seam when a dome has an even number of cells. It has 25 now. Of 480 directions from the arrival point, none finds nothing.
 
+### A hair's breadth counts as a hit
+
+From the air, each isle was seen to stand on a square tile of snow. Past its rim the mound ran on two centimetres under the ice, and from far off the renderer takes that hair's breadth for a hit, so it drew the whole floor of the being's box. The mounds end at their rims now. For the next author: a field must move well away from nought where there is nothing, and not merely stay above it.
+
 ## How it answers his feedback
 
 | Zach wrote | What was done |
@@ -104,10 +108,10 @@ On 2026-12-31:
 - **Given a new shape and look, with the same ids and names:** the sky, the shore, 26 spruces, 3 Materials. The old moonlight is dark now, since it would wash the sky out.
 - **Gone:** the three marched curtains.
 
-On 2027-01-01, 660,740 to 949,074 bytes:
+On 2027-01-01, 660,740 to 950,745 bytes:
 
 - **Added:** 7 beings (`merry.mountain.{horn,spire,west,east,southwest,southeast}` and `merry.plain`) and 6 Materials, one for each mountain.
-- **Changed, with the same ids and names:** the sky and its Material, the two lights that carry the news (`merry.hour`, `merry.answer`), and how far the eye reaches (`view.farPlane`, 2000 to 7000).
+- **Changed, with the same ids and names:** the sky and its Material, the two lights that carry the news (`merry.hour`, `merry.answer`), the edges of the three isles, and how far the eye reaches (`view.farPlane`, 2000 to 7000).
 - **Gone:** nothing. The Laws are as they were.
 
 A being is changed only if it is still exactly as one of this Zone's earlier versions left it. One that a Person has changed since is left alone and named.
@@ -141,8 +145,8 @@ In this session's Linux container, with the engine built from this checkout, on 
 
 | Check, 2027-01-01 | Result |
 |---|---|
-| `merry_dancers_test` | 59/59. New: the curtains overhead go by as one walks and the far ones keep stiller, a step does not shake them, six mountains stand hundreds of metres high in open air, a pointer finds the ice, the horn and the sky, and never nothing |
-| The same test on broken copies | the sky read from direction alone again: the walking checks fail. The Great Horn sunk 600 m: the pointer check fails. The far snow taken out: a pointer a kilometre off no longer finds it |
+| `merry_dancers_test` | 60/60. New: the curtains overhead go by as one walks and the far ones keep stiller, a step does not shake them, six mountains stand hundreds of metres high in open air, a pointer finds the ice, the horn and the sky, and never nothing; the isles have shorelines |
+| The same test on broken copies | the sky read from direction alone again: the walking checks fail. The Great Horn sunk 600 m: the pointer check fails. The far snow taken out: a pointer a kilometre off no longer finds it. The isles as they were: the shoreline check fails |
 | `tests/zones/deepened_zones_validation.py`; `tests/support/test_save_tree_guard.py` | 27/27; 12/12. New: the version of 2026-12-31 comes out the same Zone as a fresh copy of the first one, and what a Person has changed since is kept |
 | Saved by the engine, then patched again | nothing to add. The first version, saved by the engine and then patched, comes out complete |
 | A touch, drawn by the engine | the ring runs out, the dance dims, the light climbs behind the mountains, and the fold over the horn flares and settles |

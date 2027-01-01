@@ -239,6 +239,7 @@ CURTAINS = {                                   # the marks of what each held: or
 
 # What the first version of this file left behind (2b8147e6b), in the places where this one differs from it.
 EARLIER = {("objects", "merry.sky"): "46c6a99e7adb69fd", ("materials", "merry.sky"): "3ab98218a74f3d4b",
+           ("objects", "merry.isle.0"): "1aadd66d99d6dd17", ("objects", "merry.isle.1"): "d1c34e9105f8c75b", ("objects", "merry.isle.2"): "8a2e0795fd65287b",
            ("spatialFields", "merry.hour"): "7b4ab532c63a6711", ("spatialFields", "merry.answer"): "6245a6484895f352"}
 
 
@@ -258,6 +259,8 @@ def mends(new, mats, fields):
                     "print": tuple(one for one in (WAS.get(kind, {}).get(oid), again) if one)})
     for b in new:
         oid, props = b["objectID"], b["authoredProperties"]
+        if oid.startswith("merry.isle."):
+            mend("objects", oid, "end in a shoreline", "From the air it was seen to lie on a square of snow.", {"field": b["field"]})
         if oid not in WAS["objects"]:
             continue
         keys = {k: b[k] for k in ("transform", "center", "field", "fieldExtent", "fieldCellSize")}
