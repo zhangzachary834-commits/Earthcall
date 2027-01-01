@@ -11,7 +11,7 @@ nearly all of it at a glance along the surface. A see-through being dims what is
 opacity, so the images are brighter by just that much.
 
 LIGHT CARRIES THE NEWS. A Material cannot read the time, and an answer to light can read only what the
-lights bring it. So the lights bring it: at the dome, `merry.hour` comes on red as the seconds
+lights bring it. So the lights bring it: at the sky and the mountains, `merry.hour` comes on red as the seconds
 themselves, `merry.touch` on green, and `merry.answer` on blue as the second of the last touch and a
 thousand. On everything nearer they are light: the colour of the dance overhead in slow pools, the
 window's gold, the lantern's flicker, and the ring that runs out from a touch.
@@ -21,14 +21,15 @@ environmentRadiance and surfaceColor, which need not be a colour (see ice_colour
 their numbers as er eg eb and s1 s2 s3, outside film(): a power of a vector may read numbers bound
 outside it, never vectors.
 
-Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-31.
+Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-31 and 2027-01-01.
 """
+import zone_merry_dancers_mountains as hills
 import zone_merry_dancers_sky as sky
 from zone_deepening_math import *  # noqa: F401,F403
 from zone_deepening_math import X, Y, Z, T, P, WHITE
 from zone_merry_dancers_sky import film, lin, PALE
 
-SKY_R, SNOW, ICE = 960.0, -0.01, -0.05         # the dome; how high the snow lies, and the ice
+SKY_R, SHORE_R, SNOW, ICE = 3000.0, 957.0, -0.01, -0.05    # where the eye is stopped; how far the near shore goes; how high the snow lies, and the ice
 ICE_Z, ICE_HALF = -150.0, (113.0, 160.0)       # the middle of the lake, and how far it goes each way
 OPACITY = 0.30
 LAKE = (105.0, 150.0)
@@ -75,10 +76,10 @@ def turned(fx, fz, degrees, c1, c2, c3, dz=0.0):
 def pools():
     """The dance's own three slow fields, read over the ground: its light falls in pools of colour, and
     they drift as it moves."""
-    at = lambda f, cx, cy, cz: noise(poly((f / 24.0, {"x": 1}), (cx[0], {}), (cx[1], {"t": 1})), poly((cy[0], {}), (cy[1], {"t": 1})),
-                                     poly((f / 24.0, {"z": 1}), (cz[0], {}), (cz[1], {"t": 1})))
+    at = lambda f, cx, cy, cz: noise(add(mul(f / 24.0, v("nr"), X), lin(*cx)), lin(*cy), add(mul(f / 24.0, v("nr"), Z), lin(*cz)))
     act = clamp(add(0.62, mul(1.05, at(*sky.BURNS))), 0.14, 1.6)
-    return mul(act, sky.leaning(at(0.62, *sky.ROSY[1:]), at(0.55, *sky.BLUES[1:]), sky.ON_THE_SNOW))
+    # they grow wider with distance, as the spaces between the mountains do
+    return let("nr", powr(add(1.0, poly((1 / 160 ** 2, {"x": 2}), (1 / 160 ** 2, {"z": 2}))), -0.45), mul(act, sky.leaning(at(0.62, *sky.ROSY[1:]), at(0.55, *sky.BLUES[1:]), sky.ON_THE_SNOW)))
 
 
 def hearth():
@@ -98,14 +99,16 @@ def lamplight():
     return mul(flicker, powr(add(1.0, d2), -2.1), vec3(2.9, 1.02, 0.20))
 
 
-AT_THE_SKY = clamp(sub(length_(P), SKY_R - 2.5))
+FAR_OFF = clamp(mul(0.02, sub(length_(P), 400.0)))                # 1 at the mountains and the sky, 0 at everything near
 
 
 def hour_light():
-    """The seconds, at the dome; under it the colour of the dance, the hearth and the lantern."""
-    high = add(mul(AT_THE_SKY, vec3(T, 0, 0)), mul(sub(1.0, AT_THE_SKY), vec3(0.03, 0.16, 0.11)))
-    low = let("fa", AT_THE_SKY, add(mul(v("fa"), vec3(T, 0, 0)), mul(sub(1.0, v("fa")), add(pools(), hearth(), lamplight()))))
-    return cut_on("y", (None, -45.12, high), (None, 45.12, low), (None, None, high))
+    """The seconds, at the mountains and the sky; nearer, the colour of the dance, the hearth and the lantern.
+    The snow goes on past the feet of the mountains, and it is snow all the way: it lies lower than 0.3 m,
+    and no lower does anything else read the hour."""
+    hour = lambda near: let("fa", FAR_OFF, add(mul(v("fa"), vec3(T, 0, 0)), mul(sub(1.0, v("fa")), near)))
+    high, here = vec3(0.03, 0.16, 0.11), add(pools(), hearth(), lamplight())
+    return cut_on("y", (None, -45.12, hour(high)), (None, -0.3, hour(here)), (None, 0.3, here), (None, 45.12, hour(here)), (None, None, hour(high)))
 
 
 def touch_light():
@@ -122,23 +125,32 @@ def touch_light():
 
 
 def answer_light():
-    """Tells the sky when. It reaches nothing but the sky."""
-    return mul(AT_THE_SKY, vec3(0.0, 0.0, 1.0))
+    """Tells the sky when. It reaches nothing but the mountains and the sky."""
+    return mul(FAR_OFF, clamp(mul(100.0, sub(abs_(Y), 0.3))), vec3(0.0, 0.0, 1.0))
 
 
-# ---------------------------------------------------------------- the dome
-def sky_answer():
-    """The whole sky, and under the ice the same sky again: d is the way to this place of the dome with
-    its height folded up."""
+# ---------------------------------------------------------------- the sky
+def news(what):
+    """Binds what the lights tell whoever stands far off: t, the Zone's time, and ag, the seconds since the
+    last touch. A touch is one fixed colour, so its red and its blue can be taken off by its green."""
     er, eg, eb = (component(v("environmentRadiance"), a) for a in "xyz")
-    cosine = mul(abs_(Y), 1 / SKY_R)
-    share = add(UP, mul(clamp(mul(-1e3, Y)), mul(1 / (1 - OPACITY), fresnel(cosine))))
-    # A touch is one fixed colour, so its red and its blue can be taken off by its green.
-    hour = sub(er, mul(TOUCH[0] / TOUCH[1], eg))
-    age = clamp(sub(add(v("t"), 1000.0), sub(eb, mul(TOUCH[2] / TOUCH[1], eg))), -5.0, 90.0)
-    seen = lambda what: let("t", hour, let("ag", age, film(let("d", vec3(mul(X, 1 / SKY_R), cosine, mul(Z, 1 / SKY_R)), mul(share, what)))))
-    ground = lets([("u", unit(vec3(X, 0.0, Z))), ("el", mul(abs_(Y), powr(length_(vec3(X, 0.001, Z)), -1.0)))], sky.over_land())
-    return {"input": "y", "pieces": [{"where": ground, "mathNode": seen(sky.below())}, {"mathNode": seen(sky.above())}]}
+    return let("t", sub(er, mul(TOUCH[0] / TOUCH[1], eg)), let("ag", clamp(sub(add(v("t"), 1000.0), sub(eb, mul(TOUCH[2] / TOUCH[1], eg))), -5.0, 90.0), what))
+
+
+def sky_answer():
+    """What stands along this line of sight, whatever the line of sight ends on. d is the way it goes, with its
+    height folded up, so that the ice holds the same sky. k is the ground it stands over when it has come
+    METRES high, in units of that height: where the eye itself stands is in it, so the curtains hang over
+    places, and go by overhead as one walks or flies under them."""
+    high = max_(mul(clamp(mul(-1e3, Y), -1.0, 1.0), WY), 0.0)                  # a line going down past the edge of the land is the horizon's
+    steep = powr(max_(v("dy"), 0.02), -1.0)
+    place = add(vec3(mul(1 / sky.METRES, X), 1.0, mul(1 / sky.METRES, Z)), mul(steep, add(mul(1 / sky.METRES, abs_(Y)), -1.0), vec3(WX, 0.0, WZ)))
+    share = add(UP, mul(clamp(mul(-1e3, Y)), mul(1 / (1 - OPACITY), fresnel(v("dy")))))
+    return let("dy", high, news(film(let("d", vec3(mul(-1.0, WX), v("dy"), mul(-1.0, WZ)), let("k", place, mul(share, sky.above()))))))
+
+
+def mountain_answer(at):
+    return news(told(film(mul(in_the_ice(abs_(WY)), hills.mountain_answer(at)), PALE), True))
 
 
 # ---------------------------------------------------------------- the snow
@@ -164,6 +176,11 @@ SNOW_THICK = 0.05
 def shore_sdf():
     """One sheet of snow with real edges, lying on the ice."""
     return max_(sub(Y, SNOW_THICK), mul(0.8, outline()))
+
+
+def plain_sdf():
+    """The same sheet, going on from where that one ends. They overlap by a metre."""
+    return max_(sub(Y, SNOW_THICK), sub(SHORE_R - 1.0, max_(abs_(X), abs_(Z))))
 
 
 def drifts(dx=0.0, dz=0.0):

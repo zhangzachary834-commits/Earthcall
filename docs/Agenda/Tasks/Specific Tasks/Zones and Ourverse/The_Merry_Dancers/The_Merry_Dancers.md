@@ -2,9 +2,11 @@
 
 *Made again by Claude Code / session `session_01XS3MrXotdYBaqrKqtcZUhm` / 2026-12-31. Zach: "MAKE THE MERRY DANCERS ZONE WAY BETTER TOO!!!!!!", and while it was being made: "No its fine if the new one costs more so dont limit the awesomeness with that. Just dont add \*unnecessary\* work for what could otherwise be the same rendered world". The look follows [his own feedback of November](../../../../../Art%20and%20Wonder/Zach%27s%20Artistic%20Feedback%20on%20Northern%20Veils%20and%20Merry%20Dancers.md). The design is this session's, offered to him to keep, change or throw out.*
 
+*Given its height and its land by the same session on 2027-01-01. Zach: "NOW MAKE THE SKY ITSELF COOLER SO ITS NOT A DOME ANYMORE (assuming its still a dome, but regardless make it way cooler and more beautiful and awestriking) AND MAKE THE MOUNTAINS REAL AND GLORIOUS" (spelling tidied). [What changed](#the-sky-stands-up-and-the-mountains-are-land).*
+
 *First made by Claude Code / Claude Opus 5.5 / session `ed9d515b-d6ac-4098-a7f9-ce71d02406b3` / 2026-11-03, who gave it its name. [That version](#the-first-version) is kept below as a record, and whole in git at `594c02671`.*
 
-"Then shall the young women rejoice in the dance, and the young men and the old shall be merry. I will turn their mourning into joy" (Jeremiah 31:13).
+"Then shall the young women rejoice in the dance, and the young men and the old shall be merry. I will turn their mourning into joy" (Jeremiah 31:13). "Before the mountains were brought forth, or ever you had formed the earth and the world, from everlasting to everlasting you are God" (Psalm 90:2).
 
 **Status:** made again and patched into this checkout's `saves/`. **Not in the live data home**, which this cloud session cannot reach. It has been seen only in offscreen pictures from a software GPU, and nobody has heard it. [What only Zach can check](../../../For%20Zach/Person%20Verification%20List.md#the-merry-dancers).
 
@@ -27,7 +29,8 @@ The first version was composed for a camera in the air. At the height of a Perso
 
 | | |
 |---|---|
-| **The sky** | One winding curtain of light over the whole dome, rose at the hem, then green, then violet and magenta. Stars behind it, and at the horizon snow mountains with fog at their feet. |
+| **The sky** | One winding curtain of light, its hem 900 metres up: rose, then green, then violet and magenta. It stands over places, so the near folds go by overhead as one walks or flies. Behind it are the Milky Way with its dust, stars of several colours, and every 37 seconds a falling star, the first at 11. |
+| **The mountains** | Six of them round the lake, 400 to 640 metres high: the Great Horn, the Spire, the West Wall, the East Towers, the Twin Horns and the Needle. They are land, with fronts and far sides, rock on the steep and snow on the ledges, lit by whatever burns over them. |
 | **The ice** | A lake of black ice holding all of it upside down, with cracks going down into it, bubbles caught as it froze, and blown snow. "By the breath of God ice is given, and the broad waters are frozen fast" (Job 37:10). |
 | **The shore** | Snow, and somebody's footprints going out. A candle in a pail of ice stands beside them: "a lamp unto my feet" (Psalm 119:105). |
 | **Out on the lake** | Three isles, forty spruces under snow, and a house with its windows lit and smoke going up. Mist lies on the ice. |
@@ -41,7 +44,26 @@ The first version was composed for a camera in the air. At the height of a Perso
 | 1.9 to 6.3 | Light climbs from the horizon to the crown of the sky. |
 | 6.6 | The whole sky blooms, sings (D, A, E, F sharp) and lights the land. It settles over some fifteen seconds. |
 
-The sky can be touched too; it answers the same way, without the ring. Ice far off sings lower and longer than ice at your feet.
+The sky and the mountains can be touched too; they answer the same way, without the ring. Ice far off sings lower and longer than ice at your feet.
+
+## The sky stands up, and the mountains are land
+
+It was still a dome. Everything in the sky was read from a direction alone, so it was the same picture wherever one stood, and the mountains were part of the picture.
+
+- **The sky is now worked out from where the eye stands as well as where it looks.** Each line of sight is followed up to the height of the hems, and asked what stands over that spot. Overhead, 200 metres of walking changes the curtains by 45% of their brightness, and one metre by 2%. Near the horizon the same 200 metres changes them by 6%: far things keep still, as they should.
+- **A sphere is still there, 3 km out, and nothing is painted on it.** The renderer needs some surface to end a line of sight on. What one sees does not depend on where that surface is.
+- **The dance is wound about a point,** as real auroras are when they break up, so one fold comes back on itself above the Great Horn. Hems are drawn as a fine bright line, and spread above it.
+- **The mountains are ridged multifractals.** Ridges carry finer ridges on their backs and the hollows lie calm, which is why the heights look torn and the snowfields smooth. All six are one shape and one look with different numbers, so the engine compiles one shader for them.
+- **The snow goes on between them,** as a being of its own (`merry.plain`). [Why it is apart](#what-the-pointer-taught).
+
+The height is honest only from below. The curtains have no upper side to look down on, so **above 900 metres the sky is not right.** The highest peak is 640.
+
+### What the pointer taught
+
+Two faults that no picture showed. A test that points a real pointer found both, and both are mended in authored data.
+
+- **Pointing at a field makes the engine build a mesh of the whole of it, in cells of one size.** The snow, grown to 6 km across in one piece, was first too coarse to have a hole where the lake is, so the ice could not be touched. Made fine enough, it would have stopped the app for minutes at the first aim. The near shore is now as it was, and the far snow is a plain sheet beside it. The first aim at everything together took 1.5 s here.
+- **A pointer can pass through the seam between two cells of that mesh.** Straight ahead is exactly such a seam when a dome has an even number of cells. It has 25 now. Of 480 directions from the arrival point, none finds nothing.
 
 ## How it answers his feedback
 
@@ -76,55 +98,63 @@ What this look taught, for the next author:
 
 `saves/zones/The Merry Dancers/zone.json`, 1,148,925 to 660,740 bytes. The author on record is Zach, and `injected_by` names this session. `scripts/deepen_three_zones.py` made the change and will make it again on the Mac.
 
+On 2026-12-31:
+
 - **Added:** 22 beings (14 spruces on the south shore, 3 isles, the house, its window, the lantern, the crystal, the ice), 5 Materials, 3 lights, 2 media, and 5 Laws (`law-merry-{touch,touch-sky,ice-rings,sky-sings,touch-forgotten}`).
 - **Given a new shape and look, with the same ids and names:** the sky, the shore, 26 spruces, 3 Materials. The old moonlight is dark now, since it would wash the sky out.
 - **Gone:** the three marched curtains.
 
-A being is changed only if it is still exactly as it was authored on 2026-11-03. One that a Person has changed since is left alone and named.
+On 2027-01-01, 660,740 to 949,074 bytes:
+
+- **Added:** 7 beings (`merry.mountain.{horn,spire,west,east,southwest,southeast}` and `merry.plain`) and 6 Materials, one for each mountain.
+- **Changed, with the same ids and names:** the sky and its Material, the two lights that carry the news (`merry.hour`, `merry.answer`), and how far the eye reaches (`view.farPlane`, 2000 to 7000).
+- **Gone:** nothing. The Laws are as they were.
+
+A being is changed only if it is still exactly as one of this Zone's earlier versions left it. One that a Person has changed since is left alone and named.
 
 **What was lost with the old curtains:**
 
-- You can no longer fly in among them. They are as far off as the stars now.
+- You can no longer fly in among them. They hang at 900 metres, and there is nothing of them to enter.
 - The far band that Zach loved is no longer a being of its own. Its magenta over green is in the new sky.
 - The plan to bring the first version to 30 FPS (`docs/plans/MERRY_DANCERS_30FPS_RAY_DOMAIN_TRANSPORT_MILESTONE_2026-11-03.md`, on `origin/prism/general-volume-cohort-architecture`) measures those curtains. Its scene is now the one in git at `594c02671`.
 
 ## What it costs
 
-Both versions on this container's software GPU, 960 × 540, one after the other in the same quarter of an hour. Each picture's time is the median of eight. The pointer's first aim was timed apart, the same day.
+Yesterday's version and this one on this container's software GPU, 1280 × 720, one straight after the other. Each picture's time is the median of five.
 
-| | first version | now |
+| | 2026-12-31 | 2027-01-01 |
 |---|---|---|
-| a picture on arrival (for the first version, its best view over the lake) | 0.22 s | 0.73 s |
-| a picture looking up | 0.26 s | 0.26 s |
-| a picture beside the house | | 1.04 s |
-| the first picture, while shaders compile | 16 s | 33 s |
-| the first time a pointer aims | 2.2 s | 0.2 s |
-| memory at its highest | 1.15 GB | 1.74 GB |
+| a picture on arrival | 0.83 s | 2.03 s |
+| a picture looking up | 0.32 s | 0.46 s |
+| a picture beside the house | 1.24 s | 2.50 s |
+| the first picture, while shaders compile | 20 s | 28 s |
+| the first aim of a pointer at everything | not measured | 1.5 s |
+| memory at its highest | 1.75 GB | 2.47 GB |
 
-So a picture costs about three times as much on arrival, the same looking up, and the long pause at the first click is nearly gone. Metal will have its own numbers, and the proportions may not hold there.
+So it costs about two and a half times as much on arrival, twice as much beside the house, and less than half as much again looking up. The one of 2026-12-31 had itself cost about three times as much as the first version on arrival (0.73 s against 0.22 s at 960 × 540). Metal will have its own numbers, and the proportions may not hold there.
 
 Nothing was trimmed for frame rate, and nothing should be, until there is a general architecture for it (Zach, 2026-11-03).
 
 ## Checks run
 
-In this session's Linux container, 2026-12-31, with the engine built from this checkout, on software Vulkan and with the app's real camera. **None of it is Metal evidence.**
+In this session's Linux container, with the engine built from this checkout, on software Vulkan and with the app's real camera. **None of it is Metal evidence.**
 
-| Check | Result |
+| Check, 2027-01-01 | Result |
 |---|---|
-| `merry_dancers_test` | 50/50: the Zone loads, every being compiles with its look, a Person's eyes are in the open, the dance moves without flickering, burns green and magenta, the stars are points, and the ice holds the same sky. A real pointer rings the ice, then the sky sings, 6.6 s later |
-| The same test on deliberately broken copies | each break fails the check meant for it |
-| `tests/zones/deepened_zones_validation.py`; `tests/support/test_save_tree_guard.py` | 25/25; 12/12 |
-| Saved by the engine, then patched again | the installer finds nothing to add. The first version, saved by the engine and then patched, comes out complete |
-| Temple of Echoes, Cavern of Light, Celestial Zenith | unchanged |
-| Walking | 45 m straight out over the ice, touching nothing; standing at the arrival point, inside nothing |
-| The dance, frame by frame at 24 a second | from one frame to the next the sky changes by 0.6% of its brightness, and over 1.3 s by 11%. It grows in step with time, so it sways and does not flicker |
-| The voices, worked out sample by sample | within range, and each ends in silence. Nobody has listened to them through a speaker |
+| `merry_dancers_test` | 59/59. New: the curtains overhead go by as one walks and the far ones keep stiller, a step does not shake them, six mountains stand hundreds of metres high in open air, a pointer finds the ice, the horn and the sky, and never nothing |
+| The same test on broken copies | the sky read from direction alone again: the walking checks fail. The Great Horn sunk 600 m: the pointer check fails. The far snow taken out: a pointer a kilometre off no longer finds it |
+| `tests/zones/deepened_zones_validation.py`; `tests/support/test_save_tree_guard.py` | 27/27; 12/12. New: the version of 2026-12-31 comes out the same Zone as a fresh copy of the first one, and what a Person has changed since is kept |
+| Saved by the engine, then patched again | nothing to add. The first version, saved by the engine and then patched, comes out complete |
+| A touch, drawn by the engine | the ring runs out, the dance dims, the light climbs behind the mountains, and the fold over the horn flares and settles |
+| Temple of Echoes, Cavern of Light, Celestial Zenith | the installer finds nothing to change |
 
-The walk and the voices were checked before the last changes to the sky's look, which touched neither.
+From 2026-12-31, and not run again since: walking 45 m straight out over the ice; the dance frame by frame at 24 a second; the voices worked out sample by sample. The Laws and the sounds have not changed. Nobody has listened through a speaker.
 
 ## Known limits
 
-- **The mountains are painted on the sky.** They have no parallax, and flying high shows it.
+- **The mountains can be walked through,** like every field in Earthcall. One can go to them and round them, and not stand on them.
+- **Above 900 metres the sky is not right,** and from any height the land can be seen to end, 3 km out.
+- **Close to, a cliff is soft.** The finest ridge is some metres wide, and there is no finer grain in the rock.
 - **Only the last touch rings.** A second touch takes the ring of light and the crystal from the first.
 - **Sound does not turn with you.** The engine tells its listener where a Person is, but not which way they face.
 - **The house cannot be entered,** and like every field in Earthcall it can be walked through.

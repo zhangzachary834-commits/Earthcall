@@ -5,28 +5,35 @@ Zach, 2026-12-31: "MAKE THE MERRY DANCERS ZONE WAY BETTER TOO", and then: "No it
 costs more so dont limit the awesomeness with that. Just dont add *unnecessary* work for what could
 otherwise be the same rendered world."
 
+And on 2027-01-01: "MAKE THE SKY ITSELF COOLER SO ITS NOT A DOME ANYMORE ... AND MAKE THE MOUNTAINS
+REAL AND GLORIOUS."
+
 The Zone was a sky, a shore and twenty-six spruces, authored on 2026-11-03 for a lake seen from the
 air. At the height of a Person's eyes the camera stood inside the snow. It is now a place to stand:
 black ice with the whole sky in it, a shore with somebody's footprints, a lantern beside them, three
-isles, a house with its windows lit and smoke going up, mist, and mountains lit by the dance.
+isles, a house with its windows lit and smoke going up, mist, and six mountains lit by the
+dance. They are land, and one can go to them; and the sky over them hangs at a height (see its module).
 
 TOUCH the ice, or anything near. It rings where it was touched, and a ring of light runs out over it.
 The dance holds its breath. Then light climbs out of the horizon, and when it comes to the crown the
 whole sky blooms, sings, and lights the land; and a crystal of snow is left in the ice. The sky can be
 touched too.
 
-  zone_merry_dancers_sky.py    the curtains, the stars, the mountains, how the sky answers
+  zone_merry_dancers_sky.py    the curtains, the stars, how the sky answers
+  zone_merry_dancers_mountains.py   the mountains: their shape and their look
   zone_merry_dancers_land.py   how everything under it looks
   this file                    what is there, what it does, and what changes about what was there
 
-Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-31.
+Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-31 and 2027-01-01.
 """
 import zone_merry_dancers_land as land
+import zone_merry_dancers_mountains as hills
 from zone_deepening_math import *  # noqa: F401,F403
 from zone_deepening_math import T, WHITE
 
 ZONE = "The Merry Dancers"
 LOOK = "MAKE THE MERRY DANCERS ZONE WAY BETTER TOO"
+GLORY = "MAKE THE SKY ITSELF COOLER SO ITS NOT A DOME ANYMORE ... AND MAKE THE MOUNTAINS REAL AND GLORIOUS"
 WRITTEN = "2026-12-31T09:00:00Z"
 NEVER, UNTOUCHED = 1e9, -1000.0                # a time that does not come; the second of a touch that nobody made
 BLOOM = 6.6                                    # seconds from a touch to the bloom, when the sky sings
@@ -71,9 +78,9 @@ def voice(form, seconds):
 
 
 # ---------------------------------------------------------------- what is there
-def asked(entry):
+def asked(entry, when="2026-12-31", words=LOOK):
     """What this adds was asked for on another day than the other Zones, in other words."""
-    entry["authoredProperties"]["commission"] = pv("string", f"{PERSON}, 2026-12-31: {LOOK}")
+    entry["authoredProperties"]["commission"] = pv("string", f"{PERSON}, {when}: {words}")
     return entry
 
 
@@ -109,9 +116,17 @@ def beings():
     lx, lz = land.LAMP
     dome_, _ = dome("merry", land.SKY_R, "The Night Sky")
     dome_["authoredProperties"].update(merrySky=pv("bool", True), **voice(sky_voice(), 4.0))
+    dome_["fieldCellSize"] = land.SKY_R / 12.5            # an odd number of them, or whoever looks straight ahead points along a seam, and it lets them through
+    dome_["authoredProperties"]["deepening.role"] = pv("string", "where the eye is stopped; the sky is worked out from where one stands, and its curtains hang at a height")
     out = [asked(dome_),
            being("merry.shore", "The Near Shore", "snow with real edges, lying on the ice: the shore, the drifts, and somebody's footprints", "merry.shore",
-                 (0, land.SNOW - land.SNOW_THICK, 0), (957.0, land.SNOW_THICK + 0.001, 957.0), land.shore_sdf(), 240.0, **NEAR)]
+                 (0, land.SNOW - land.SNOW_THICK, 0), (land.SHORE_R, land.SNOW_THICK + 0.001, land.SHORE_R), land.shore_sdf(), 240.0, **NEAR),
+           # Another being, for a pointer's sake: it meshes a whole Field alike, and a shoreline that fine all the way out took it minutes.
+           asked(being("merry.plain", "The Snow Beyond", "the same snow, past the near shore and on between the mountains", "merry.shore",
+                       (0, land.SNOW - land.SNOW_THICK, 0), (land.SKY_R, land.SNOW_THICK + 0.001, land.SKY_R), land.plain_sdf(), 240.0, **NEAR), "2027-01-01", GLORY)]
+    out += [asked(being(f"merry.mountain.{key}", name, "a mountain, and the same mountain in the ice", f"merry.mountain.{key}", (x, 0.0, z), (reach[0], tall, reach[1]),
+                  hills.mountain_sdf(reach, high, seed), 90.0, **{"merrySky": pv("bool", True)}), "2027-01-01", GLORY)
+            for key, name, (x, z), reach, high, seed, tall in hills.MOUNTAINS]
     out += [spruce(side, name, i, *tree, turn) for side, name, stand, turn in STANDS for i, tree in enumerate(stand)]
     # the isles stand a little low, so that the crease between each and its image is under the snow
     out += [being(f"merry.isle.{i}", name, "a low mound of snow and three stones, and its image", "merry.spruce", (x, -0.02, z), (r + 0.6, 1.6, r + 0.6),
@@ -132,7 +147,8 @@ def beings():
 
 
 def looks():
-    return [seen_as("merry.sky", land.sky_answer()), seen_as("merry.shore", land.shore_answer(), land.shore_colour()), seen_as("merry.spruce", land.spruce_answer()),
+    return [seen_as(f"merry.mountain.{key}", land.mountain_answer(at), hills.mountain_colour()) for key, _, at, *_ in hills.MOUNTAINS] + \
+           [seen_as("merry.sky", land.sky_answer()), seen_as("merry.shore", land.shore_answer(), land.shore_colour()), seen_as("merry.spruce", land.spruce_answer()),
             seen_as("merry.house", land.house_answer()), seen_as("merry.window", land.panes_answer()), seen_as("merry.lantern", land.lantern_answer()),
             seen_as("merry.crystal", land.crystal_answer()), seen_as("merry.ice", land.ice_answer(), land.ice_colour(), opacity=land.OPACITY)]
 
@@ -221,18 +237,25 @@ CURTAINS = {                                   # the marks of what each held: or
 }
 
 
-def mends(new, mats):
+# What the first version of this file left behind (2b8147e6b), in the places where this one differs from it.
+EARLIER = {("objects", "merry.sky"): "46c6a99e7adb69fd", ("materials", "merry.sky"): "3ab98218a74f3d4b",
+           ("spatialFields", "merry.hour"): "7b4ab532c63a6711", ("spatialFields", "merry.answer"): "6245a6484895f352"}
+
+
+def mends(new, mats, fields):
     """Its sky, shore, spruces and three Materials keep their ids and their names, and take a new shape and
-    look. A mend applies only to a being that is still exactly as it was authored on 2026-11-03 in every
-    place it touches. One that a Person has changed since is left alone and named.
+    look. A mend applies only to a being that is still exactly as it was authored on 2026-11-03, or as
+    this file first left it, in every place it touches. One that a Person has changed since is left alone and named.
 
     The three marched curtains go. The dance is worked out for each line of sight now, and both at once
     would be two skies. They are whole in git, at 594c02671 and before."""
-    note = f"{AGENT}, for {PERSON}, 2026-12-31: {LOOK}. "
     out = []
 
     def mend(kind, oid, why, said, keys):
-        out.append({"kind": kind, "id": oid, "why": why, "note": note + said, "print": WAS[kind][oid], "keys": keys})
+        again = EARLIER.get((kind, oid))
+        asked_for = f"2026-12-31: {LOOK}" + (f", and 2027-01-01: {GLORY}" if again else "")
+        out.append({"kind": kind, "id": oid, "why": why, "note": f"{AGENT}, for {PERSON}, {asked_for}. {said}", "keys": keys,
+                    "print": tuple(one for one in (WAS.get(kind, {}).get(oid), again) if one)})
     for b in new:
         oid, props = b["objectID"], b["authoredProperties"]
         if oid not in WAS["objects"]:
@@ -240,21 +263,28 @@ def mends(new, mats):
         keys = {k: b[k] for k in ("transform", "center", "field", "fieldExtent", "fieldCellSize")}
         keys["authoredProperties.aurora.role"] = props["deepening.role"]
         keys.update({f"authoredProperties.{k}": q for k, q in props.items() if k.startswith(("merry", "acoustic.", "aurora."))})
-        mend("objects", oid, *(("is the whole sky again, and moves", "A plain dome now; its light is the sky.") if oid == "merry.sky" else
+        mend("objects", oid, *(("is where the eye is stopped, and the sky is worked out from where one stands", "Its light is the sky, and the curtains hang at a height.") if oid == "merry.sky" else
                                ("lies on the ice, with footprints", "A sheet of snow with real edges; it had stood over a Person's eyes.") if oid == "merry.shore" else
                                ("come down to the lake, under their snow", "It stood farther off, and was a dark shape.")), keys)
     for m in mats:
         if m["name"] in WAS["materials"]:
             mend("materials", m["name"], "answer the light", "Its look is its answer to the light now.",
                  {k: m.get(k, ABSENT) for k in ("colorExpr", "environmentResponseExpr", "responseExpr")})
-    mend("spatialRoot", "merry.moonlight", "goes dark: it would wash the sky out", "It lit everything alike. The dance lights the land now.",
-         {"authoredProperties.light.source": pv("bool", False)})
+    for f in fields:
+        if ("spatialFields", f["id"]) in EARLIER:
+            mend("spatialFields", f["id"], "tells the mountains as well", "The mountains are land now, and hear it too.", {"lightChroma": f["lightChroma"]})
+    dark = "goes dark, as it would wash the sky out, and the eye reaches past the mountains"
+    mend("spatialRoot", "merry.moonlight", dark, "It lit everything alike. The dance lights the land now.", {"authoredProperties.light.source": pv("bool", False)})
+    out.append({"kind": "spatialRoot", "id": "merry.moonlight", "why": dark, "keys": {"authoredProperties.view.farPlane": (pv("float", 2000.0), REACH)}})
     held = ("origin", "scale", "volumeDensity", "volumeEmission")
     return {"mends": out, "retired": [("spatialFields", oid, {k: was_print(m) for k, m in zip(held, marks.split())}) for oid, marks in CURTAINS.items()],
             "retiredWhy": "goes: the dance is worked out for each line of sight now", "last": ("merry.ice", "merry.")}
 
 
+REACH = pv("float", 7000.0)                    # how far the eye reaches: across the whole of it, from any mountain
+
+
 def build(stamp):
-    there, mats = beings(), looks()
-    return {"zone": ZONE, "objects": there, "materials": mats, "spatialFields": lights(), "rootProperties": {"view.farPlane": pv("float", 2000.0)}, "laws": laws(WRITTEN),
-            "needs": "an Earthcall built from 2026-12-25 or later. An older build draws it black, or stops as you go in", **mends(there, mats)}
+    there, mats, fields = beings(), looks(), lights()
+    return {"zone": ZONE, "objects": there, "materials": mats, "spatialFields": fields, "rootProperties": {"view.farPlane": REACH}, "laws": laws(WRITTEN),
+            "needs": "an Earthcall built from 2026-12-25 or later. An older build draws it black, or stops as you go in", **mends(there, mats, fields)}
