@@ -1,4 +1,5 @@
-// Witness for "The Merry Dancers", Zach's aurora Zone (2026-11-03, made again 2026-12-31).
+// Witness for "The Merry Dancers", Zach's aurora Zone (2026-11-03, made again 2026-12-31,
+// its sky and its mountains again 2027-01-01).
 //
 // Beauty is Zach's verdict, not this test's: see the Person Verification List. This asks whether
 // what the Zone says about itself is true of the saved numbers, through the same store, type
@@ -11,7 +12,9 @@
 //      they were inside the snow, and nothing here had asked.
 //   4. The lights bring the sky its news: the hour, and how long ago it was touched.
 //   5. The dance moves, burns green and magenta, and is the same dance in the ice.
+//      It hangs at a height: whoever walks goes along under it, and whoever stands does not.
 //   6. Stars are points.
+//  6b. The mountains are land: each stands on the ground, has a far side, and is in the open sky.
 //   7. Left alone, the Zone is silent. Touched, by the app's own pointer, the ice rings once from
 //      the place, and the sky sings once, 6.6 seconds later; then both can be touched again.
 //   8. The engine renders both voices and refuses neither.
@@ -19,7 +22,7 @@
 //
 // The source Zone is copied and never written. argv[1] may name a different SaveRoot.
 // Claude Code / Claude Opus 5.5 / session ed9d515b-d6ac-4098-a7f9-ce71d02406b3 / 2026-11-03.
-// For the Zone as it now is: Claude Code / session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-31.
+// For the Zone as it now is: Claude Code / session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-31, 2027-01-01.
 
 #include "support/test_harness.hpp"
 
@@ -127,7 +130,7 @@ int main(int argc, char** argv) {
     const std::shared_ptr<Zone> zone = h.zones.zones()[index];
     const auto& objects = zone->getOwnedObjects();
     const auto& fields = zone->additionalSpatialFields();
-    check(objects.size() == original["world"]["objects"].size() && objects.size() == 50, "50 beings hydrate");
+    check(objects.size() == original["world"]["objects"].size() && objects.size() == 57, "57 beings hydrate");
 
     int seeThrough = 0;
     bool resolve = true, answers = true;
@@ -221,17 +224,21 @@ int main(int argc, char** argv) {
         const glm::vec3 here = lightAt(*zone, glm::vec3(0.f, 0.f, -3.f), 100.0);
         check(here.x < 3.f && here.y > 0.f, "and under the sky the same lights are light, not numbers");
     }
-    auto skyAt = [&](const glm::vec3& way, double t, glm::vec3& out) {
-        const glm::vec3 p = glm::normalize(way) * dome;
+    // What is seen from `eye`, looking along `way`: where that line of sight is stopped, and the answer there.
+    auto skyFrom = [&](const glm::vec3& eye, const glm::vec3& way, double t, glm::vec3& out) {
+        const glm::vec3 go = glm::normalize(way);
+        const float b = glm::dot(eye, go);
+        const glm::vec3 p = eye + go * (-b + std::sqrt(b * b - glm::dot(eye, eye) + dome * dome));
         auto names = namesAt(p, t);
         names.erase("t");                                              // an answer to light is not given the time
-        const glm::vec3 to = -glm::normalize(p);
+        const glm::vec3 to = -go;
         names["n"] = PropertyValue(to);
         names["wo.x"] = PropertyValue(to.x); names["wo.y"] = PropertyValue(to.y); names["wo.z"] = PropertyValue(to.z);
         names["surfaceColor"] = PropertyValue(glm::vec3(1.f));
         names["environmentRadiance"] = PropertyValue(lightAt(*zone, p, t));
         return colourOf(*look->environmentResponseExpr, names, out);
     };
+    auto skyAt = [&](const glm::vec3& way, double t, glm::vec3& out) { return skyFrom(glm::vec3(0.f), way, t, out); };
 
     // --- 5. The dance -------------------------------------------------------------
     {
@@ -271,10 +278,31 @@ int main(int argc, char** argv) {
         check(brightest > 0.35, "and it is bright");
         check(worstImage < 0.02, "the ice holds the same sky, dimmed alike in every colour");
     }
+    {
+        // A sky painted on a shell answers to where the line of sight ends. Over 200 m that moves by four
+        // degrees at this shell, and a step moves it not at all. This one is asked from where the eye stands.
+        double walked = 0.0, stepped = 0.0, level = 0.0, low = 0.0, lowLevel = 0.0;
+        bool evaluated = true;
+        for (float az = -2.6f; az < -0.5f; az += 0.19f) {
+            for (float el : {0.12f, 0.9f, 1.1f, 1.3f}) {
+                const glm::vec3 way(std::cos(el) * std::cos(az), std::sin(el), std::cos(el) * std::sin(az));
+                glm::vec3 here(0.f), there(0.f), aside(0.f);
+                evaluated = skyFrom({0, .9f, 3}, way, 20.0, here) && skyFrom({200, .9f, 3}, way, 20.0, there) && skyFrom({1, .9f, 3}, way, 20.0, aside) && evaluated;
+                (el < 0.5f ? low : walked) += glm::length(there - here);
+                (el < 0.5f ? lowLevel : level) += glm::length(here);
+                if (el > 0.5f) stepped += glm::length(aside - here);
+            }
+        }
+        std::cout << "       overhead, 200 m on changes " << walked / level << " of its level and 1 m " << stepped / level << "; near the horizon 200 m changes "
+                  << low / lowLevel << std::endl;
+        check(evaluated && walked / level > 0.12, "the curtains hang over places: walk, and the ones overhead go by");
+        check(stepped / level < 0.03, "and a step does not shake them");
+        check(low / lowLevel < 0.6 * walked / level, "and the far ones keep stiller than the near ones, as far things do");
+    }
 
     // --- 6. Stars are points --------------------------------------------------------
     {
-        // A sample is star-lit if it stands above the mean of its neighbours 3 m off on the dome,
+        // A sample is star-lit if it stands above the mean of its neighbours a fifth of a degree off,
         // whichever way one steps. A ray of the dance is as fine as that, but along it the light goes on.
         // An earlier star kernel divided by a radius squared that OntoMath guards, and lit whole cells:
         // 43% of the sky.
@@ -287,7 +315,7 @@ int main(int argc, char** argv) {
                 bool evaluated = skyAt(way, 20.0, centre), stands = true;
                 for (int k = 0; k < 6 && evaluated && stands; ++k) {
                     const float turn = 0.5235988f * static_cast<float>(k);           // a sixth of half a turn
-                    const glm::vec3 aside = (3.f / dome) * (std::cos(turn) * around + std::sin(turn) * up);
+                    const glm::vec3 aside = (3.f / 960.f) * (std::cos(turn) * around + std::sin(turn) * up);
                     evaluated = skyAt(way + aside, 20.0, one) && skyAt(way - aside, 20.0, other);
                     stands = centre.y - 0.5f * (one.y + other.y) > 0.02f;
                 }
@@ -298,6 +326,47 @@ int main(int argc, char** argv) {
         }
         std::cout << "       star-lit samples " << lit << " of " << samples << std::endl;
         check(samples > 400 && lit < samples / 50, "stars are points, not cells of light");
+    }
+
+    // --- 6b. The mountains are land -------------------------------------------------
+    {
+        int mountains = 0, land = 0;
+        glm::vec3 push(0.f);
+        for (const auto& o : objects) {
+            if (o->getIdentifier().rfind("merry.mountain.", 0) != 0) continue;
+            ++mountains;
+            o->updateCollisionZone(o->getTransform());
+            const glm::vec3 middle = o->getPosition(), half = o->getFieldExtent();
+            const auto within = [&](const glm::vec3& at) { return o->computePointPenetration(at, push); };
+            float top = 0.f;                                           // the highest rock anywhere in it
+            for (float x = -0.35f; x <= 0.35f; x += 0.05f)
+                for (float z = -0.35f; z <= 0.35f; z += 0.05f)
+                    for (float y = top + 10.f; y < half.y; y += 10.f)
+                        if (within(middle + glm::vec3(x * half.x, y, z * half.z))) top = y;
+            const bool stands = top > 180.f && top < half.y - 15.f;    // and the box does not cut it off
+            const bool open = !within(middle + glm::vec3(0, half.y - 5.f, 0)) && !within(middle + glm::vec3(0.97f * half.x, 20.f, 0)) &&
+                              !within(middle - glm::vec3(0, 0, 0.97f * half.z) + glm::vec3(0, 20.f, 0)) && !within(middle + glm::vec3(0, 20.f, 0.97f * half.z));
+            std::cout << "       " << o->getIdentifier() << ": " << top << " m" << std::endl;
+            if (stands && open && glm::length(glm::vec2(middle.x, middle.z)) + half.x < dome) ++land;
+        }
+        check(mountains == 6 && land == 6, "six mountains, each standing hundreds of metres high with open air over it, before it and behind it");
+    }
+
+    // --- 6c. The isles end in a shoreline ----------------------------------------------
+    {
+        // Where a being lies within a hair of nothing, the renderer takes the hair for a hit from far off:
+        // past their rims the isles once lay 2 cm under the ice, and were drawn as square tiles of snow.
+        int isles = 0, clear = 0;
+        for (const auto& o : objects) {
+            if (o->getIdentifier().rfind("merry.isle.", 0) != 0) continue;
+            ++isles;
+            const glm::vec3 half = o->getFieldExtent();
+            float nearest = 1e9f;
+            for (float x : {-1.f, 1.f}) for (float z : {-1.f, 1.f})
+                nearest = std::min(nearest, geom::evalSdf(o->getFieldData(), {x * half.x, 0.f, z * half.z}));
+            if (nearest > 1.f) ++clear;
+        }
+        check(isles == 3 && clear == 3, "the corners of an isle's box are empty, so it is drawn with a shoreline and not as a tile");
     }
 
     // --- 7. A touch ------------------------------------------------------------------
@@ -319,6 +388,7 @@ int main(int argc, char** argv) {
     std::vector<Object*> near;
     for (const auto& o : objects) near.push_back(o.get());
     const auto press = [&](float yaw, float pitch) {
+        const auto began = std::chrono::steady_clock::now();
         const float y = glm::radians(yaw), p = glm::radians(pitch);
         Singularity::Input::InteractionChannel::Sense sense;
         sense.rayOrigin = glm::vec3(0, 0.9f, 3);
@@ -328,12 +398,43 @@ int main(int argc, char** argv) {
         h.interaction->observe(sense, near);
         sense.left = false;
         h.interaction->observe(sense, near);
+        std::cout << "       at " << yaw << ", " << pitch << ": " << h.interaction->hoveredId << " "
+                  << std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() << " s" << std::endl;
         return h.interaction->hoveredId;
     };
     const auto age = [&](double t) {                                    // as the sky reads it
         const glm::vec3 told = lightAt(*zone, north, t);
         return t + 1000.0 - (told.z - 1.15 * told.y);
     };
+    {
+        // Every way one can point, something is there; and the ice and the sky are where they look to be.
+        const auto began = std::chrono::steady_clock::now();
+        int nothing = 0, asked = 0;
+        Singularity::Input::InteractionChannel::Sense sense;
+        for (float pitch = -60.f; pitch <= 88.f; pitch += 7.4f)
+            for (float yaw = -180.f; yaw < 180.f; yaw += 15.f) {
+                const float y = glm::radians(yaw), p = glm::radians(pitch);
+                sense.rayOrigin = glm::vec3(0, 0.9f, 3);
+                sense.rayDirection = {std::cos(y) * std::cos(p), std::sin(p), std::sin(y) * std::cos(p)};
+                h.interaction->observe(sense, near);
+                ++asked;
+                if (h.interaction->hoveredId.empty()) ++nothing;
+            }
+        const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
+        std::cout << "       pointing at nothing: " << nothing << " of " << asked << ", all of it meshed in " << took << " s" << std::endl;
+        // The engine meshes a Field whole when a pointer's ray first meets its box. One sheet of snow with a
+        // shoreline, fine enough and out to the horizon, held the app for minutes.
+        check(took < 15.0, "and looking round for the first time does not stop the app");
+        check(nothing == 0, "wherever a Person points from where they arrive, something is there");
+        bool beyond = false;                     // a kilometre off, between the mountains
+        for (float yaw = -180.f; yaw < 180.f; yaw += 5.f) {
+            const float y = glm::radians(yaw), p = glm::radians(-0.045f);
+            sense.rayDirection = {std::cos(y) * std::cos(p), std::sin(p), std::sin(y) * std::cos(p)};
+            h.interaction->observe(sense, near);
+            beyond = beyond || h.interaction->hoveredId == "merry.plain";
+        }
+        check(beyond, "and the snow goes on past the near shore");
+    }
     advance(3.0);
     check(heard.empty(), "a Person arrives in silence");
     const std::string touched = press(-78, -9);
@@ -357,14 +458,17 @@ int main(int argc, char** argv) {
     press(-84, -20);
     advance(40.0);
     check(heard.size() == 5, "and the ice can be touched again");
+    check(press(-104, 10) == "merry.mountain.horn", "a pointer over the great horn finds the mountain and not the sky behind it");
+    advance(50.0);
+    check(heard.size() == 6 && heard[5].voice == "merry.sky" && std::abs(heard[5].at - 46.6) < 0.1, "and the sky answers for the mountains");
     // The world's time is kept in a session's save, and not in a Zone's own. So a Zone saved after a touch
     // and opened by itself begins again at nought, and the second of that touch comes round once more.
     press(-84, -20);
-    advance(41.0);
+    advance(51.0);
     h.worldTime = 0.0;
     Universe::instance().setClock(0.0, 0.0);
     advance(60.0);
-    check(heard.size() == 6 && age(40.5) > 90.0, "a touch from before the clock was set back is let go: nothing answers when nobody has called");
+    check(heard.size() == 7 && age(50.5) > 90.0, "a touch from before the clock was set back is let go: nothing answers when nobody has called");
     registerAudioSinkChecked(nullptr);
 
     // --- 8. The voices ------------------------------------------------------------------

@@ -18,7 +18,7 @@ disk and never regenerates it:
     2026-12-23 ("YES STAND THE PILLARS UP AND FIX THE FLOOR AND ALTAR"), for its look on
     2026-12-31 ("MAKE THEM LOOK EVEN BETTER"), and that day for the light of the Temple's cube
     ("FIX THE TEMPLE CUBE") and for The Merry Dancers ("MAKE THE MERRY DANCERS ZONE WAY BETTER
-    TOO"). A mend names every old value it may find and the new one. If a being holds anything
+    TOO"), and on 2027-01-01 for its sky and its mountains. A mend names every old value it may find and the new one. If a being holds anything
     else it has been changed since, and it is left alone and named;
   * before replacing a file it undoes every step on the new document and requires the result
     to equal the old one, then re-reads the staged bytes and compares again;
@@ -27,7 +27,7 @@ disk and never regenerates it:
   * Law files are written before the Zone that names them, so no Zone ever names a missing Law.
 
 Author of record: Zach. Injected by: Claude Code / session_01XS3MrXotdYBaqrKqtcZUhm, 2026-12-23
-to 2026-12-31.
+to 2027-01-01.
 """
 from __future__ import annotations
 
@@ -75,10 +75,44 @@ def read_doc(path: Path):
     return raw, json.loads(outer["MigrationRoot"])
 
 
+def step(x, k):
+    """What a place inside x is called: its key, or in a list the id of what is there, which outlasts its number."""
+    one = x[k] if isinstance(x, list) and isinstance(x[k], dict) else {}
+    return next((one[key] for key in ("objectID", "name", "id") if isinstance(one.get(key), str)), k)
+
+
+def on_one_line(raw: bytes, indent: int):
+    """The places of an indented file that hold a list or a dictionary on a single line."""
+    doc, found, way, counts = json.loads(raw), set(), [], {}
+    for line in raw.decode().splitlines()[1:]:
+        depth, said = (len(line) - len(line.lstrip(" "))) // indent - 1, line.strip().rstrip(",")
+        if said in ("}", "]") or depth < 0:
+            continue
+        del way[depth:]
+        inside = doc
+        for k in way:
+            inside = inside[k]
+        if isinstance(inside, list):
+            k, value = counts[depth], said
+            counts[depth] += 1
+        else:
+            k, end = json.JSONDecoder().raw_decode(said)
+            value = said[end:].lstrip(": ")
+        way.append(k)
+        counts[depth + 1] = 0
+        if len(value) > 2 and value[0] in "{[":
+            path, x = [], doc
+            for k in way:
+                path.append(step(x, k))
+                x = x[k]
+            found.add(tuple(path))
+    return found
+
+
 def encode(path: Path, doc, raw: bytes, added, undo=()) -> bytes:
     """Write doc the way the file was already written. In an indented file every line that was
     there stays as it was, and each added entry and each mended value takes one line of its own,
-    so a diff shows exactly what arrived."""
+    so a diff shows exactly what arrived. One that an earlier patch wrote on a line stays on it."""
     compact = {"ensure_ascii": False, "separators": (",", ":")}
     if path.suffix != ".json":
         return msgpack_module().packb({"MigrationRoot": json.dumps(doc, **compact)}, use_bin_type=True)
@@ -100,8 +134,19 @@ def encode(path: Path, doc, raw: bytes, added, undo=()) -> bytes:
                 held[json.dumps(mark)] = json.dumps(entry, **compact)
                 home[kind][i] = mark
     indent = len(raw[2:]) - len(raw[2:].lstrip(b" "))
+    lines = on_one_line(raw, indent)
+
+    def keep(x, path):
+        for name, value, where in [(step(x, k), x[k], k) for k in (x if isinstance(x, dict) else range(len(x)))]:
+            if isinstance(value, (dict, list)) and path + (name,) in lines:
+                mark = f"@@kept:{len(held)}@@"
+                held[json.dumps(mark)] = json.dumps(value, **compact)
+                x[where] = mark
+            elif isinstance(value, (dict, list)):
+                keep(value, path + (name,))
+    keep(slim, ())
     text = json.dumps(slim, ensure_ascii=False, indent=indent)
-    for mark, line in held.items():
+    for mark, line in reversed(held.items()):                     # an entry before the values marked inside it
         text = text.replace(mark, line, 1)
     return (text + ("\n" if raw.endswith(b"\n") else "")).encode()
 
@@ -124,8 +169,8 @@ def holds(value, was):
 
 def mend(new, extra):
     """Apply the named changes to entries that were already there. keys gives each place its old
-    value and its new one; where a mend has a print instead, keys gives only the new ones, and the
-    print stands for every old value together. A new value of ABSENT takes the place away. Returns
+    value and its new one; where a mend has prints instead, keys gives only the new ones, and each
+    print stands for every old value together, as some earlier version left them. A new value of ABSENT takes the place away. Returns
     the undo record and the ids left alone because something in them is neither old nor new."""
     undo, left = [], []
     if "mends" not in extra:
@@ -141,7 +186,7 @@ def mend(new, extra):
         due = {k: now for k, now in wanted.items() if not holds(have[k], now)}
         if not due:
             continue
-        if fingerprint(have) != one["print"] if "print" in one else not all(holds(have[k], one["keys"][k][0]) for k in due):
+        if fingerprint(have) not in one["print"] if "print" in one else not all(holds(have[k], one["keys"][k][0]) for k in due):
             left.append(one["id"])
             continue
         for k, now in due.items():

@@ -2,7 +2,7 @@
 """The Zone patcher adds, and mends only what Zach named. Run: python3 tests/zones/deepened_zones_validation.py
 
 Works on temporary copies of this checkout's saves/. Needs msgpack.
-Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-23, 2026-12-31.
+Claude Code / session session_01XS3MrXotdYBaqrKqtcZUhm / 2026-12-23, 2026-12-31, 2027-01-01.
 """
 import contextlib
 import copy
@@ -449,8 +449,8 @@ class MerryDancersMadeAgain(unittest.TestCase):
         stays = copy.deepcopy(self.old)
         stays["spatialFields"] = []
         for one in self.extra["mends"]:
-            entry = next(e for e in d.lists(stays)[one["kind"]][0] if e[d.lists(stays)[one["kind"]][1]] == one["id"])
-            for key in one["keys"]:
+            entry = next((e for e in d.lists(stays)[one["kind"]][0] if e[d.lists(stays)[one["kind"]][1]] == one["id"]), None)
+            for key in one["keys"] if entry else ():                                # some mends are for what came later
                 where, name = d.slot(entry, key)
                 where.pop(name, None)
         lines = {line.rstrip(",") for line in self.path.read_text().splitlines()}
@@ -461,10 +461,49 @@ class MerryDancersMadeAgain(unittest.TestCase):
     def test_the_ice_is_last_and_a_touch_reaches_all_that_stands_near(self):
         self.patch()
         beings = self.load()["world"]["objects"]
-        self.assertEqual((beings[-1]["objectID"], len(beings)), ("merry.ice", 50))
+        self.assertEqual((beings[-1]["objectID"], len(beings)), ("merry.ice", 57))
         near = {o["objectID"] for o in beings if "merryTouch" in o["authoredProperties"]}
-        self.assertEqual({o["objectID"] for o in beings} - near, {"merry.sky", "merry.crystal"})
-        self.assertIn("merrySky", by_id(self.load())["merry.sky"]["authoredProperties"])
+        far = {o["objectID"] for o in beings if "merrySky" in o["authoredProperties"]}
+        self.assertEqual({o["objectID"] for o in beings} - near - far, {"merry.crystal"})
+        self.assertEqual(far, {"merry.sky"} | {f"merry.mountain.{key}" for key in ("horn", "spire", "west", "east", "southwest", "southeast")})
+
+    def as_first_remade(self):
+        kept = subprocess.run(["git", "show", f"2b8147e6b:saves/zones/{MERRY}/zone.json"], cwd=REPO, capture_output=True)
+        if kept.returncode:
+            self.skipTest("this clone does not reach 2b8147e6b")
+        self.path.write_bytes(kept.stdout)
+        return json.loads(kept.stdout)
+
+    def test_the_zone_of_new_years_eve_arrives_at_the_same_zone(self):
+        self.patch()
+        want = self.load()
+        old = self.as_first_remade()
+        self.patch()
+        got = self.load()
+        self.assertNotEqual(old, got)
+        for kind in ("objects", "materials", "spatialFields", "spatialRoot"):
+            a, b = ({e[key]: e for e in entries} for entries, key in (d.lists(want)[kind], d.lists(got)[kind]))
+            self.assertEqual(sorted(a), sorted(b), kind)
+            looks = lambda e: {k: v for k, v in e.items() if k != "authoredProperties"} | {"props": {k: v for k, v in e.get("authoredProperties", {}).items() if k != "mended_by"}}
+            self.assertEqual([k for k in a if looks(a[k]) != looks(b[k])], [], kind)
+        self.assertEqual(got["world"]["objects"][-1]["objectID"], "merry.ice")
+        self.assertEqual(got["spatialRoot"]["authoredProperties"]["view.farPlane"]["v"], 7000.0)
+        self.assertLess(len(self.path.read_text().splitlines()), len(json.dumps(got, indent=1).splitlines()) / 10)       # what stood on one line still does
+
+    def test_what_a_person_did_since_new_years_eve_is_theirs(self):
+        doc = self.as_first_remade()
+        sky, hour = next(m for m in doc["materials"] if m["name"] == "merry.sky"), next(f for f in doc["spatialFields"] if f["id"] == "merry.hour")
+        doc["spatialRoot"]["authoredProperties"]["view.farPlane"]["v"] = 1500.0
+        sky["environmentResponseExpr"] = {"input": "x", "pieces": [{"mathNode": d.zone_merry_dancers.vec3(0.0, 0.0, 1.0)}]}
+        hour["lightChroma"] = copy.deepcopy(sky["environmentResponseExpr"])
+        self.path.write_text(json.dumps(doc, indent=1))
+        said, _ = self.patch()
+        new = self.load()
+        self.assertEqual(next(m for m in new["materials"] if m["name"] == "merry.sky"), sky)
+        self.assertEqual(next(f for f in new["spatialFields"] if f["id"] == "merry.hour"), hour)
+        self.assertEqual(new["spatialRoot"], doc["spatialRoot"])
+        for oid in ("merry.sky", "merry.hour", "merry.moonlight"):
+            self.assertIn(f"{oid}: changed since, so left as it is", said)
 
 
 if __name__ == "__main__":

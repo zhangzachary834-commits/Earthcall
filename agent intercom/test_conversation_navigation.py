@@ -232,6 +232,10 @@ class NavigationTests(unittest.TestCase):
         self.write('docs/usage.md', '# Usage\n[Example](../examples/a.txt) and [build](../CMakeLists.txt).\n`nav link "response.md" "parent.md#section" --by "session"`\n')
         self.assertFalse(self.archive().issues)
 
+    def test_prose_caught_between_backticks_never_stops_the_archive(self):
+        self.write('docs/Stray.md', '# Stray\n\nAn unusual cobalt lantern. `' + 'a prose clause; ' * 40 + 'ends.md`\n')
+        self.assertEqual(self.archive().find('cobalt lantern', 2)[0]['path'], 'docs/Stray.md')
+
     def test_thread_metadata_does_not_become_a_chat(self):
         original=intercom.THREADS_DIR
         try:

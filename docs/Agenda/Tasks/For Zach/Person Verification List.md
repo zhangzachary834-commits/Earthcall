@@ -118,13 +118,13 @@ Rebuild and relaunch the app first. In short: (1) shiny white spots are gone, (2
 [What changed and what it cost](../Specific%20Tasks/Architecture%20and%20Ontology/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332/The_BRDF_and_the_y_up_floor_are_domain_nouns_in_the_render_channel_332.md). Claude Code / Claude Opus 5.6 / session `ddc10f9f-056c-4c86-a403-5ee7ced681c5` / 2026-12-23T18:06:28-08:00.
 ## Three Zones deepened
 
-Everything one session left for you: four Zones, then [the Garden Room's new look](#the-garden-room-dressed). **The Zones are not in your live app yet:** build Earthcall from the current checkout, quit it, run `python3 scripts/deepen_three_zones.py --apply`, then open it again. If you ran an earlier version, run it again: Celestial Zenith and The Merry Dancers were both remade on 2026-12-31. What was added and why: [the three](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md) and [The Merry Dancers](../Specific%20Tasks/Zones%20and%20Ourverse/The_Merry_Dancers/The_Merry_Dancers.md).
+Everything one session left for you: four Zones, then [the Garden Room's new look](#the-garden-room-dressed). **The Zones are not in your live app yet:** build Earthcall from the current checkout, quit it, run `python3 scripts/deepen_three_zones.py --apply`, then open it again. If you ran an earlier version, run it again: Celestial Zenith was remade on 2026-12-31, and The Merry Dancers then and again on 2027-01-01. What was added and why: [the three](../Specific%20Tasks/Zones%20and%20Ourverse/Three_Zones_Deepened/Three_Zones_Deepened.md) and [The Merry Dancers](../Specific%20Tasks/Zones%20and%20Ourverse/The_Merry_Dancers/The_Merry_Dancers.md).
 
 1. Each Zone looks right where you arrive, and as you walk and look up.
 2. Each Zone answers a click with light and sound.
 3. The first entry's hitch and the frame rate are bearable, or not.
 4. Celestial Zenith, remade as the hour before dawn, looks better to you than it did.
-5. [The Merry Dancers](#the-merry-dancers), remade, is a tapestry now and not quills, and beats the one you called the most insane.
+5. [The Merry Dancers](#the-merry-dancers), remade, is a tapestry now and not quills, its sky stands over you and not around you, its mountains are real, and it beats the one you called the most insane.
 6. Astra's Garden Room looks beautiful to you, and everything in it still works as it did.
 7. [Buttons stay in front of the world](#buttons-in-front-and-noise-that-draws), in every Zone.
 8. [Paintings take the size you give them](#paintings-of-any-size), and ink fills its cell.
@@ -156,18 +156,21 @@ Remade on 2026-12-31 at your word ("MAKE THEM LOOK EVEN BETTER"). [The design](.
 
 ### The Merry Dancers
 
-Remade on 2026-12-31 at your word, from your own feedback of November. [How it answers each thing you wrote](../Specific%20Tasks/Zones%20and%20Ourverse/The_Merry_Dancers/The_Merry_Dancers.md#how-it-answers-his-feedback). It needs a build from 2026-12-25 or later.
+Remade on 2026-12-31 at your word, from your own feedback of November ([how it answers each thing you wrote](../Specific%20Tasks/Zones%20and%20Ourverse/The_Merry_Dancers/The_Merry_Dancers.md#how-it-answers-his-feedback)), and on 2027-01-01 given [a sky that is not a dome, and real mountains](../Specific%20Tasks/Zones%20and%20Ourverse/The_Merry_Dancers/The_Merry_Dancers.md#the-sky-stands-up-and-the-mountains-are-land). It needs a build from 2026-12-25 or later.
 
 - [ ] After a fresh launch you arrive on snow at the edge of black ice, facing a house with lit windows. The whole sky is alight, and all of it hangs upside down in the ice.
 - [ ] Look at the curtains for a while. Are they one cloth with fine needles in it, or still quills? Is the dance slow enough to savour, and never still?
 - [ ] Click the ice in front of you, then wait seven seconds. It rings, a ring of light runs out, the dance dims, light climbs from the horizon, and the whole sky blooms and sings.
 - [ ] Click ice far out on the lake: it rings lower and longer. Click a tree, the lantern and the sky itself: each one calls the sky.
 - [ ] Listen, since nobody has yet. Say whether the ice and the sky are beautiful, and whether either is too loud or too quiet.
-- [ ] Fly up. The curtains no longer come nearer, as they did in the first version. Say if you miss flying in among them.
+- [ ] Fly over the lake to the Great Horn, the mountain straight ahead. It grows, turns its side to you and hides what is behind it, and the curtains over your head go by. Does it still feel like a dome anywhere?
+- [ ] Look at the mountains from the lake and then from close by. Are they glorious? You can pass through them, and a cliff is soft when you are right against it.
+- [ ] About eleven seconds after you enter, look up and right of the Great Horn: a falling star. Then look straight up for the Milky Way.
+- [ ] Above 900 metres the sky goes wrong, since nothing was made for an eye above the curtains. Say if you want to fly through them.
 
 ### Cost, in all four
 
-- [ ] Note the frame rate in each, and how long the first entry hitches. The first three went from nearly empty to full-screen fields, so expect a real drop. On the same software GPU, The Merry Dancers now costs about three times as much for each picture on arrival as its first version did, and the same looking up; the long pause at its first click should be nearly gone. Nothing was tuned for frame rate. On this session's software GPU, the remade Celestial Zenith is cheaper than the version before it: 17 s against 56 s to its first picture, then 0.3 to 0.8 s a frame against 1.0 to 1.6 s.
+- [ ] Note the frame rate in each, and how long the first entry hitches. The first three went from nearly empty to full-screen fields, so expect a real drop. On the same software GPU, The Merry Dancers of 2026-12-31 cost about three times as much for each picture on arrival as its first version did, and with real mountains it costs about two and a half times that again (2.0 s against 0.8 s here); looking up it is 0.5 s against 0.3 s. Nothing was tuned for frame rate. On this session's software GPU, the remade Celestial Zenith is cheaper than the version before it: 17 s against 56 s to its first picture, then 0.3 to 0.8 s a frame against 1.0 to 1.6 s.
 
 ### The Garden Room, dressed
 
@@ -206,7 +209,7 @@ These need a fresh build of Earthcall. [What was fixed](../Specific%20Tasks/Rend
 - [ ] In third person, in such a Zone, your nametag now shows through solids. Zones with fog already did this. Say if you would rather it hid behind them.
 - [ ] Your noise-bearing places (Northern Veil, any noise terrain) look as they did.
 
-*Claude Code · session `session_01XS3MrXotdYBaqrKqtcZUhm` · 2026-12-23; the Garden Room and the renderer fixes added 2026-12-24; Celestial Zenith and The Merry Dancers remade 2026-12-31; commissioned by Zach.*
+*Claude Code · session `session_01XS3MrXotdYBaqrKqtcZUhm` · 2026-12-23; the Garden Room and the renderer fixes added 2026-12-24; Celestial Zenith and The Merry Dancers remade 2026-12-31, The Merry Dancers' sky and mountains 2027-01-01; commissioned by Zach.*
 
 ## Atelier v2 (Law Line 2D Canvas Editor)
 
