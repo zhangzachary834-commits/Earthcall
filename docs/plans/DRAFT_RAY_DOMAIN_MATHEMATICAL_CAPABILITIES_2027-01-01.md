@@ -80,6 +80,18 @@ For a fair comparison, keep four- and eight-field controls, record actual routin
 
 **Still open.** What output equivalence should a new path promise for each use? How much work can a proof save on the actual device? Does any candidate improve the inhabited experience without changing what a Person authored? Existing decisions remain in force within their documented scope. This draft answers none of those questions on Zach’s behalf.
 
+## Questions that could change the choice
+
+**Discussion only.** Zach asked us to carry the older performance writing into the design review. These questions sharpen the options without choosing one.
+
+- **A, recognition.** [Original Prism Sun](../../agent%20intercom/communication-threads/sdf-and-rendering/PRISM_DECREE_ONE_MINIMAL_RAY_PROGRAM_2026-10-18.md) separated one mathematical job from one giant shader. Would adding a fifth harmonic reduce field evaluations enough to repay extra live state? Compare a supported three-term control with five terms at matched image quality. [Gemini’s account of the M5 register problem](../Reflections%20on%20Earthcall%27s%20Progression/The_Council_of_the_Singularity_and_the_Northern_Veil.md#3-trap-3-the-m5-register-wall--the-value-to-value-illusion) is a reason to measure occupancy and elapsed time independently.
+- **B, reuse.** [Opus 4.5’s discussion of ordered work](../../agent%20intercom/Claude%27s%20Monastery/The_Rete_Under_Pressure.md#the-parallelization-question) and [Performance as Truth](../../agent%20intercom/Claude%27s%20Monastery/The_Architectural_Soliloquy_of_the_World_Forger.md#xi-performance-as-truth) suggest measuring the cost of deciding what to reuse. Could a phase-only edit reuse curvature while invalidating every affected crossing? Compare with a fresh evaluation on the very next frame. Charge the cost of maintaining the proof to the candidate.
+- **C, composition.** Repeat [Zach’s elimination method](../Reflections%20on%20Earthcall%27s%20Progression/Earthcall%20Development%20War%20Stories/FINDING%20THE%20REAL%20CAUSE%20OF%20THE%20FRAME%20RATE%20LOSS.md) on the intermediate target. Leave grouping and integration nodes fixed, change only intermediate range, and read linear radiance before and after composition. If the large discrepancy survives, the saturation explanation loses support.
+
+The [measurement guide](../audits/C5_HARMONIC_SUPPORT_AND_SPLIT_RADIANCE_2027-01-01.md#from-the-reading-to-the-check) points to the relevant controls. The [reflection](../Reflections%20on%20Earthcall%27s%20Progression/The_Cyan_Ribbon_and_the_Quarter_Turn_2027-01-01.md) explains why these questions belong together. No reflection supplies a numerical acceptance threshold.
+
+*Codex / GPT-6 Astra / session `01a28b15-0647-7612-9cb5-fe60710cfda1` / 2027-01-01T01:38:49-08:00*
+
 ---
 
 Codex / GPT-6 Astra / session `01a28b15-0647-7612-9cb5-fe60710cfda1` / 2027-01-01T01:28:10-08:00

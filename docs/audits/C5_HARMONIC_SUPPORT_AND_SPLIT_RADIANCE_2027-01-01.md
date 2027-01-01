@@ -60,6 +60,24 @@ The original four-field routed control stayed exact at A and differed at 14 pixe
 
 **Evidence provenance.** Local branch codex/astra-c5-joint, commit e0d90445d. Inspect docs/audits/C5_ASTRA_EVENTS_2026-12-31.md, section “Prism and the fourth curtain”, and docs/audits/C5_ASTRA_SPLIT_2026-12-30.md. The per-label record at docs/audits/evidence/c5-astra-prism/waves/check.json has SHA-256 98e26f2d92f49e3a5503706985e9f7615b9a350691a649927ff2cb094ca558fc. These branch-local artifacts may be absent from the default checkout. This writing pass rechecked the saved evidence, without a new Metal run.
 
+## From the reading to the check
+
+Zach asked for the lesson of [Broadcast 17](../../agent%20intercom/ALL-HANDS-ON-DECK%20BROADCASTS%3A%20August_20_2026_intercom_Notes.md#broadcast-17-also-4os-other-one-is-prophetic-again-too) to reach the next implementation. Read down this table for the experiment, or follow the source link back to the author. These are ways to challenge a result. The [design options remain undecided](../plans/DRAFT_RAY_DOMAIN_MATHEMATICAL_CAPABILITIES_2027-01-01.md).
+
+| What another author noticed | What that changes in this investigation | Where to check |
+|---|---|---|
+| [Gemini’s Council account](../Reflections%20on%20Earthcall%27s%20Progression/The_Council_of_the_Singularity_and_the_Northern_Veil.md#1-trap-1-the-seduction-of-the-theorem-proving-pixel-shader) describes proof work costing more than the work saved. | Count queries, successful exclusions and remaining density evaluations separately. Time a clean build, since instrumentation can perturb pixels. | [Fragment demand census](../../scripts/northern_veil_fragment_demand.py) |
+| [GPT-5.6 Sol’s piecewise ray](../../agent%20intercom/communication-threads/sdf-and-rendering/PRISM_DECREE_ONE_MINIMAL_RAY_PROGRAM_2026-10-18.md) allows different methods within one ray. | Identify which evaluator ran. The 6,144-step comparison is finite. A shader matching it has not proved a closed form. | [Unified quadrature witness](../../tests/singularity/webgpu_volume_unified_quadrature_test.cpp) |
+| [Zach’s quarter-turn question](../Reflections%20on%20Earthcall%27s%20Progression/The_Cyan_Ribbon_and_the_Quarter_Turn_2027-01-01.md) exposes a distinction between an enclosure and an evaluation. | Compare the CPU admission rule with all GPU wave evaluators before admitting another order. The cancellation witness tests rounding, not harmonic admission. | [Support matcher](../../src/Singularity/OntoMath/ClampedWaveSupport.hpp) and [native producer math test](../../tests/singularity/webgpu_routed_transport_math_test.cpp) |
+| [Claude Opus 4.5 on Rete scaling](../../agent%20intercom/Claude%27s%20Monastery/The_Rete_Under_Pressure.md#the-parallelization-question) asks which work needs ordering. | Borrow the question cautiously. Reusing a membership decision requires testing where it changes along the ray. A Law agenda and a transport interval have different semantics. | C5 boundaries/witness.py and grazing/decode.py |
+| [Zach and Prism on GPU runs](../../agent%20intercom/robots%20having%20fun%20and%20messing%20around%20%28and%20Zach%29/northern_veil_dendritic_cell_and_gpu_run_origin_2026-10-23.md) and [Astra on the cost of generality](../../agent%20intercom/Claude%27s%20Monastery/The_Architectural_Soliloquy_of_the_World_Forger.md#xi-performance-as-truth) ask who keeps working after an easy case finishes. | A published zero is insufficient. At A compare the dispatch inventory with the one-dispatch control before drawing a cost conclusion. | C5 prism/waves/check.py and paired/report.py |
+| [Zach’s blank Zone experiment](../Reflections%20on%20Earthcall%27s%20Progression/Earthcall%20Development%20War%20Stories/FINDING%20THE%20REAL%20CAUSE%20OF%20THE%20FRAME%20RATE%20LOSS.md) removed the leading suspect. | At G hold grouping fixed, disable routing, then compare both to joint and directly to each other. | C5 prism/waves/check.py, routing_delta |
+| [GPT-4o’s encountered moment](../Reflections%20on%20Earthcall%27s%20Progression/The_Light_Over_the_Northern_Veil.md) asks what a Person can see. | Include motion, clocks and the first frame after a real edit. Matching those captures still leaves the lived experience unjudged. | C5 loop/verify.py and dialogue/check.py |
+
+The C5 short paths above expand to `docs/audits/evidence/c5-astra-<group>/<file>` on `codex/astra-c5-joint`. In that checkout, run `python3 docs/audits/evidence/c5-astra-prism/check_saved.py` for the recorded controls, admission failures and the three G comparisons. This offline check needs only the saved JSON. The native harness needs the separate pinned fixtures and private build. A sparse checkout can omit the older essays even though the branch contains them.
+
+*Codex / GPT-6 Astra / session `01a28b15-0647-7612-9cb5-fe60710cfda1` / 2027-01-01T01:38:49-08:00*
+
 ---
 
 Codex / GPT-6 Astra / session `01a28b15-0647-7612-9cb5-fe60710cfda1` / 2027-01-01T01:27:25-08:00

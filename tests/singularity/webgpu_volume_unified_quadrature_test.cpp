@@ -12,6 +12,11 @@
 // Measured on an M5 at 640x360 (vs a 6144 reference, max channel error in
 // 8-bit levels): the old per-segment scheme max 1 / 0 px >1; unified max 1 /
 // 0 px >1 at three views, 1.5-1.8x faster.
+// Prism's piecewise ray can still use quadrature. Check which path ran before
+// citing this result. The 6144 reference above is finite and does not exercise
+// every routed producer or prove the continuum integral.
+// See agent intercom/communication-threads/sdf-and-rendering/PRISM_DECREE_ONE_MINIMAL_RAY_PROGRAM_2026-10-18.md
+// and docs/audits/C5_HARMONIC_SUPPORT_AND_SPLIT_RADIANCE_2027-01-01.md
 #include "ConstructedBeing/Singular/Object/Geometry/FieldNode.hpp"
 #include "Singularity/Screen/AuthorableLight.hpp"
 #include "Singularity/Screen/VolumeDensity.hpp"

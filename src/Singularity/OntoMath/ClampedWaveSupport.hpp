@@ -87,6 +87,12 @@ inline std::optional<ClampedWaveSupport> clampedWaveSupport(const Piecewise* p){
     if(x.guard||x.call||x.fold||x.hasLo||x.hasHi||x.whereLEZero)return {};
     return clamped_wave_detail::search(x.mathNode.get(),0);
 }
+// Zach's quarter-turn question (C5). Swapping sin and cos can preserve the
+// curvature bound above while moving the roots. Before widening match(), compare
+// evalWave in every producer with the authored field. A refusal leaves support unknown.
+// See docs/Reflections on Earthcall's Progression/The_Cyan_Ribbon_and_the_Quarter_Turn_2027-01-01.md
+// and docs/audits/C5_HARMONIC_SUPPORT_AND_SPLIT_RADIANCE_2027-01-01.md (rejected trial).
+//
 // Necessary f32 regrouping guard for a supplied coordinate domain. The authored
 // (((z+w0)+w1)+w2) and the derived z+((w0+w1)+w2) can differ through rounding.
 // gamma_8 bounds their additive-tree discrepancy for the same wave values.

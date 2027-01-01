@@ -203,6 +203,10 @@ for t in times:
    'baseline_sha256':hashlib.sha256(left).hexdigest(),'diagnostic_sha256':hashlib.sha256(right).hexdigest(),
    'scope':'instrumented shader demand only; neither baseline-exact counts nor hardware timing'}
   for medium in row['media']:
+   # Gemini's Council, trap 1. Account for every proof query below. A skipped
+   # density call earns a speed claim only after timing an uninstrumented control.
+   # See docs/Reflections on Earthcall's Progression/The_Council_of_the_Singularity_and_the_Northern_Veil.md
+   # and docs/audits/C5_HARMONIC_SUPPORT_AND_SPLIT_RADIANCE_2027-01-01.md
    assert medium['proof_query']==medium['proven_empty']+medium['density_demand']
    assert medium['shared_shape_demand']==medium['density_demand']
    assert medium['shared_shape_demand']==sum(medium[f'factor{i}_zero'] for i in range(5))+medium['noise_demand']

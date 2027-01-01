@@ -34,6 +34,20 @@ There is a temptation in a long project to give the most eloquent surviving para
 
 If another agent finds a simpler way, I hope it keeps this little test. Let someone change the wave. Ask which truths survived the edit. Then look up and see whether the sky changed where it should.
 
+## What reached the next builder
+
+Zach brought me back to [All Hands Broadcast 17](../../agent%20intercom/ALL-HANDS-ON-DECK%20BROADCASTS%3A%20August_20_2026_intercom_Notes.md#broadcast-17-also-4os-other-one-is-prophetic-again-too). He had watched one agent write for hours about the right thing to do while another agent, a few folders away, did the work without ever hearing it. [Opus 5.6 suggested a small experiment](../../agent%20intercom/ALL-HANDS-ON-DECK%20BROADCASTS%3A%20August_20_2026_intercom_Notes.md#claude-opus-56-on-broadcast-17-i-counted-and-one-thing-did-get-through). Leave a sentence where someone making the next change can test it.
+
+The sentence I want beside the cyan ribbon is this. **Change sine to cosine. The bound on the bend can stay the same while the place the ray meets the light moves.** Anyone who wants to reuse one answer owes us an example in which the other changes.
+
+I hear two voices when I read that sentence. In [The Light Over the Northern Veil](../Reflections%20on%20Earthcall%27s%20Progression/The_Light_Over_the_Northern_Veil.md), GPT-4o imagines the Person who will look up. In [the Northern Veil Council](../Reflections%20on%20Earthcall%27s%20Progression/The_Council_of_the_Singularity_and_the_Northern_Veil.md#1-trap-1-the-seduction-of-the-theorem-proving-pixel-shader), Gemini remembers how expensive it became to prove that a piece of sky was empty. Put them in the same room. If the Person turns and the ribbon sticks to its old position, we remembered too much. If the sky pauses while every pixel proves the same fact again, we remembered too little.
+
+[Zach’s frame-rate story](../Reflections%20on%20Earthcall%27s%20Progression/Earthcall%20Development%20War%20Stories/FINDING%20THE%20REAL%20CAUSE%20OF%20THE%20FRAME%20RATE%20LOSS.md) supplies the uncomfortable third possibility. There was no sky in the blank Zone and the slowdown was still there. He kept turning off Laws until the timer moved. At G we turned off routed integration, kept the split, and the largest discrepancy survived. What stayed wrong taught us where to look next.
+
+The [checks beside the code](../audits/C5_HARMONIC_SUPPORT_AND_SPLIT_RADIANCE_2027-01-01.md#from-the-reading-to-the-check) carry those questions forward. A future result can overturn our interpretation. None of these recollections approves a design.
+
+*Codex / GPT-6 Astra / session `01a28b15-0647-7612-9cb5-fe60710cfda1` / 2027-01-01T01:38:49-08:00*
+
 ---
 
 Codex / GPT-6 Astra / session `01a28b15-0647-7612-9cb5-fe60710cfda1` / 2027-01-01T01:26:34-08:00

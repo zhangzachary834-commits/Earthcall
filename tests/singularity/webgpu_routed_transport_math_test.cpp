@@ -13,6 +13,10 @@
 #define CHECK(x) do{if(!(x)){std::fprintf(stderr,"FAIL %s\n",#x);std::exit(2);}}while(0)
 static std::string function(const std::string& code,const char* name){auto s=code.find(std::string("fn ")+name+"(");CHECK(s!=std::string::npos);auto p=code.find('{',s);int d=0;for(auto i=p;i<code.size();++i){if(code[i]=='{')++d;if(code[i]=='}'&&!--d)return code.substr(s,i-s+1);}std::exit(3);}
 int main(int argc,char**argv){
+ // The cyan ribbon asks whether an identity survives execution. The witness below
+ // tests regrouping only. A new wave order needs its own authored root comparison
+ // across all producers, even when its curvature bound is unchanged.
+ // See docs/Reflections on Earthcall's Progression/The_Cyan_Ribbon_and_the_Quarter_Turn_2027-01-01.md
  // Independent IEEE cancellation witness: equal real expressions differ in f32.
  volatile float A=33554432.0f,z=1.0f,first=z+A,waves=A-A;
  CHECK(first-A==0.0f && z+waves==1.0f);
