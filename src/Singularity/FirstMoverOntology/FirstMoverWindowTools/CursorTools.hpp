@@ -42,7 +42,7 @@ private:
     Object* pickObjectAtCursor3D(Core::Engine& engine) const;
 
     // Apply currently selected law to selected objects (hooked via UI)
-    void applyLawToSelection(int lawId);
+    void applyLawToSelection(const std::string& lawId);
 };
 
 

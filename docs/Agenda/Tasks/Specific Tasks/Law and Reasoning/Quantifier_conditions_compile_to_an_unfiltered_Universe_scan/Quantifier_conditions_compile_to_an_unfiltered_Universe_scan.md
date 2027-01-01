@@ -40,3 +40,14 @@ anything. `cmake --build build --target lag` with a world holding a purely quant
 Then give quantifiers a real index. Formation Rete's Layer 0 (Categories as authored
 Formations replacing the implicit `couldApplyTo` vocabulary filter) is the intended home:
 a quantifier ranging over a `BeingKind` is a Category query wearing a loop.
+
+
+## Preserved Agenda entry 618
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **`ForAny`/`ForAll` compile to an unfiltered Universe scan** — measured 2026-09-09 (Formation Rete rung 1): real but not dominant (~5.5x an equivalent `Compare` at 320 beings), and **not removable by indexing** since the cost is in the per-subject re-evaluation `applyTo` must do for safety; the memo that would fix it is blocked on incomplete property-write coverage. → [full task](Specific%20Tasks/Law%20and%20Reasoning/Quantifier_conditions_compile_to_an_unfiltered_Universe_scan/Quantifier_conditions_compile_to_an_unfiltered_Universe_scan.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

@@ -624,3 +624,14 @@ Zone's identifier/name split is credited to Zach directly: seeing the live conso
 output and being asked whether to pursue it, he answered without hesitation —
 "Yes Zone should absolutely have a real identifier/name split. Its a Singular" —
 naming both the fix and its ontological grounding in one sentence.
+
+
+## Preserved Agenda entry 180
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **Zone identity store silently regressed authored fields (2026-09-07)** — done: a Zone's per-identity snapshot (`saves/zones/<id>/`) won on the WHOLE object, so a field the World authored after that snapshot (faceColors, most visibly) fell back to a hardcoded default instead of the World's value. Now merges per object, per field. → [full task](Specific%20Tasks/Zones%20and%20Ourverse/Zone_identity_store_field_level_merge/Zone_identity_store_field_level_merge.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

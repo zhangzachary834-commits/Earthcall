@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <cstdint>
 #include <vector>
 #include <unordered_map>
 #include <memory>
@@ -120,9 +121,17 @@ public:
     void addObject(std::shared_ptr<Object> obj);
     bool removeObject(Object* obj);
     bool removeObjectById(const std::string& identifier);
+    void clearOwnedObjects();
+    bool containsBeing(const Singular& being) const;
     const std::vector<std::shared_ptr<Object>>& objects() const { return _objects; }
     const std::vector<std::shared_ptr<Object>>& getOwnedObjects() const { return _objects; }
-    std::vector<std::shared_ptr<Object>>& getOwnedObjectsMutable() { return _objects; }
+    // Compatibility projection only. Like the former raw vector assignment,
+    // this does not edit Formation membership or queue global adds/removals.
+    void replaceObjectProjection(std::vector<std::shared_ptr<Object>> objects);
+    std::uint64_t objectRosterRevision() const noexcept { return _rosterRevision.value; }
+    std::vector<std::shared_ptr<Object>> takePendingGlobalAdds();
+    std::vector<std::weak_ptr<Object>> takePendingGlobalRemovals();
+    void clearPendingGlobalSync();
     struct UpdateTiming {
         double groundScanMs = 0.0;
         double rotationMs = 0.0;
@@ -203,6 +212,14 @@ public:
     void addSpatialField(std::shared_ptr<geom::FieldNode> field);
     void clearAdditionalSpatialFields();
 
+    // Mechanical lifetime custody for ordinary authored Singulars which have
+    // no Object/field storage slot. Membership is visible in the Formation;
+    // storage does not confer ontological ownership or governance.
+    const std::vector<std::shared_ptr<Singular>>& storedSingulars() const { return _storedSingulars; }
+    bool retainSingular(std::shared_ptr<Singular> being);
+    void clearStoredSingulars();
+    std::shared_ptr<PropertyList> propStoredSingulars() const;
+
 protected:
     void buildProperties() override;
 
@@ -227,7 +244,22 @@ private:
     Deletability _deletable;
     Formation _joys;
     std::string _ownerId;
+    // Kernel-only validation evidence for the ordered pointer sequence.
+    // Never serialized or used as a Person's location or permission. A move
+    // invalidates both addresses instead of importing the source counter.
+    struct RosterRevision {
+        std::uint64_t value=0;
+        RosterRevision()=default;
+        RosterRevision(RosterRevision&& src) noexcept { ++src.value; }
+        RosterRevision& operator=(RosterRevision&& src) noexcept {
+            ++value;
+            ++src.value;
+            return *this;
+        }
+    } _rosterRevision;
     std::vector<std::shared_ptr<Object>> _objects;
+    std::vector<std::shared_ptr<Object>> _pendingGlobalAdds;
+    std::vector<std::weak_ptr<Object>> _pendingGlobalRemovals;
     float _accumulator = 0.0f;
     // Kernel performance instrumentation — sub-phase tick telemetry beneath the Law system.
     UpdateTiming _lastUpdateTiming;
@@ -238,6 +270,7 @@ private:
     
     std::shared_ptr<geom::FieldNode> _spatialRootObject;
     std::vector<std::shared_ptr<geom::FieldNode>> _additionalSpatialFields;
+    std::vector<std::shared_ptr<Singular>> _storedSingulars;
 
 public:
     Formation& formation() { return _formation; }

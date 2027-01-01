@@ -4,6 +4,7 @@
 #include "ConstructedBeing/Singular/Object/Geometry/SmoothSurface.hpp" // geom::TessMesh
 
 #include <cstdint>
+#include <cmath>
 #include <string>
 #include <utility>
 #include <vector>
@@ -44,6 +45,19 @@ public:
     struct FrameStats {
         uint32_t drawCalls = 0;
         uint32_t meshDrawCalls = 0;
+        // How many of those drew fully opaque surfaces, with blending off.
+        uint32_t meshSolidDrawCalls = 0;
+        // Authored mesh receiver-program observability. Pipeline compilation is
+        // structural; Bind/numeric values belong to parameter uploads.
+        uint32_t meshProgramCompiles = 0;
+        uint32_t meshProgramCacheHits = 0;
+        uint32_t meshProgramRefusals = 0;
+        std::string meshLastProgramRefusal;
+        size_t meshParameterBytesUploaded = 0;
+        // Meshes do not yet own a representation-independent scene visibility
+        // query. When authored visibility is requested, direct source-set
+        // transport is skipped rather than silently substituting V=1.
+        uint32_t meshVisibilityUnknownDirectSkips = 0;
         uint32_t sdfDrawCalls = 0;
         uint32_t trianglesDrawn = 0;
         size_t   vramAllocatedBytes = 0;
@@ -66,11 +80,39 @@ public:
         // Volumetric V0 observability. Density time belongs to per-medium
         // instance data, so advancing only t must hit the memo and never
         // regenerate the authored density shader.
+        uint32_t volumeRoutedSets = 0; // compute dispatched, not a claimed accepted-ray count
+        uint32_t volumeRoutedPixels = 0;
+        uint64_t volumeRoutedWorkingSetBytes = 0; // allocated descriptor bytes, not measured traffic
         uint32_t volumeProgramCompiles = 0;
+        // Kernel diagnostics: compiler repairs, resident data transfers and
+        // CPU preparation are distinct from delayed GPU execution samples.
+        uint32_t volumeLowerings = 0;
+        uint32_t volumeRepairedNodes = 0;
+        size_t volumeParameterBytesUploaded = 0;
+        size_t volumeProofBytesUploaded = 0;
+        float volumeCpuPrepareMs = 0.0f;
         uint32_t volumeProgramCacheHits = 0;
         uint32_t volumeProgramRefusals = 0;
         std::string volumeLastProgramRefusal;
         size_t volumeWgslBytesGenerated = 0;
+        // Zero-density proofs (Rendering::VolumeZeroProof): builds this frame
+        // (each is cached by density revision), and the proven/total cells of
+        // the media drawn this frame.
+        uint32_t volumeZeroProofBuilds = 0;
+        uint32_t volumeZeroProofCellsProven = 0;
+        uint32_t volumeZeroProofCellsTotal = 0;
+        // Rung 2f-native support certificates: payload builds this frame (cached
+        // by density revision × extent) and the enabled killers of drawn media.
+        uint32_t volumeSupportCertificateBuilds = 0;
+        uint32_t volumeSupportCertificateKillers = 0;
+        uint32_t volumeSupportCertificateEligibleMedia = 0;   // media whose certificates are attached
+        uint32_t volumeSupportCertificateClosedKillers = 0;   // of those killers, Rung 2b closed forms
+        // Measured eligibility (auto mode): hidden timing renders run after this
+        // frame's submit, the compiles they caused, and media the estimate admitted
+        // whose certificates the device measurement then vetoed.
+        uint32_t volumeSupportCertificateProbeRenders = 0;
+        uint32_t volumeSupportCertificateProbeCompiles = 0;
+        uint32_t volumeSupportCertificateMeasuredVetoes = 0;
         // Conservative SDF range-proxy observability. A build is revision-bound;
         // an applied draw used a strictly smaller proved-may-contain-zero proxy;
         // a culled draw was proved to contain no zero set at all.
@@ -89,6 +131,9 @@ public:
         bool     gpuMainPassTimingSupported = false;
         bool     gpuMainPassTimingValid = false;
         float    gpuMainPassMs = 0.0f;
+        bool     gpuVolumePassTimingValid = false;
+        float    gpuVolumePassMs = 0.0f;
+        uint64_t gpuTimingSampleFrame = 0;
     };
 
     const FrameStats& frameStats() const { return _frameStats; }
@@ -212,10 +257,10 @@ public:
     double volumeDensityTemporalCoordinate() const { return _volumeDensityTemporalCoordinate; }
     double volumeDensityTemporalDelta() const { return _volumeDensityTemporalDelta; }
 
-    // Rung 7: when a Zone owns two or more radiant FieldNodes, Screen projects
-    // them together instead of forcing one source AST to enumerate the world.
-    // One-source worlds intentionally keep using the historical scalar setters
-    // above, making the one-element sum an exact compatibility path.
+    // Rung 7: Screen projects the ordered admitted radiant FieldNode set
+    // independently of source count. One authored source is the one-element sum
+    // and therefore uses the same source-set compiler/runtime buffer as N sources.
+    // Historical scalar setters above remain an explicit zero-set compatibility lane.
     void setRadianceSources(std::vector<Rendering::RadianceSourceBinding> sources,
                             uint64_t revision) {
         _radianceSources = std::move(sources);
@@ -273,9 +318,54 @@ public:
     // V=1 an exact compatibility mode and lets transport change at runtime
     // without regenerating source WGSL or mutating any source AST. The default
     // remains false until Screen can truthfully query the complete scene, not
-    // merely the SDF geometry owned by the currently executing pipeline.
+    // merely the SDF geometry owned by the currently executing pipeline. A mesh
+    // cannot answer at all yet, so asking makes it skip direct light, not guess.
     void setRadianceVisibilityEnabled(bool on) { _radianceVisibilityEnabled = on; }
     bool radianceVisibilityEnabled() const { return _radianceVisibilityEnabled; }
+
+    // Zero-density proof: skip evaluating a medium's density in cells where
+    // OntoMath interval arithmetic proved it can never be positive. Such a
+    // sample contributes nothing, so the image is unchanged; the switch exists
+    // so witnesses can A/B the exact path against the proven one.
+    void setVolumeZeroProofEnabled(bool on) { _volumeZeroProofEnabled = on; }
+    bool volumeZeroProofEnabled() const { return _volumeZeroProofEnabled; }
+
+    // Ray-domain transport Rung 2f-native: per-medium support certificates
+    // (Rendering::deriveVolumeSupportCertificates) let the marcher jump over
+    // samples whose density a Lipschitz-certified killer forces to <= 0. OFF by
+    // default: its device tolerance is declared, not proved, for Metal Fast
+    // mode (see kVolumeSupportDeviceTolerance); witnesses A/B it per backend.
+    // Experimental feature-branch transport; unsupported sets/rays retain Current.
+    void setVolumeRoutedTransportEnabled(bool on) { _volumeRoutedTransportEnabled = on; }
+    bool volumeRoutedTransportEnabled() const { return _volumeRoutedTransportEnabled; }
+    void setVolumeSupportCertificatesEnabled(bool on) { _volumeSupportCertificatesEnabled = on; }
+    bool volumeSupportCertificatesEnabled() const { return _volumeSupportCertificatesEnabled; }
+    // Auto eligibility (default on): within an enabled lane, a medium gets its
+    // certificates only where the Kernel's cost estimate says they pay
+    // (Rendering::estimateVolumeSupportCertificateGain). Off = every medium (A/B).
+    void setVolumeSupportCertificatesAutoEligibility(bool on) { _volumeSupportCertificatesAutoEligibility = on; }
+    bool volumeSupportCertificatesAutoEligibility() const { return _volumeSupportCertificatesAutoEligibility; }
+
+    // Volume quadrature resolution: samples a medium receives across its own
+    // chord along a ray (overlapping media share the finest present; see the
+    // unified quadrature in SdfWgsl's compileVolumeSet). Formerly a literal 96
+    // in the shader. It reaches the GPU as a uniform, so changing it never
+    // recompiles. Clamped to [1, 8192]: a 12288 reference render produced
+    // saturated nonsense on Metal on 2026-10-09, not yet explained.
+    void setVolumeSamplesPerChord(int samples) {
+        _volumeSamplesPerChord = samples < 1 ? 1 : (samples > 8192 ? 8192 : samples);
+    }
+    int volumeSamplesPerChord() const { return _volumeSamplesPerChord; }
+
+    // Authored ScreenChannel input mirrored beneath the Kernel boundary.
+    // A positive budget removes the uncertified opacity cutoff. Until a tail
+    // proof is available, every accepted sample is evaluated. Unknown proofs
+    // must never restore that cutoff. Zero preserves the compatibility image.
+    void setVolumeOutputErrorBudget(double budget) {
+        _volumeOutputErrorBudget = std::isfinite(budget) && budget > 0.0
+            ? (budget < 1.0 / 255.0 ? budget : 1.0 / 255.0) : 0.0;
+    }
+    double volumeOutputErrorBudget() const { return _volumeOutputErrorBudget; }
 
     // The object-to-world transform, as a stack. setModel replaces it outright;
     // pushModel/popModel compose a child transform onto its parent for the nested
@@ -384,6 +474,9 @@ public:
     // that every 2D overlay used to repeat by hand. end2D restores the 3D camera
     // from the last setCamera. Calls do not nest.
     //
+    // What is drawn inside stands in front of every solid drawn before it. A
+    // backend that queues solids must record them before the bracket opens.
+    //
     // THE UNIT IS WINDOW POINTS — pass glfwGetWindowSize, not
     // glfwGetFramebufferSize. This is a contract, not a preference: `x2D`/`y2D`
     // on a 2D being are picked against glfwGetCursorPos, which reports window
@@ -411,6 +504,15 @@ public:
     // frame (the brush canvas), so backends upload per draw rather than caching.
     virtual void drawImage2D(const uint8_t* rgba, uint32_t width, uint32_t height,
                              const glm::vec4& rect, const glm::vec4& tint) = 0;
+
+    // Irreducible Screen act: sample an authored field at physical framebuffer
+    // centres. Backends must realize it or refuse, never substitute a Shape,
+    // texture or CPU image. A null temporal coordinate leaves t unbound.
+    virtual bool drawScreenForm(const OntoMath::Piecewise&, const OntoMath::Piecewise*,
+                                uint32_t, uint32_t, const double*, std::string& reason) {
+        reason = "direct Screen fields require the WebGPU backend";
+        return false;
+    }
 
     // -----------------------------------------------------------------------
     // Persistent textures — the per-face albedo the Face Brush paints. Unlike
@@ -476,6 +578,12 @@ private:
     std::vector<Rendering::RadianceSourceBinding> _radianceSources;
     uint64_t _radianceSourcesRevision = 0;
     bool _radianceVisibilityEnabled = false;
+    bool _volumeZeroProofEnabled = true;
+    bool _volumeRoutedTransportEnabled = true; // Zach, direct branch-default authorization 2026-10-28
+    bool _volumeSupportCertificatesEnabled = false;
+    bool _volumeSupportCertificatesAutoEligibility = true;
+    int _volumeSamplesPerChord = 96;
+    double _volumeOutputErrorBudget = 0.0;
     std::vector<Rendering::VolumeDensityBinding> _volumeDensitySources;
     uint64_t _volumeDensitySourcesRevision = 0;
     Rendering::RenderedFieldSemanticObserver _renderedFieldObserver;

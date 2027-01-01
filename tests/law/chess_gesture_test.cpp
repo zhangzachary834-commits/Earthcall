@@ -8,8 +8,6 @@
 #include "Singularity/Screen/ScreenChannel.hpp"
 #include "Singularity/TransferPolicy.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/ECA.hpp"
-#include "ZonesOfEarth/Physics/DefaultPhysicsLaws.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -147,13 +145,6 @@ int main() {
     Singularity::Input::LocomotionChannel::syncRegister(harness.lawManager);
     Singularity::Input::syncRegisterControlPatterns(harness.lawManager, categories, harness.player);
     Singularity::Screen::ScreenChannel::syncRegister(harness.lawManager);
-    for (const auto& law : Physics::createDefaultPhysicsLaws()) {
-        law->setEnabled(!Physics::getLegacyEngineEnabled());
-        harness.lawManager.add(law);
-        if (law->activation() == Law::Activation::OnEvent) {
-            harness.lawManager.bindTrigger(law->getIdentifier(), law->ecaLoop().eventType);
-        }
-    }
     Singularity::Core::syncRegisterCreatorTools(harness.lawManager, harness.player);
 
     harness.loadWorld(filename);

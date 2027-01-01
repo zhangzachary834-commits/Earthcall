@@ -302,14 +302,39 @@ int main() {
             for (const auto& r : f.reads) assert(r.satisfying.isTop());
         }
 
-        // Overlaps consults machinery this walk cannot name, so the whole
-        // law's reads go opaque rather than half-enumerated. So does an
-        // UNTYPED Related, whose Rete node wakes on every state fact.
+        // Dynamic Overlaps (`@event.object`) stays locally fail-open while
+        // still declaring known subject spatial dependencies; static Overlaps
+        // (`wall-cube`) is fully legible without poisoning unrelated paths.
         {
             Prophetic::LawFacts f;
             f.lawId = "toucher";
             Prophetic::analyzeCondition(ConditionNode::overlaps("@event.object"), f);
             assert(f.opaqueReads);
+            assert(f.readNames.count("position"));
+            assert(f.readRoots.count("shape"));
+        }
+        {
+            Prophetic::LawFacts f;
+            f.lawId = "toucher-static";
+            Prophetic::analyzeCondition(ConditionNode::overlaps("wall-cube"), f);
+            assert(!f.opaqueReads);
+            assert(f.readNames.count("position"));
+            assert(f.readNames.count("rotation"));
+            assert(f.readRoots.count("shape"));
+            assert(f.readRoots.count("field"));
+            assert(f.readRoots.count("patch"));
+
+            auto staticOverlapLaw = std::make_shared<Law>("toucher-static-law");
+            staticOverlapLaw->setLawIdentifier("toucher-static-law");
+            staticOverlapLaw->setConditionModel(ConditionNode::overlaps("wall-cube"));
+            Prophetic::Index idx;
+            idx.rebuild({staticOverlapLaw});
+            assert(idx.complete());
+            assert(idx.anyConditionReads("position"));
+            assert(idx.anyConditionReads("position.y"));
+            assert(idx.anyConditionReads("shape.r"));
+            assert(idx.anyConditionReads("field.blend"));
+            assert(!idx.anyConditionReads("hp"));
         }
         {
             Prophetic::LawFacts f;

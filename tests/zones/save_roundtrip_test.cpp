@@ -29,6 +29,7 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -121,17 +122,17 @@ int main() {
               !mgr.getSaveLoadState().lastSaveReport.empty(),
           "saveStateWithLog wrote a report and did not refuse");
 
-    const auto ecformPath = sandbox / "worlds" / "roundtrip_world.ecform";
+    const auto sessionPath = sandbox / "worlds" / "roundtrip_world.ecsave";
     const auto legacyEcformPath = sandbox / "worlds" / "legacy_player_body.json";
-    check(std::filesystem::exists(ecformPath), "Save As writes the .ecform semantic file");
+    check(std::filesystem::exists(sessionPath), "Save As writes the .ecsave semantic file");
 
     // Invariant 4 (Sol, agent intercom "Basic Pixel Changer Zone Identity
     // Bug 9-7-26", 2026-09-09): saveStateWithLog commits matter under a
-    // content-addressed generation name coupled to the .ecform's own
+    // content-addressed generation name coupled to the .ecsave's own
     // "matterGeneration" metadata, not a fixed "<stem>.ecmatter" name.
     std::filesystem::path ecmatterPath;
     {
-        nlohmann::json genJ = SaveSystem::readSaveData(ecformPath.string());
+        nlohmann::json genJ = SaveSystem::readSaveData(sessionPath.string());
         const std::string snapshotId = genJ.value("matterGeneration", nlohmann::json{}).value("snapshotId", std::string{});
         check(!snapshotId.empty(), "Save As names a matterGeneration");
         ecmatterPath = sandbox / "worlds" / ("roundtrip_world." + snapshotId + ".ecmatter");
@@ -143,7 +144,7 @@ int main() {
           "Save As writes Home under saves/homes/, not as a Zone file");
 
     {
-        nlohmann::json j = SaveSystem::readSaveData(ecformPath.string());
+        nlohmann::json j = SaveSystem::readSaveData(sessionPath.string());
         check(j.contains("objects") && j["objects"].is_array() && j["objects"].size() == 3,
               "top-level objects array keeps all three spawns (not skip-2)");
         std::size_t zoneObjs = 0;
@@ -181,15 +182,31 @@ int main() {
         ++rows;
         listedPath = w.path;
     }
-    check(rows == 1, "ecform and ecmatter of one stem are one list row");
+    check(rows == 1, "ecsave and ecmatter of one stem are one list row");
     check(listedPath.size() >= 7 &&
-              listedPath.compare(listedPath.size() - 7, 7, ".ecform") == 0,
-          "the list prefers the semantic .ecform");
+              listedPath.compare(listedPath.size() - 7, 7, ".ecsave") == 0,
+          "the list prefers the semantic .ecsave");
 
     player.position() = glm::vec3(100.0f, 0.0f, 100.0f);
     camera.pos = glm::vec3(0.0f, 0.0f, 0.0f);
     worldTime = 0.0;
-    mgr.loadState(ecformPath.string(), ctx);
+    // Per-Zone serialization pathway proof 6 (Claude Sonnet 5.5, 2026-10-07):
+    // legacy session files stay readable and are NEVER rewritten merely by
+    // being loaded. Snapshot the bytes of the session trio, load, compare.
+    const auto slurpBytes = [](const std::filesystem::path& path) {
+        std::ifstream in(path, std::ios::binary);
+        return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    };
+    const std::string sessionBefore = slurpBytes(sessionPath);
+    const std::string matterBefore = slurpBytes(ecmatterPath);
+    const std::string legacyBefore = slurpBytes(legacyEcformPath);
+    mgr.loadState(sessionPath.string(), ctx);
+    check(!sessionBefore.empty() && slurpBytes(sessionPath) == sessionBefore,
+          "loading a session leaves its .ecsave byte-identical");
+    check(!matterBefore.empty() && slurpBytes(ecmatterPath) == matterBefore,
+          "loading a session leaves its .ecmatter byte-identical");
+    check(!legacyBefore.empty() && slurpBytes(legacyEcformPath) == legacyBefore,
+          "loading a session leaves other legacy world files untouched");
 
     check(countId(mgr, "first-spawned") == 1, "load restores the first spawned being");
     check(countId(mgr, "second-spawned") == 1, "load restores the second spawned being");
@@ -211,13 +228,13 @@ int main() {
           "legacy playerBody remains readable after the writer retires");
 
     player.position() = glm::vec3(50.0f, 0.0f, 50.0f);
-    mgr.loadState(ecformPath.string(), ctx);
+    mgr.loadState((sandbox / "worlds" / "roundtrip_world.ecform").string(), ctx);
     check(countId(mgr, "first-spawned") == 1 &&
               countId(mgr, "second-spawned") == 1 &&
               countId(mgr, "third-spawned") == 1,
-          "loading the .ecform twin restores the same three beings");
+          "loading through the old .ecform path restores the same three beings");
     check(glm::distance(player.position(), camera.pos - glm::vec3(0.0f, eyeH, 0.0f)) < 1e-3f,
-          "Person is settled after an .ecform load too");
+          "Person is settled after an old-path load too");
 
     mgr.switchTo(1);
     check(mgr.active().name() == "Home", "switched to Home before the second save");

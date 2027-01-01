@@ -132,7 +132,7 @@ Backus (the inventor of Fortran) argued that standard programming languages are 
 
 
 ## Addendum: Jules Integration Reflection
-*(Added by Jules, GPT-4o-2024-11-20, session 15173623694285152243)*
+*(Added by Jules; Google Gemini via the Jules harness, exact routed model unexposed by the platform; the original `GPT-4o-2024-11-20` self-identification was erroneous; session 15173623694285152243)*
 
 Earthcall’s architecture emphasizes **End-to-End Coherence** and **First Mover Authoring**, insisting that the environment should be fully authorable and coherent without hidden black boxes (as detailed in [NO_BLACK_BOX.md](../../architecture/ontology/NO_BLACK_BOX.md) and [FIRST_MOVER_AUTHORING.md](../../architecture/law/FIRST_MOVER_AUTHORING.md)).
 

@@ -1,0 +1,254 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-conservatory-archive-chess",
+  "injected_by": "Antigravity / Gemini Helium / session e1346ea7-7d86-4945-8831-01e3e33dd09a / 2026-12-23 Chess Conservatory authoring",
+  "law": {
+    "id": "law-conservatory-archive-chess",
+    "name": "archive-chess-folio-atomically",
+    "enabled": true,
+    "activation": 0,
+    "scope": 1,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 8,
+      "otherId": "folio.chess"
+    },
+    "actionModel": {
+      "kind": 5,
+      "afterWrite": [
+        {
+          "kind": 5,
+          "bindTogether": [
+            {
+              "kind": 8,
+              "path": "@folio.chess.turn",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@state.chess.turn",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess.selectionActive",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@state.chess.selectionActive",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess.selectedX",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@state.chess.selectedX",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess.selectedY",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@state.chess.selectedY",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess.sourceZone",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@exhibit.chess.sourceZone",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess.boardRank",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@exhibit.chess.boardRank",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess.boardFiles",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@exhibit.chess.boardFiles",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess.boardLevels",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@exhibit.chess.boardLevels",
+                  "mode": "copy"
+                }
+              }
+            },
+            {
+              "kind": 8,
+              "path": "@folio.chess.epistemicDisclosure",
+              "function": {
+                "input": "x",
+                "pieces": [
+                  {
+                    "mathNode": {
+                      "op": 1,
+                      "var": "_cell_src"
+                    }
+                  }
+                ]
+              },
+              "bindings": {
+                "_cell_src": {
+                  "path": "@exhibit.chess.epistemicDisclosure",
+                  "mode": "copy"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": 5,
+          "children": [
+            {
+              "kind": 1,
+              "path": "@folio.chess.folioRevision",
+              "operand": {
+                "t": "int",
+                "v": 1
+              }
+            },
+            {
+              "kind": 0,
+              "path": "@folio.chess.hasSnapshot",
+              "operand": {
+                "t": "bool",
+                "v": true
+              }
+            },
+            {
+              "kind": 10,
+              "eventType": "folio-archived",
+              "publishSubject": "folio.chess"
+            }
+          ]
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "archive-chess-folio"
+  ]
+}

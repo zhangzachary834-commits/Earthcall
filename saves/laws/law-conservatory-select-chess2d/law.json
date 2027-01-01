@@ -1,0 +1,63 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-conservatory-select-chess2d",
+  "injected_by": "Antigravity / Gemini Helium / session e1346ea7-7d86-4945-8831-01e3e33dd09a / 2026-12-23 Chess Conservatory authoring",
+  "law": {
+    "id": "law-conservatory-select-chess2d",
+    "name": "select-exhibit-chess2d",
+    "enabled": true,
+    "activation": 0,
+    "scope": 1,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 8,
+      "otherId": "curator.desk"
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 0,
+          "path": "@curator.desk.activeVariant",
+          "operand": {
+            "t": "int",
+            "v": 1
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@curator.desk.activeLabel",
+          "operand": {
+            "t": "string",
+            "v": "Chess2D (8x8 Screen-Space 2D)"
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@conservatory.registry.activeSourceZone",
+          "operand": {
+            "t": "string",
+            "v": "Chess2D"
+          }
+        },
+        {
+          "kind": 10,
+          "eventType": "exhibit-selected",
+          "publishSubject": "exhibit.chess2d"
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "select-exhibit-chess2d"
+  ]
+}

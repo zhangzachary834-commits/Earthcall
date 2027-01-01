@@ -1,0 +1,112 @@
+{
+  "identifier": "law-zenith-star-sing",
+  "injected_by": {
+    "agent": "Claude Code",
+    "session": "session_01XS3MrXotdYBaqrKqtcZUhm",
+    "timestamp": "2026-12-23T15:30:00-08:00"
+  },
+  "authors": [
+    "Zach"
+  ],
+  "law": {
+    "id": "law-zenith-star-sing",
+    "name": "Celestial Zenith: touch one star and it sings",
+    "enabled": true,
+    "authority": 0,
+    "activation": 0,
+    "scope": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "Zach"
+    ],
+    "conditionSubjects": [],
+    "targets": [],
+    "applicationLog": [],
+    "conditionModel": {
+      "kind": 0,
+      "path": "zenithSinger",
+      "op": 0,
+      "operand": {
+        "t": "bool",
+        "v": true
+      }
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 18,
+          "path": "acoustic.frequency",
+          "input": "acoustic.amplitude",
+          "propertyName": "sine"
+        },
+        {
+          "kind": 8,
+          "path": "@zenith.heavens.song.sungAt",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "t"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@zenith.heavens.song.origin.x",
+          "bindings": {
+            "a": "position.x"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "a"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@zenith.heavens.song.origin.z",
+          "bindings": {
+            "a": "position.z"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "a"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": [
+      {
+        "entityA": "law-zenith-star-sing",
+        "entityB": "Zach",
+        "type": "authored-by",
+        "directed": true,
+        "weight": 1.0,
+        "events": []
+      }
+    ]
+  },
+  "triggers": [
+    "object-clicked"
+  ]
+}

@@ -1,0 +1,282 @@
+{
+  "identifier": "law-cavern-crystal-bloom",
+  "injected_by": {
+    "agent": "Claude Code",
+    "session": "session_01XS3MrXotdYBaqrKqtcZUhm",
+    "timestamp": "2026-12-23T15:30:00-08:00"
+  },
+  "authors": [
+    "Zach"
+  ],
+  "law": {
+    "id": "law-cavern-crystal-bloom",
+    "name": "Cavern of Light: the tone opens as light across the hall, and settles",
+    "enabled": true,
+    "authority": 0,
+    "activation": 1,
+    "scope": 1,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "Zach"
+    ],
+    "conditionSubjects": [],
+    "targets": [],
+    "applicationLog": [],
+    "conditionModel": {
+      "kind": 0,
+      "path": "cavernBloom",
+      "op": 0,
+      "operand": {
+        "t": "bool",
+        "v": true
+      }
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "@cavern.light.touched.origin.y",
+          "bindings": {
+            "t": "time",
+            "rung": "@cavern.light.touched.rungAt"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 6,
+                  "children": [
+                    {
+                      "op": 0,
+                      "scalarForm": {
+                        "terms": [
+                          {
+                            "c": -10.0,
+                            "factors": {}
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "op": 26,
+                      "children": [
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 1.0,
+                                "factors": {
+                                  "t": 1.0
+                                }
+                              },
+                              {
+                                "c": -1.0,
+                                "factors": {
+                                  "rung": 1.0
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 0.0,
+                                "factors": {}
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 8.0,
+                                "factors": {}
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@cavern.light.touched.light.intensity",
+          "bindings": {
+            "t": "time",
+            "rung": "@cavern.light.touched.rungAt"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 41,
+                  "var": "e",
+                  "children": [
+                    {
+                      "op": 26,
+                      "children": [
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 1.0,
+                                "factors": {
+                                  "t": 1.0
+                                }
+                              },
+                              {
+                                "c": -1.0,
+                                "factors": {
+                                  "rung": 1.0
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 0.0,
+                                "factors": {}
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "op": 0,
+                          "scalarForm": {
+                            "terms": [
+                              {
+                                "c": 8.0,
+                                "factors": {}
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "op": 6,
+                      "children": [
+                        {
+                          "op": 6,
+                          "children": [
+                            {
+                              "op": 0,
+                              "scalarForm": {
+                                "terms": [
+                                  {
+                                    "c": 1.8,
+                                    "factors": {}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "op": 0,
+                              "scalarForm": {
+                                "terms": [
+                                  {
+                                    "c": 1.0,
+                                    "factors": {},
+                                    "trans": [
+                                      {
+                                        "kind": 2,
+                                        "var": "e",
+                                        "scale": -0.55,
+                                        "shift": 0.0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "op": 26,
+                          "children": [
+                            {
+                              "op": 5,
+                              "children": [
+                                {
+                                  "op": 0,
+                                  "scalarForm": {
+                                    "terms": [
+                                      {
+                                        "c": 8.0,
+                                        "factors": {}
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "op": 1,
+                                  "var": "e"
+                                }
+                              ]
+                            },
+                            {
+                              "op": 0,
+                              "scalarForm": {
+                                "terms": [
+                                  {
+                                    "c": 0.0,
+                                    "factors": {}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "op": 0,
+                              "scalarForm": {
+                                "terms": [
+                                  {
+                                    "c": 1.0,
+                                    "factors": {}
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": [
+      {
+        "entityA": "law-cavern-crystal-bloom",
+        "entityB": "Zach",
+        "type": "authored-by",
+        "directed": true,
+        "weight": 1.0,
+        "events": []
+      }
+    ]
+  },
+  "triggers": []
+}

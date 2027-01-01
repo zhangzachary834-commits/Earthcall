@@ -3,7 +3,10 @@
 #include <glm/glm.hpp>
 #include <string>
 #include <memory>
+#include <map>
+#include <cstdint>
 #include "Singularity/OntoMath/ScalarForm.hpp"
+#include "ConstructedBeing/Singular/Property/PropertyValue.hpp"
 
 // ---------------------------------------------------------------------------
 // RenderMaterial is the flat, GPU-facing view of a Material being. The ontology
@@ -41,6 +44,19 @@ struct RenderMaterial {
     // authored AST, but Material remains its identity and revision authority.
     std::shared_ptr<OntoMath::Piecewise> responseExpr;
     uint32_t responseRevision = 0;
+
+    // Independent authored receiver response to directionless/environment
+    // incident radiance. It shares generic PropertyPath bindings, not direct wi.
+    std::shared_ptr<OntoMath::Piecewise> environmentResponseExpr;
+    uint32_t environmentResponseRevision = 0;
+
+    // Generic AD-21 binding snapshot. Keys are the exact PropertyPath texts
+    // authored by MathNode::Bind; values are resolved from the Material being
+    // before the renderer sees it. No renderer-side material vocabulary lives here.
+    std::map<std::string, PropertyValue> responseBindings;
+    // Full canonical value identity, not a hash-only cache key: a collision is
+    // not authority to reuse stale GPU parameters.
+    std::string responseBindingIdentity;
 };
 
 // One face's albedo — the paint the Face Brush writes — described BOTH ways,
@@ -57,7 +73,13 @@ struct FaceAlbedo {
     int                  height = 0;
 };
 
+class Material;
+
 // Resolve an Object's material identifier against the global MaterialManager and
 // flatten it to a RenderMaterial, stamping in the given per-face albedo.
 // A dangling identifier resolves to material.default, so this never fails.
 RenderMaterial resolveRenderMaterial(const std::string& materialId, const FaceAlbedo& albedo);
+RenderMaterial resolveRenderMaterial(const Material& m, const FaceAlbedo& albedo);
+// The faces of one Object share its Material and differ only in paint: resolve once,
+// then swap the face in.
+void setFaceAlbedo(RenderMaterial& rm, const FaceAlbedo& albedo);

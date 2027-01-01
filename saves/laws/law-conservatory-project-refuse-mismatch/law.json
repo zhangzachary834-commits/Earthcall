@@ -1,0 +1,91 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-conservatory-project-refuse-mismatch",
+  "injected_by": "Antigravity / Gemini Helium / session e1346ea7-7d86-4945-8831-01e3e33dd09a / 2026-12-23 Chess Conservatory authoring",
+  "law": {
+    "id": "law-conservatory-project-refuse-mismatch",
+    "name": "refuse-lossy-dimension-mismatch",
+    "enabled": true,
+    "activation": 0,
+    "scope": 1,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 3,
+      "children": [
+        {
+          "kind": 8,
+          "otherId": "projection.gate"
+        },
+        {
+          "kind": 4,
+          "children": [
+            {
+              "kind": 0,
+              "path": "@projection.gate.sourceRank",
+              "op": 1,
+              "operandPath": "@projection.gate.targetRank"
+            },
+            {
+              "kind": 0,
+              "path": "@projection.gate.sourceFiles",
+              "op": 1,
+              "operandPath": "@projection.gate.targetFiles"
+            },
+            {
+              "kind": 0,
+              "path": "@projection.gate.sourceLevels",
+              "op": 1,
+              "operandPath": "@projection.gate.targetLevels"
+            }
+          ]
+        }
+      ]
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 0,
+          "path": "@projection.gate.projectionAllowed",
+          "operand": {
+            "t": "bool",
+            "v": false
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@projection.gate.projectionStatus",
+          "operand": {
+            "t": "string",
+            "v": "refused-dimension-mismatch"
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@projection.gate.epistemicWarning",
+          "operand": {
+            "t": "string",
+            "v": "cannot project between incompatible board geometries without falsifying positions"
+          }
+        },
+        {
+          "kind": 10,
+          "eventType": "projection-refused",
+          "publishSubject": "projection.gate"
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "request-projection"
+  ]
+}

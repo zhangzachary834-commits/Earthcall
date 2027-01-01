@@ -1,0 +1,152 @@
+{
+  "identifier": "law-merry-touch-forgotten",
+  "injected_by": {
+    "agent": "Claude Code",
+    "session": "session_01XS3MrXotdYBaqrKqtcZUhm",
+    "timestamp": "2026-12-31T09:00:00Z"
+  },
+  "authors": [
+    "Zach"
+  ],
+  "law": {
+    "id": "law-merry-touch-forgotten",
+    "name": "The Merry Dancers: a touch from before the clock was set back is let go",
+    "enabled": true,
+    "authority": 0,
+    "activation": 1,
+    "scope": 1,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "Zach"
+    ],
+    "conditionSubjects": [],
+    "targets": [],
+    "applicationLog": [],
+    "conditionModel": {
+      "kind": 3,
+      "children": [
+        {
+          "kind": 0,
+          "path": "merrySings",
+          "op": 0,
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@merry.answer.merryCalledAt",
+          "op": 4,
+          "operandPath": "time"
+        }
+      ]
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "@merry.touch.origin.y",
+          "bindings": {},
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 100000000.0,
+                        "factors": {}
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.answer.light.intensity",
+          "bindings": {},
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 0.0,
+                        "factors": {}
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.answer.merrySingsAt",
+          "bindings": {},
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 1000000000.0,
+                        "factors": {}
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@merry.answer.merryCalledAt",
+          "bindings": {},
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": -1000.0,
+                        "factors": {}
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": [
+      {
+        "entityA": "law-merry-touch-forgotten",
+        "entityB": "Zach",
+        "type": "authored-by",
+        "directed": true,
+        "weight": 1.0,
+        "events": []
+      }
+    ]
+  },
+  "triggers": []
+}

@@ -1,0 +1,40 @@
+{
+  "costSamples": [
+    {
+      "engineFrameMilliseconds": 15.518016666666666,
+      "inputMicroseconds": 1.4852290000000001,
+      "region": false
+    },
+    {
+      "engineFrameMilliseconds": 15.388747233333333,
+      "inputMicroseconds": 6.3002705,
+      "region": true
+    },
+    {
+      "engineFrameMilliseconds": 15.3294361,
+      "inputMicroseconds": 7.2473955,
+      "region": true
+    },
+    {
+      "engineFrameMilliseconds": 15.395306966666668,
+      "inputMicroseconds": 5.3300835,
+      "region": false
+    }
+  ],
+  "failed": 0,
+  "fixtureRoot": "/private/var/folders/xs/21wyg25d1sqgqhfv5td0jdwr0000gn/T/earthcall-interaction-region-4fu0rwmz/data",
+  "harness": "Codex",
+  "input": "production GLFW callback injection + live cursor + Engine ticks; no physical human acceptance",
+  "model": "GPT-6",
+  "nativeWindow": true,
+  "passed": 18,
+  "session": "01a2b46a-b608-7d02-8ce3-8ea91a63df7d",
+  "capturedAt": "2026-12-26T23:24:54.914365+00:00",
+  "head": "f8deb3843dedbd6567b258bc382308aad086710f",
+  "sources": {
+    "src/Singularity/Input/Interaction/InteractionChannel.cpp": "2627ca53b3fe7900003af0961bb306fa619c5f8dc3a946b12978aec170038325",
+    "src/Singularity/Input/Interaction/InteractionChannel.hpp": "dc26de0a5c7d953e02a259ac8ff9e191734370cde4cc8ce64b380db5da13239d",
+    "scratch/probes/interaction_region_native.cpp": "ea4976be87c9d2ccc405ad21097e8b1132a4ae940d8efe2e9781b4c8e20afe09",
+    "tests/support/interaction_region_fixture.hpp": "9c8e06331d7d172b52c6086174608b67cb9a786e829e1fbbf2fa96da6d11575b"
+  }
+}

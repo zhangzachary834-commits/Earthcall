@@ -1,7 +1,13 @@
 # Physics and Collision Architecture in Earthcall
 
-**Document Status**: Authoritative Architecture Specification  
-**Scope**: Physics Subsystem, Collision Detection (Broad/Narrow Phase), Fixed Timestep Loop, Geometry Caching, and Law-Governed Mechanics.
+**Document Status**: Legacy `src/ZonesOfEarth/Physics/` Retired (`2026-11-29`) — see migration targets below  
+**Scope**: Retirement of hardcoded 3D simulation (`Physics::updateBodies`, `RigidFormBridge`, `PhysicsLawBridge`, `DefaultPhysicsLaws`) in favor of `geom::SpatialWitness`, `LocomotionChannel`, authored dynamic properties, and opt-in `SandboxPhysicsPresets`.  
+**Migration Plan & Prophetic Roadmap:**
+- [`RETIRE_HARDCODED_3D_PHYSICS_IMPLEMENTATION_PLAN_2026-11-29.md`](../../plans/RETIRE_HARDCODED_3D_PHYSICS_IMPLEMENTATION_PLAN_2026-11-29.md)
+- [`Prophetic_Collision_As_Law.md`](../../Agenda/Tasks/Specific%20Tasks/Law%20and%20Reasoning/Prophetic_Collision_As_Law/Prophetic_Collision_As_Law.md) (**AD-29**)
+
+> [!NOTE]
+> **Retired (2026-11-29):** `src/ZonesOfEarth/Physics/` and `Physics::updateBodies` are deleted. Pure stateless geometric overlap sensing now lives in `geom::evaluateOverlapWitness` (`src/ConstructedBeing/Singular/Object/Geometry/SpatialWitness.{hpp,cpp}`), vessel flight/gravity/collision toggles live on `@locomotion-channel.*` (`src/Singularity/Input/Locomotion/LocomotionChannel.{hpp,cpp}`), object motion properties live as authored dynamic properties, and optional kinematics/acoustics Law presets are seeded on demand from `SandboxPhysicsPresets` in World Console.
 
 ---
 

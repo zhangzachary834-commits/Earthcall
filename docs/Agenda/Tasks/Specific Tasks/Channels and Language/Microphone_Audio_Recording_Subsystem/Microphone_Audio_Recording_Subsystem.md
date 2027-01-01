@@ -78,3 +78,14 @@ In Earthcall's Sense-Act ontology, audio input is not an isolated utility functi
   5. `file_watcher_test`: 5/5 passed
   6. `mcp_bridge_test`: 8/8 passed
   7. `audio_recorder_test`: 6/6 passed
+
+
+## Preserved Agenda entry 343
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **Microphone Audio Capture & Streaming Recording Subsystem (2026-09-09)** — done and verified (2026-09-09): Implemented AudioRecorder first mover (@microphone) under Singularity/Audio with macOS CoreAudio capture, input device enumeration (built-in, USB, AirPods), TCC permission handling, live RMS/peak metering, speech/silence edge event detection, and canonical 16-bit PCM WAV export. → [full task](Specific%20Tasks/Channels%20and%20Language/Microphone_Audio_Recording_Subsystem/Microphone_Audio_Recording_Subsystem.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

@@ -1,0 +1,313 @@
+<!doctype html>
+<!-- Codex / GPT-6.3 Astra / 01a1fc29-5539-7f12-bc32-783dde165cfc / 2026-12-26 13:55 PST
+     Zach's question about shape and organization. Browser study only. No engine or save access. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Button Garden · Three studies for Earthcall</title>
+<style>
+*{box-sizing:border-box}
+body{--paper:#f6f1df;--ink:#1c453a;--accent:#b44027;--edge:#c9c4aa;--soft:#718263;
+margin:0;color:var(--ink);background:var(--paper);font:15px/1.4 system-ui,sans-serif}
+body.sky{--paper:#10182c;--ink:#fff0cf;--accent:#ffd181;--edge:#505975;--soft:#9eafcd}
+body.print{--paper:#f5eaca;--ink:#1c2633;--accent:#bd3826;--edge:#827c71;--soft:#884830}
+main{max-width:1440px;width:94%;margin:auto;padding:22px 0}
+header,footer,nav,.controls,.brand{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{border-block:1px solid;padding:13px 0}
+.brand{gap:11px}h1{font:normal 29px Georgia,serif;margin:0;letter-spacing:-1px}
+small,.kicker{font:600 11px/1.4 system-ui;letter-spacing:2px;text-transform:uppercase}
+button{background:none;color:inherit;border:0;cursor:pointer;font:inherit;padding:8px 3px}
+nav button{font:19px Georgia,serif;border-bottom:2px solid transparent}
+nav i{font:12px Georgia;margin-right:6px;color:var(--accent)}
+button[aria-pressed=true],button:hover{border-bottom:2px solid var(--accent);color:var(--accent)}
+button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#stage{display:block;width:100%;user-select:none}
+#stage text{fill:var(--ink);text-anchor:middle;pointer-events:none}
+#stage .cap{font:600 12px system-ui;letter-spacing:3px}
+#stage .name{font:italic 22px Georgia}
+#stage .note{font:14px system-ui}
+#stage .block{font:900 32px system-ui;letter-spacing:-1px}
+#stage .on{fill:var(--paper)}
+.line{stroke:var(--soft);fill:none;stroke-width:1.5}
+.hair{stroke:var(--edge);fill:none}
+.key{cursor:pointer;outline:none}
+.key>*{pointer-events:none}
+.key .hit{pointer-events:visiblePainted;stroke-linejoin:round;stroke:var(--ink);stroke-width:1.25}
+.key:hover .hit,.key:focus-visible .hit{stroke:var(--ink);stroke-width:4;filter:brightness(1.13)}
+.key[aria-pressed=true] .hit{stroke:var(--ink);stroke-width:3.8}
+.key:active .hit{filter:brightness(.78)}
+.key[aria-disabled=true]{cursor:default;opacity:.53}
+.key[aria-disabled=true] .hit{filter:none;stroke-width:1}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+footer{border-top:1px solid;padding-top:12px}
+.controls{gap:20px}.controls button{border-bottom:2px solid var(--edge);font-weight:550}
+.controls button[aria-pressed=true]{border-color:var(--accent)}
+#dot{display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:8px;border:1px solid;border-radius:50%}
+#help{margin:12px 0 0;max-width:78ch;font:17px/1.5 Georgia,serif}
+aside{margin-top:14px;font-size:13px;opacity:.84}
+@media(max-width:800px){main{width:97%}nav,header,.controls{gap:9px}nav button{font-size:16px}.kicker{display:none}#viewport{overflow:auto}#stage{min-width:790px}}
+</style>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" width="37" height="37" aria-hidden="true" id="mark"></svg>
+<div><small>Earthcall · Atelier</small><h1>The Button Garden</h1></div></div>
+<nav aria-label="Arrangement"><button data-view="garden"><i>01</i>Herbarium</button><button data-view="sky"><i>02</i>Observatory</button><button data-view="print"><i>03</i>Print shop</button></nav>
+<span class="kicker">Interaction study</span>
+</header>
+<div id="viewport"><svg id="stage" viewBox="0 0 1200 620" aria-label="Pixel painting with selectable pigments and tools">
+<g id="art"></g><foreignObject id="frame"><canvas width="64" height="64" id="canvas" aria-label="64 by 64 freehand pixel painting"></canvas></foreignObject>
+</svg></div>
+<footer><div><span id="dot"></span><strong id="status" aria-live="polite"></strong></div>
+<div class="controls"><button id="moss">+ Insert moss</button><small>Spacing</small><button id="flow">Close gaps</button><button id="fixed">Hold places</button><button id="boxes" aria-pressed="false">Show bounds</button><button id="reset">Restore landscape</button></div></footer>
+<p id="help"></p>
+<aside>Choose a pigment and drag on the painting. Switch studies with 1 / 2 / 3. Undo with ⌘Z or Ctrl+Z. PNG downloads a 64 × 64 copy. This sketch lives only in this tab.</aside>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d');
+const pigments=[
+ ['Vermilion','#ee5637'],['Moss','#63863b'],['Apricot','#f7953c'],['Saffron','#edbd32'],
+ ['Citron','#b2c947'],['Jade','#29955e'],['Lagoon','#41b7b5'],['Cobalt','#366cca'],
+ ['Iris','#6c53ab'],['Mulberry','#973e74'],['Rose','#e786a0'],['Midnight','#182743'],['Ivory','#fff5d9']
+];
+const styles=['garden','sky','print'];
+const hints={
+ garden:'Follow the stem to pick a leaf. The four flowers on the right tend the painting. Insert moss and watch which leaves stay within reach.',
+ sky:'Choose a stone around the star chart. The four arcs of the brass dial operate the painting. Try the empty space at its center.',
+ print:'Pull ink from the row of printing plates below the image. History points left and right. The torn edges start a blank sheet or export a PNG.'
+};
+let bounds=false, view='garden', moss=false, fixed=false, ink=0, stroke=null;
+const undo=[],redo=[];
+const range=n=>Array.from({length:n},(_,i)=>i);
+function landscape(){
+ // A deterministic little woodcut. Repainting the controls never regenerates the painting.
+ let seed=719;
+ const random=()=> (seed=seed*16807%2147483647)/2147483647;
+ function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.floor(x),Math.floor(y),w,h)}
+ const navy='#182743',pine='#143e46',blue='#416579',aqua='#82b7b1',pale='#ffe5a1',fire='#ff6835';
+ for(let y=0;y<64;y++)box(0,y,64,1,y<6?'#3d687d':y<11?'#528698':y<16?'#76adaf':y<20?'#acd2be':y<25?'#f4dc9b':y<39?'#ffae63':y<43?'#a1d4bb':y<52?'#5495a0':'#326577');
+ for(let i=0;i<38;i++)box(random()*64,random()*16,1,1,pale);
+ for(let i=0;i<16;i++)box(random()*67-6,15+random()*14,2+Math.floor(random()*12),1,pale);
+ for(let y=-9;y<=9;y++){let r=Math.floor(Math.sqrt(89-y*y));box(41-r,21+y,r*2+1,1,fire)}
+ for(let i=0;i<6;i++)box(30+random()*20,23+random()*7,3+Math.floor(random()*10),1,pale);
+ function ridge(points,c,snow){
+  for(let x=0;x<64;x++){
+   const i=points.findIndex(p=>p[0]>x),[a,b]=points[i-1],[d,e]=points[i];
+   const y=Math.floor(b+(e-b)*(x-a)/(d-a)+random()*1.5);
+   box(x,y,1,40-y,c);
+   if(snow&&y<23)box(x,y,1,Math.ceil((24-y)*(.3+random()*.74)),pale);
+  }
+ }
+ ridge([[0,24],[8,29],[21,16],[27,23],[30,22],[41,32],[51,26],[56,29],[64,21]],'#668e95',true);
+ ridge([[0,21],[14,32],[23,26],[37,37],[46,34],[55,30],[64,27]],blue);
+ ridge([[0,27],[9,30],[17,35],[28,38],[38,40],[50,37],[64,29]],pine);
+ for(let i=0;i<150;i++)box(random()*64,40+random()*24,Math.floor(random()*6)+1,1,[blue,aqua,pale][i%3]);
+ for(let y=40;y<64;y++)box(37+random()*7,y,2+Math.floor(random()*8),1,y%3?fire:pale);
+ function tree(x,y,h){
+  box(x,y-h,1,h,navy);
+  for(let z=2;z<h*.88;z++){
+   let w=Math.floor((z*.18+random()*1.6)*(z%4===0?.5:1));
+   box(x-w,y-h+z,w*2+1,1,navy);
+  }
+ }
+ for(let x=0;x<64;x++){
+  const d=Math.min(x,63-x);
+  if(d<19)box(x,Math.floor(47+d*.77+random()*2),1,21,navy);
+  if(d<13&&x%3===0)tree(x,Math.floor(49+d*.72),Math.floor((14-d)*1.9+random()*8));
+ }
+ for(let i=0;i<4;i++){let x=36+i*4,y=[11,8,10,7][i];box(x-1,y,1,1,navy);box(x,y+1,1,1,navy);box(x+1,y,1,1,navy)}
+ for(let i=0;i<42;i++){let x=random()*18;box(i%2?x:63-x,51+x*.7+random()*8,1,1,i%3?fire:'#ecbb42')}
+}
+const snap=()=>ctx.getImageData(0,0,64,64);
+function remember(){if(undo.length===80)undo.shift();undo.push(snap());redo.length=0}
+function action(id){
+ if(stroke)return;
+ if(id==='png'){
+  const a=document.createElement('a');a.href=canvas.toDataURL();a.download='button-garden.png';a.click();return;
+ }
+ if(id==='blank'||id==='reset'){
+  remember();if(id==='reset')landscape();else{ctx.fillStyle='#fff5d9';ctx.fillRect(0,0,64,64)}
+ }else{
+  let [from,to]=id==='undo'?[undo,redo]:[redo,undo];
+  if(!from.length)return;
+  to.push(snap());ctx.putImageData(from.pop(),0,0);
+ }
+ update();
+}
+function paint(e){
+ const b=canvas.getBoundingClientRect(), cell=t=>Math.min(63,Math.max(0,Math.floor(64*t)));
+ const x=cell((e.clientX-b.left)/b.width),y=cell((e.clientY-b.top)/b.height);
+ const [a,b0]=stroke.point||[x,y], n=Math.max(1,Math.abs(a-x),Math.abs(b0-y));
+ ctx.fillStyle=stroke.color;
+ for(let i=0;i<=n;i++)ctx.fillRect(Math.round(a+(x-a)*i/n),Math.round(b0+(y-b0)*i/n),1,1);
+ stroke.point=[x,y];
+}
+canvas.onpointerdown=e=>{
+ if(e.button!==0||stroke)return;
+ canvas.setPointerCapture(e.pointerId);remember();stroke={id:e.pointerId,color:pigments[ink][1]};paint(e);update();
+};
+canvas.onpointermove=e=>{if(stroke?.id===e.pointerId)paint(e)};
+canvas.onlostpointercapture=e=>{if(stroke?.id===e.pointerId)stroke=null};
+const TAU=Math.PI*2;
+const polar=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
+const path=(d,c='line')=>`<path class="${c}" d="${d}"/>`;
+const label=(x,y,t,c='cap')=>`<text x="${x}" y="${y}" class="${c}">${t}</text>`;
+const circle=(r,c='hair')=>`<circle r="${r}" class="${c}"/>`;
+const group=(x,y,inside,transform='')=>`<g transform="translate(${x} ${y}) ${transform}">${inside}</g>`;
+const star='M0 -14 Q2 -2 12 0 Q2 2 0 14 Q-2 2 -12 0 Q-2 -2 0 -14Z';
+const sparkle=(x,y,r)=>group(x,y,`<path d="${star}" fill="var(--accent)"/>`,`scale(${r/14})`);
+function flower(n,r,inner){
+ return range(n).map(i=>{
+  const a=TAU*i/n,b=a+Math.PI/n;
+  return (i?'':'M'+polar(inner,a))+' Q'+polar(r*2-inner*Math.cos(Math.PI/n),b)+' '+polar(inner,a+TAU/n);
+ }).join(' ')+'Z';
+}
+const acts=['undo','redo','blank','png'], names=['Undo','Redo','Blank','Export PNG'];
+const icons=[
+ 'M15 10 Q20 -7 1 -7 H-15 M-5 -17 L-16 -7 -5 3',
+ 'M-15 10 Q-20 -7 -1 -7 H15 M5 -17 L16 -7 5 3',
+ 'M-12 -16 H5 L13 -8 V16 H-12 Z M5 -16 V-8 H13 M0 -3 V10 M-6 4 H6',
+ 'M0 -16 V6 M-9 -3 L0 6 9 -3 M-14 6 V15 H14 V6'
+];
+const icon=(i,x=0,y=0,color='var(--ink)')=>group(x,y,`<path d="${icons[i]}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`);
+function key(id,d,fill,detail){
+ const name=typeof id==='number'?pigments[id][0]:names[acts.indexOf(id)];
+ return `<g tabindex="0" role="button" class="key" data-id="${id}" aria-label="${name}"><title>${name}</title><path class="hit" d="${d}" fill="${fill}"/>${detail}</g>`;
+}
+function swatch(i,d,detail,x=0,y=0){
+ if(i===null)return `<path d="${d}" fill="none" stroke="var(--soft)" stroke-dasharray="3 5"/>`;
+ return key(i,d,pigments[i][1],detail+group(x,y,'<circle class="chosen" r="7" fill="#fff8dd" stroke="#172336" stroke-width="3"/>'));
+}
+// The canvas lives outside the regenerated control group.
+function frame(x,y,w){
+ for(const [k,v] of Object.entries({x,y,width:w,height:w}))$('frame').setAttribute(k,v);
+ let border=`<rect x="-7" y="-7" width="${w+14}" height="${w+14}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+ for(const dx of [0,w])for(const dy of [0,w]){
+  border+=group(dx,dy,path('M-17 14 V-17 H14','line')+sparkle(-7,-7,7),`scale(${dx?-1:1} ${dy?-1:1})`);
+ }
+ return group(x,y,border);
+}
+function herbarium(ids){
+ let out=frame(350,60,500)+label(600,29,'FIG. 01   /   THE PIGMENT VINE')+label(600,600,'64 × 64   ·   PIXEL ATELIER');
+ const stem=y=>174+12*Math.cos((y-65)/500*TAU);
+ out+=path('M186 574 C185 483 162 421 162 315 S185 192 186 62');
+ out+=group(183,69,`<path d="${flower(9,27,13)}" fill="#ebab33" stroke="#304c37"/><circle r="9" fill="#734331"/>`);
+ const leaf='M0 0 C14 -35 53 -48 116 -23 C89 10 44 29 0 0Z';
+ const veins='<path d="M0 0 Q49 -17 111 -22 M23 -7 Q31 -18 33 -28 M42 -12 L58 -34 M65 -16 L80 -31 M23 -7 L49 10 M46 -12 L72 1 M70 -17 L89 -8" fill="none" stroke="#142635" stroke-width="1.3" opacity=".44"/><path d="M5 -1 Q49 -16 105 -20" stroke="#fff6ca" fill="none" opacity=".68"/>';
+ for(let i=0;i<13;i++){
+  const y=120+i*35.5, x=stem(y), side=i%2===0?-1:1;
+  out+=group(x,y,path('M-12 4 Q1 5 22 -3')+group(16,0,swatch(ids[i]??null,leaf,veins,51,-10),`rotate(${i%3*4-6})`),`scale(${side} 1)`);
+ }
+ out+=path('M186 570 C230 533 252 567 253 538 Q254 526 243 532');
+ out+=label(172,603,'PIGMENTS')+label(1026,603,'IMPLEMENTS');
+ out+=path('M1010 566 C1079 547 1121 464 1031 436 C945 410 939 335 1025 307 C1116 277 1100 202 1028 177 C952 150 946 101 977 46');
+ for(let i=0;i<4;i++){
+  const x=i%2?1081:965,y=111+i*129;
+  out+=group(x,y, key(acts[i],flower([12,12,6,16][i],53,[39,39,32,42][i]),
+   ['#f9d197','#efae8a','#f9e9b5','#a8ced0'][i],
+   range(24).map(j=>group(0,0,path('M0 -28 V-35','line'),`rotate(${j*15})`)).join('')+
+   '<circle r="26" fill="#fff6d9" stroke="var(--ink)"/>'+icon(i)));
+  out+=label(i%2?955:1082,y+7,names[i],'name');
+ }
+ for(const [x,y,a] of [[970,61,212],[1027,177,346],[1024,309,172],[1032,305,34],[1016,430,12],[1015,562,200]]){
+  out+=group(x,y,`<path d="${leaf}" fill="#668965" stroke="#375b48" stroke-width="3"/>`+veins,`rotate(${a}) scale(.48)`);
+ }
+ return out;
+}
+function observatory(ids){
+ let out=frame(350,60,500)+label(600,29,'FIG. 02   /   THE ORBITAL DIAL')+label(600,600,'64 × 64   ·   PIXEL ATELIER');
+ for(let i=1;i<105;i++){
+  const x=12+1176*(.5+.5*Math.sin(i*43.01)),y=42+535*((i*179.47)%317/317);
+  if(x>330&&x<870||Math.abs(y-94)<20||Math.abs(y-514)<24)continue;
+  out+=sparkle(x,y,1+i%4);
+ }
+ const ticks=range(72).map(i=>group(0,0,path(i%3?'M0 -147 V-151':'M0 -142 V-154'),`rotate(${i*5})`)).join('');
+ let left=circle(155)+circle(123)+circle(90)+ticks;
+ for(let j=0;j<13;j++){
+  const a=TAU*j/13-Math.PI/2;
+  left+=group(...polar(122,a),swatch(ids[j]??null,'M0 -27 L21 -10 V10 L0 27 -21 10 V-10 Z',
+  '<path d="M-21 -10 L0 -27 21 -10 0 -15Z M-21 -10 V10 L-11 5 -11 -5Z" fill="white" opacity=".52"/><path d="M0 27 L-21 10 0 15 11 5 11 -5 21 -10 V10Z" fill="#10132b" opacity=".35"/>'),`rotate(${j*360/13})`);
+ }
+ left+=range(8).map(i=>group(0,0,path('M0 -82 L8 -43 -8 -43Z'),`rotate(${i*45})`)).join('')+circle(43,'line')+'<circle r="33" id="sun"/>';
+ out+=group(171,300,left)+label(171,100,'SPECTRUM')+label(171,519,'Select a stone','name');
+ let right=circle(155)+ticks+circle(64,'line')+sparkle(0,0,45)+circle(48);
+ for(let i=0;i<4;i++){
+  const a=[Math.PI,0,-Math.PI/2,Math.PI/2][i];
+  const p=(r,b)=>polar(r,a+b);
+  const arc=`M${p(135,-.755)} A135 135 0 0 1 ${p(135,.755)} L${p(72,.727)} A72 72 0 0 0 ${p(72,-.727)} Z`;
+  const [x,y]=p(i===3?99:104,0);
+  right+=key(acts[i],arc,['#433e72','#2b5177','#774368','#1a615e'][i],icon(i,x,y-10)+label(x,y+21,names[i],'note'));
+ }
+ out+=group(1028,300,right)+label(1028,100,'OPERATIONS')+label(1028,519,'Press an arc','name');
+ return out;
+}
+function printShop(ids){
+ let out=frame(380,42,440)+label(600,16,'FIG. 03   /   THE PROOF PRESS');
+ const ribbon='M-125 0 L-61 -47 H122 L98 0 122 47 H-61 Z';
+ for(let i=0;i<4;i++){
+  const side=i%2===0?-1:1,x=600+side*395,y=i<2?195:343;
+  const d=i<2?ribbon:'M-118 -43 H87 L118 -12 V43 H-118 L-106 22 -118 0 -106 -22Z';
+  const detail=label(0,10,['UNDO','REDO','BLANK','PNG ↓'][i],'block on');
+  out+=group(x,y,key(acts[i],d,i%3?'#1c3440':'#c33623',group(0,0,detail,`scale(${i===1?-1:1} 1)`)),`scale(${i===1?-1:1} 1)`);
+  out+=label(x,y-63,['01   /   REWIND','02   /   REPLAY','03   /   FRESH SHEET','04   /   PRINT FILE'][i]);
+ }
+ for(let j=0;j<13;j++){
+  const x=108+82*j;
+  out+=group(x,514,swatch(ids[j]??null,'M-36 0 H36 V49 L0 80 -36 49Z',
+   '<path d="M-36 0 H36 V10 H-36Z" fill="#fff" opacity=".4"/><path d="M0 80 V54" stroke="#172336" stroke-width="2"/>',0,29));
+ }
+ return out;
+}
+function update(){
+ const [name,color]=pigments[ink];
+ $('dot').style.background=color;
+ if($('sun'))$('sun').setAttribute('fill',color);
+ $('status').textContent=name+' · '+color.toUpperCase()+(!moss&&ink===1?' (off palette)':'');
+ for(const el of document.querySelectorAll('.key')){
+  const id=el.dataset.id;
+  if(el.querySelector('.chosen')){
+   el.setAttribute('aria-pressed',+id===ink);
+   el.querySelector('.chosen').style.display=+id===ink?'':'none';
+  }else el.setAttribute('aria-disabled',(id==='undo'&&!undo.length)||(id==='redo'&&!redo.length));
+ }
+}
+function show(mode){
+ view=mode;document.body.className=view;
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
+ $('flow').setAttribute('aria-pressed',!fixed);$('fixed').setAttribute('aria-pressed',fixed);
+ $('moss').textContent=moss?'− Remove moss':'+ Insert moss';
+ $('help').textContent=bounds?'Dashed boxes show a rectangular pick around each control. Try a corner outside a leaf or the center of the dial. Only the colored shapes receive clicks here.':hints[view];
+ const ids=range(13);
+ if(!moss){if(fixed)ids[1]=null;else ids.splice(1,1)}
+ // Pigment identity survives reflow. Never bind an action to the screen index.
+ $('art').innerHTML=({garden:herbarium,sky:observatory,print:printShop})[view](ids);
+ for(const el of document.querySelectorAll('.key')){
+  const id=el.dataset.id;
+  if(bounds){
+   const b=el.querySelector('.hit').getBoundingClientRect(), t=$('stage').getScreenCTM();
+   const x=(b.left-t.e)/t.a, y=(b.top-t.f)/t.d, width=b.width/t.a, height=b.height/t.d;
+   const box=document.createElementNS('http://www.w3.org/2000/svg','rect');
+   for(const [key,value] of Object.entries({x,y,width,height,stroke:'var(--accent)','stroke-dasharray':'5 3',fill:'none'}))box.setAttribute(key,value);
+   box.style.pointerEvents='none';$('art').appendChild(box);
+  }
+  const select=()=>{if(acts.includes(id))action(id);else{ink=+id;update()}};
+  el.onclick=select;
+  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)select()}};
+ }
+ update();
+}
+$('mark').innerHTML=group(20,20,`<path d="${flower(9,19,11)}" fill="currentColor"/><circle r="6" fill="var(--paper)"/>`);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
+$('moss').onclick=()=>{moss=!moss;show(view)};
+$('flow').onclick=()=>{fixed=false;show(view)};
+$('fixed').onclick=()=>{fixed=true;show(view)};
+$('boxes').onclick=()=>{bounds=!bounds;$('boxes').setAttribute('aria-pressed',bounds);$('boxes').textContent=bounds?'Hide bounds':'Show bounds';show(view)};
+$('reset').onclick=()=>action('reset');
+document.onkeydown=e=>{
+ if(e.metaKey||e.ctrlKey){
+  if(e.key.toLowerCase()==='z'){e.preventDefault();if(!e.repeat)action(e.shiftKey?'redo':'undo')}
+ }else if(styles[+e.key-1])show(styles[+e.key-1]);
+};
+landscape();show(styles.includes(location.hash.slice(1))?location.hash.slice(1):'garden');
+</script>
+</html>

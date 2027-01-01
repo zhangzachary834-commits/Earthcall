@@ -89,10 +89,11 @@ int main() {
                                isolated.path / "zones/BasicPixelChanger/zone.json");
     std::filesystem::copy_file(sourceLaw,
                                isolated.path / "laws/law-basic-pixel-changer/law.json");
-    const std::array<const char*, 6> pickerLawIds{
+    const std::array<const char*, 7> pickerLawIds{
         "law-material-color-picker-red", "law-material-color-picker-green",
         "law-material-color-picker-blue", "law-material-color-picker-chromatic",
-        "law-material-color-picker-value", "law-material-color-picker-apply"};
+        "law-material-color-picker-value", "law-material-color-picker-apply",
+        "law-basic-pixel-export"};
     for (const char* lawId : pickerLawIds) {
         const auto source = sourceRoot / "laws" / lawId / "law.json";
         const auto destination = isolated.path / "laws" / lawId / "law.json";
@@ -291,6 +292,118 @@ int main() {
           near(texel(texture, 63, 63), glm::vec3(1.0f)),
           "clicking clear tool resets canvas to white");
 
+    // --- Studio v2 checks ---
+    // Live Harmony Tones automatically track selectedColor (0.75, 0.40, 0.40).
+    Object* toneLight = findObject(*zone, "swatch-tone-light");
+    Object* toneMid = findObject(*zone, "swatch-tone-mid");
+    Object* toneDark = findObject(*zone, "swatch-tone-dark");
+    Object* toneAccent = findObject(*zone, "swatch-tone-accent");
+    auto lightMat = materials.get("swatch-tone-light-material");
+    auto midMat = materials.get("swatch-tone-mid-material");
+    auto darkMat = materials.get("swatch-tone-dark-material");
+    auto accentMat = materials.get("swatch-tone-accent-material");
+    const glm::vec3 expectedBase(0.75f, 0.40f, 0.40f);
+    const glm::vec3 expectedTint = glm::vec3(0.45f) + 0.55f * expectedBase;
+    const glm::vec3 expectedMid = 0.78f * expectedBase;
+    const glm::vec3 expectedShade = 0.40f * expectedBase;
+    const glm::vec3 expectedComp = glm::vec3(1.0f) - expectedBase;
+    auto checkTone = [&](Object* obj, const std::shared_ptr<Material>& mat,
+                         const glm::vec3& exp, const char* label) {
+        Property* sc = obj ? obj->findProperty("swatchColor") : nullptr;
+        check(sc && std::holds_alternative<glm::vec3>(sc->value()) &&
+                  near(std::get<glm::vec3>(sc->value()), exp) &&
+                  mat && near(mat->baseColor, exp),
+              label);
+    };
+    checkTone(toneLight, lightMat, expectedTint, "live harmony TINT tracks selectedColor");
+    checkTone(toneMid, midMat, expectedMid, "live harmony MIDTONE tracks selectedColor");
+    checkTone(toneDark, darkMat, expectedShade, "live harmony SHADE tracks selectedColor");
+    checkTone(toneAccent, accentMat, expectedComp, "live harmony COMPLEMENT tracks selectedColor");
+
+    // MARKER [4px] sets brushRadius to 4px and WIDE [6px] sets it to 6px.
+    frame(78.0f, 504.0f, false);
+    frame(78.0f, 504.0f, true);
+    frame(78.0f, 504.0f, false);
+    check(brushRadProp && std::abs(std::get<double>(brushRadProp->value()) - 4.0) < 1e-4,
+          "clicking MARKER [4px] sets brushRadius to 4px");
+    // Stamp with 4px marker at canvas center (416, 356) -> (32, 32), check radius-3 spread.
+    frame(416.0f, 356.0f, false);
+    frame(416.0f, 356.0f, true);
+    frame(416.0f, 356.0f, false);
+    check(near(texel(texture, 32, 32), expectedBase) &&
+              near(texel(texture, 35, 32), expectedBase) &&
+              near(texel(texture, 29, 32), expectedBase),
+          "4px marker paints a 7x7 stamp (radius-3 spread)");
+
+    // Continuous Bresenham drag stroke from (16, 16) -> (32, 16) draws midpoint (24, 16).
+    frame(78.0f, 71.0f, false);
+    frame(78.0f, 71.0f, true);
+    frame(78.0f, 71.0f, false); // PEN [1px]
+    frame(288.0f, 228.0f, false);
+    frame(288.0f, 228.0f, true);
+    frame(416.0f, 228.0f, true);
+    frame(416.0f, 228.0f, false);
+    check(near(texel(texture, 24, 16), expectedBase),
+          "continuous drag stroke interpolates midpoint texel with zero gap");
+
+    // ERASER [WHT] sets paintColor & ACTIVE BRUSH bar white while PRESERVING selectedColor,
+    // target material, and brushRadius — AND stays white across repeated canvas clicks!
+    auto brushPreviewMat = materials.get("material-brush-preview");
+    frame(78.0f, 131.0f, false);
+    frame(78.0f, 131.0f, true);
+    frame(78.0f, 131.0f, false);
+    check(paintColorProperty && near(std::get<glm::vec3>(paintColorProperty->value()), glm::vec3(1.0f)) &&
+              brushPreviewMat && near(brushPreviewMat->baseColor, glm::vec3(1.0f)) &&
+              selectedColorProperty && near(std::get<glm::vec3>(selectedColorProperty->value()), expectedBase) &&
+              targetMaterial && near(targetMaterial->baseColor, expectedBase),
+          "ERASER sets paintColor & ACTIVE BRUSH white while preserving selectedColor and target");
+    // Two separate clicks on painted pixels must BOTH erase to white.
+    frame(416.0f, 356.0f, false);
+    frame(416.0f, 356.0f, true);
+    frame(416.0f, 356.0f, false);
+    frame(416.0f + 8.0f, 356.0f, false);
+    frame(416.0f + 8.0f, 356.0f, true);
+    frame(416.0f + 8.0f, 356.0f, false);
+    check(near(texel(texture, 32, 32), glm::vec3(1.0f)) &&
+              near(texel(texture, 33, 32), glm::vec3(1.0f)),
+          "ERASER remains active across repeated canvas clicks");
+
+    // Clicking WIDE [6px] exits ERASER, restores paintColor = selectedColor, and sets radius 6px.
+    frame(78.0f, 532.0f, false);
+    frame(78.0f, 532.0f, true);
+    frame(78.0f, 532.0f, false);
+    check(brushRadProp && std::abs(std::get<double>(brushRadProp->value()) - 6.0) < 1e-4 &&
+              paintColorProperty && near(std::get<glm::vec3>(paintColorProperty->value()), expectedBase) &&
+              brushPreviewMat && near(brushPreviewMat->baseColor, expectedBase),
+          "WIDE [6px] sets radius 6px and restores paintColor from selectedColor");
+
+    // Clicking live Harmony SHADE [40%] sets selectedColor & paintColor to expectedShade.
+    frame(1135.0f, 478.0f, false);
+    frame(1135.0f, 478.0f, true);
+    frame(1135.0f, 478.0f, false);
+    check(selectedColorProperty && near(std::get<glm::vec3>(selectedColorProperty->value()), expectedShade) &&
+              paintColorProperty && near(std::get<glm::vec3>(paintColorProperty->value()), expectedShade),
+          "clicking live SHADE harmony swatch applies computed shade color");
+
+    // CLEAR [BLK] resets canvas to dark (0.04, 0.04, 0.06).
+    frame(78.0f, 560.0f, false);
+    frame(78.0f, 560.0f, true);
+    frame(78.0f, 560.0f, false);
+    check(near(texel(texture, 0, 0), glm::vec3(0.04f, 0.04f, 0.06f)) &&
+              near(texel(texture, 63, 63), glm::vec3(0.04f, 0.04f, 0.06f)),
+          "clicking CLEAR [BLK] resets canvas to dark studio backdrop");
+
+    // Restore PEN [1px], reset to white canvas for the ElevatePixels checks, and check export Law identity.
+    frame(78.0f, 71.0f, false);
+    frame(78.0f, 71.0f, true);
+    frame(78.0f, 71.0f, false);
+    frame(78.0f, 191.0f, false);
+    frame(78.0f, 191.0f, true);
+    frame(78.0f, 191.0f, false);
+    check(harness.lawManager.find("law-basic-pixel-export") != nullptr &&
+              harness.lawManager.find("law-basic-pixel-export")->isAuthored(),
+          "EXPORT PNG Law root loads with a recorded author");
+
     // A single sample becomes an ordinary, enumerable, writable Property only
     // when authored into the being.  No 4096-property explosion is required.
     ActionNode elevateOne = ActionNode::addProperty(
@@ -365,7 +478,8 @@ int main() {
                                      "law-material-color-picker-blue",
                                      "law-material-color-picker-chromatic",
                                      "law-material-color-picker-value",
-                                     "law-material-color-picker-apply"}),
+                                     "law-material-color-picker-apply",
+                                     "law-basic-pixel-export"}),
           "Zone persistence preserves its authored stable Law references");
     check(persistedLaw.value("identifier", std::string{}) == "law-basic-pixel-changer" &&
               persistedLaw.value("authors", nlohmann::json::array()) ==

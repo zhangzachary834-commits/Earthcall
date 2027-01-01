@@ -1,0 +1,92 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-conservatory-watch-chess3d",
+  "injected_by": "Antigravity / Gemini Helium / session e1346ea7-7d86-4945-8831-01e3e33dd09a / 2026-12-23 Chess Conservatory authoring",
+  "law": {
+    "id": "law-conservatory-watch-chess3d",
+    "name": "watch-live-chess3d-weakly",
+    "enabled": true,
+    "activation": 0,
+    "scope": 1,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 8,
+      "otherId": "marquee.chess3d"
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "@marquee.chess3d.liveTurn",
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "_cell_src"
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "_cell_src": {
+              "path": "@state.chess3d.turn",
+              "mode": "weak"
+            }
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@marquee.chess3d.liveSelection",
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "_cell_src"
+                }
+              }
+            ]
+          },
+          "bindings": {
+            "_cell_src": {
+              "path": "@state.chess3d.selectionActive",
+              "mode": "weak"
+            }
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@marquee.chess3d.epistemicNote",
+          "operand": {
+            "t": "string",
+            "v": "5x5x5 Raumschach coordinates+turn+moveCount; Unicorn/Z-axis rules owned by Chess3D; check prevention not modeled"
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@marquee.chess3d.isBound",
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "watch-live-chess3d"
+  ]
+}

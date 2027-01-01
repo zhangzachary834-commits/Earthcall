@@ -11,9 +11,11 @@
 #include "ConstructedBeing/Singular/Property/PropertyPath.hpp"
 #include "Person/Person.hpp"
 #include "Person/Soul/Soul.hpp"
-#include "ZonesOfEarth/AuthorsOfLaw/PhysicsLawBridge.hpp"
+#include "Singularity/Input/Locomotion/LocomotionChannel.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/ActionModel.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/ConditionModel.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "ZonesOfEarth/AuthorsOfLaw/Universe.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
 
 #include <GLFW/glfw3.h>
 #include <cassert>
@@ -163,73 +165,83 @@ int main() {
             obj, PropertyValue(10)) != PropertyPath::PathResult::Ok);   // Field needs a payload, not an int
         assert(PropertyPath::parse("shape.kind").setValue(obj, PropertyValue(-1)) != PropertyPath::PathResult::Ok);
 
-        // 5d. Motion state is legible: velocity/mass read and write the
-        //     physics engine's rigid body — collision RESPONSE can be law.
-        assert(PropertyPath::parse("velocity").setValue(
-            obj, PropertyValue(glm::vec3(0.0f, 5.0f, 0.0f))) == PropertyPath::PathResult::Ok);
-        assert(std::fabs(Physics::getFormFor(&obj).velocity.y - 5.0f) < 1e-5f);
-        assert(PropertyPath::parse("velocity.y").setValue(obj, PropertyValue(-2.0f)) == PropertyPath::PathResult::Ok);
-        assert(std::fabs(Physics::getFormFor(&obj).velocity.y + 2.0f) < 1e-5f);
-        assert(PropertyPath::parse("mass").setValue(obj, PropertyValue(2.5f)) == PropertyPath::PathResult::Ok);
-        assert(std::fabs(Physics::getFormFor(&obj).mass - 2.5f) < 1e-5f);
-        assert(PropertyPath::parse("mass").setValue(obj, PropertyValue(0.0)) != PropertyPath::PathResult::Ok);
-        assert(PropertyPath::parse("mass").setValue(obj, PropertyValue(-1.0)) != PropertyPath::PathResult::Ok);
+        // 5d. Motion state is authored per-being as dynamic properties (Refusal #1):
+        //     fresh Objects carry no RigidFormBridge; dynamic vec3 velocity
+        //     supports component paths and wakes Rete on write.
+        assert(obj.findProperty("velocity") == nullptr);
+        assert(obj.findProperty("mass") == nullptr);
+        obj.setDynamicProperty("velocity", PropertyValue(glm::vec3(0.0f, 5.0f, 0.0f)));
+        obj.setDynamicProperty("mass", PropertyValue(2.5f));
+        assert(PropertyPath::parse("velocity.y").getValue(obj, out) == PropertyPath::PathResult::Ok);
+        double vy = 0.0;
+        assert(propertyValueToNumber(out, vy) && std::fabs(vy - 5.0) < 1e-5);
 
-        // 6. Physics first movers are legible laws: the bridge's properties
-        //    read and write the ENGINE, and an ordinary law governs gravity.
-        Physics::PhysicsLaw gravity;
-        gravity.name = "Test Gravity";
-        gravity.type = Physics::LawType::Gravity;
-        gravity.strength = 9.81f;
-        const int gravityId = Physics::addLaw(gravity);
+        {
+            LawManager reteMgr;
+            reteMgr.connectToEventBus();
+            Object reteAuthor;
+            auto wakeLaw = reteMgr.createLaw("wake-on-vy", {&reteAuthor});
+            wakeLaw->setActivation(Law::Activation::WhileTrue);
+            wakeLaw->addTarget(obj);
+            wakeLaw->setConditionModel(
+                ConditionNode::compare("velocity.y", ConditionNode::Op::Lt, PropertyValue(0.0)));
+            wakeLaw->setActionModel(ActionNode::set("wokeOnVy", PropertyValue(true)));
 
-        LawManager mgr;
-        PhysicsLawBridge::syncRegister(mgr);
-        Law* bridge = nullptr;
-        for (const auto& law : mgr.getAll()) {
-            auto* b = dynamic_cast<PhysicsLawBridge*>(law.get());
-            if (b && b->physicsLawName() == "Test Gravity") bridge = law.get();
+            Universe::instance().setProvider([&](std::vector<Singular*>& beings) {
+                beings.push_back(&obj);
+            });
+            reteMgr.tick();
+            assert(PropertyPath::parse("velocity.y").setValue(obj, PropertyValue(-2.0f)) == PropertyPath::PathResult::Ok);
+            assert(PropertyPath::parse("velocity.y").getValue(obj, out) == PropertyPath::PathResult::Ok);
+            assert(propertyValueToNumber(out, vy) && std::fabs(vy + 2.0) < 1e-5);
+            reteMgr.tick();
+            PropertyValue woke;
+            assert(obj.getDynamicProperty("wokeOnVy", woke) && std::get<bool>(woke) == true);
+            Universe::instance().setProvider({});
         }
-        assert(bridge != nullptr);
-        assert(bridge->isFirstMover());
+        assert(PropertyPath::parse("mass").getValue(obj, out) == PropertyPath::PathResult::Ok);
+        double massVal = 0.0;
+        assert(propertyValueToNumber(out, massVal) && std::fabs(massVal - 2.5) < 1e-5);
 
-        assert(PropertyPath::parse("strength").getValue(*bridge, out) == PropertyPath::PathResult::Ok);
-        double strength = 0.0;
-        assert(propertyValueToNumber(out, strength) && std::fabs(strength - 9.81) < 1e-4);
+        // 6. Vessel settings live on LocomotionChannel as First-Mover properties,
+        //    governable by ordinary authored Law text.
+        LawManager mgr;
+        Singularity::Input::LocomotionChannel::syncRegister(mgr);
+        auto* loco = Singularity::Input::LocomotionChannel::find(mgr);
+        assert(loco != nullptr);
+        assert(loco->isFirstMover());
 
-        // Govern gravity through ordinary law-text.
         Object author;
         Universe::instance().setProvider([&](std::vector<Singular*>& beings) {
-            beings.push_back(bridge);
+            beings.push_back(loco);
         });
-        Law softer("soften-gravity");
-        softer.addAuthor(author);
-        softer.setActionModel(ActionNode::set(
-            "@" + bridge->getIdentifier() + ".strength", PropertyValue(3.0)));
-        assert(softer.applyTo(obj) == Law::ApplicationResult::Applied);
-        assert(std::fabs(Physics::getLawById(gravityId)->strength - 3.0f) < 1e-5f);
+        Law enableFlight("enable-flight");
+        enableFlight.addAuthor(author);
+        enableFlight.setActionModel(ActionNode::set("@locomotion-channel.flying", PropertyValue(true)));
+        assert(enableFlight.applyTo(obj) == Law::ApplicationResult::Applied);
+        assert(loco->flying == true);
 
-        Law calmer("disable-gravity");
-        calmer.addAuthor(author);
-        calmer.setActionModel(ActionNode::set(
-            "@" + bridge->getIdentifier() + ".enabled", PropertyValue(false)));
-        assert(calmer.applyTo(obj) == Law::ApplicationResult::Applied);
-        assert(!Physics::getLawById(gravityId)->enabled);
+        Law disableGravity("disable-vessel-gravity");
+        disableGravity.addAuthor(author);
+        disableGravity.setActionModel(
+            ActionNode::set("@locomotion-channel.gravityEnabled", PropertyValue(false)));
+        assert(disableGravity.applyTo(obj) == Law::ApplicationResult::Applied);
+        assert(loco->gravityEnabled == false);
 
-        // Bridges never serialize (their truth lives in the engine), and a
-        // world load preserves them.
+        Law disableCollision("disable-vessel-collision");
+        disableCollision.addAuthor(author);
+        disableCollision.setActionModel(
+            ActionNode::set("@locomotion-channel.collisionEnabled", PropertyValue(false)));
+        assert(disableCollision.applyTo(obj) == Law::ApplicationResult::Applied);
+        assert(loco->collisionEnabled == false);
+
+        // First-mover channels keep their presence across world JSON roundtrip.
         const auto managerJson = mgr.toJson();
         assert(managerJson["laws"].empty());
         mgr.loadFromJson(managerJson);
-        bool stillBridged = false;
-        for (const auto& law : mgr.getAll()) {
-            auto* b = dynamic_cast<PhysicsLawBridge*>(law.get());
-            if (b && b->physicsLawName() == "Test Gravity") stillBridged = true;
-        }
-        assert(stillBridged);
+        assert(Singularity::Input::LocomotionChannel::find(mgr) == loco);
 
         Universe::instance().setProvider({});
-        Physics::removeLaw(gravityId);
 
         // 7. A Person is legible: position by path; name read-only.
         Soul soul("Witness");

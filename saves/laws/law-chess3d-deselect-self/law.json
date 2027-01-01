@@ -1,0 +1,163 @@
+{
+  "authors": [
+    "GeminiHelium"
+  ],
+  "identifier": "law-chess3d-deselect-self",
+  "injected_by": "Antigravity / Gemini Helium, 2026-12-21 Raumschach 5x5x5 3D Chess Zone authoring",
+  "law": {
+    "id": "law-chess3d-deselect-self",
+    "name": "deselect-self-chess3d-piece",
+    "enabled": true,
+    "activation": 0,
+    "scope": 1,
+    "authority": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "GeminiHelium"
+    ],
+    "conditionModel": {
+      "kind": 3,
+      "children": [
+        {
+          "kind": 2,
+          "relationType": "instance-of",
+          "otherId": "category.chess3d.piece"
+        },
+        {
+          "kind": 0,
+          "path": "onBoard",
+          "op": 0,
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        },
+        {
+          "kind": 0,
+          "path": "isSelected",
+          "op": 0,
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        },
+        {
+          "kind": 0,
+          "path": "gridX",
+          "op": 0,
+          "operandPath": "@state.chess3d.targetX"
+        },
+        {
+          "kind": 0,
+          "path": "gridY",
+          "op": 0,
+          "operandPath": "@state.chess3d.targetY"
+        },
+        {
+          "kind": 0,
+          "path": "gridZ",
+          "op": 0,
+          "operandPath": "@state.chess3d.targetZ"
+        }
+      ]
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 0,
+          "path": "isSelected",
+          "operand": {
+            "t": "bool",
+            "v": false
+          }
+        },
+        {
+          "kind": 8,
+          "path": "position.y",
+          "bindings": {
+            "gz": "gridZ",
+            "ro": "restOffset"
+          },
+          "function": {
+            "input": "x",
+            "pieces": [
+              {
+                "hasLo": false,
+                "hasHi": false,
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 2.0,
+                        "factors": {
+                          "gz": 1.0
+                        }
+                      },
+                      {
+                        "c": 1.0,
+                        "factors": {
+                          "ro": 1.0
+                        }
+                      },
+                      {
+                        "c": 0.65
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.selectionActive",
+          "operand": {
+            "t": "bool",
+            "v": false
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.justDeselected",
+          "operand": {
+            "t": "bool",
+            "v": true
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.selectedX",
+          "operand": {
+            "t": "int",
+            "v": -1
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.selectedY",
+          "operand": {
+            "t": "int",
+            "v": -1
+          }
+        },
+        {
+          "kind": 0,
+          "path": "@state.chess3d.selectedZ",
+          "operand": {
+            "t": "int",
+            "v": -1
+          }
+        }
+      ]
+    },
+    "targets": []
+  },
+  "triggers": [
+    "board-clicked"
+  ]
+}

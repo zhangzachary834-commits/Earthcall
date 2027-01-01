@@ -91,3 +91,14 @@ In the Language System, semantic relations were originally hardcoded to decay in
 
 **Thoughts on this integration:**
 Both systems were suffering from the same category error: treating the passage of time as the sole arbiter of truth, rather than relying on authored, specific relations. By linking the document validity concept to the `LanguageSystem` decay revision, we solidify the principle that **truth and identity are structural, not chronological**. A document becomes stale only when its dependency graph signals an invalidation edge; a relation decays only when its specific definition (its discrete form) dictates it. Both fixes require us to explicitly author the lifecycle of meaning rather than letting it be swept away by an unguided clock.
+
+
+## Preserved Agenda entry 387
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ⚑ AUTHOR — **Document validity as relational crystallization** — Zach connected document drift and absent expiry signals to the Relation gaps that prevent unified framework recovery and to crystallization failure; decide whether claims should name the evidence whose change makes their prior witness no longer cover the present. → [full task](Specific%20Tasks/Architecture%20and%20Ontology/AUTHOR_Document_Validity_As_Relational_Crystallization/AUTHOR_Document_Validity_As_Relational_Crystallization.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

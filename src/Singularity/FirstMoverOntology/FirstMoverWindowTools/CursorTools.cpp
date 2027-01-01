@@ -4,8 +4,9 @@
 #include "Singularity/Input/Mouse/MouseHandler.hpp"
 #include "ZonesOfEarth/ZoneManager.hpp"
 #include "ZonesOfEarth/Zone/Zone.hpp"
-#include "ZonesOfEarth/Physics/Physics.hpp"
+#include "ZonesOfEarth/AuthorsOfLaw/Law.hpp"
 #include "ConstructedBeing/Singular/Object/Object.hpp"
+#include "Singularity/OntoMath/LinearAlgebra.hpp"
 #include <imgui.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -44,18 +45,19 @@ Object* CursorTools::pickObjectAtCursor3D(Core::Engine& engine) const {
         V[c][r] = static_cast<float>(mv[c*4 + r]);
         P[c][r] = static_cast<float>(pr[c*4 + r]);
     }
-    glm::mat4 invVP = glm::inverse(P * V);
-
     float ndcX = ( (mouseX - static_cast<float>(vp[0])) / static_cast<float>(vp[2]) ) * 2.0f - 1.0f;
     float ndcY = 1.0f - ( (mouseY - static_cast<float>(vp[1])) / static_cast<float>(vp[3]) ) * 2.0f;
-    glm::vec4 nearClip(ndcX, ndcY, -1.0f, 1.0f);
-    glm::vec4 farClip (ndcX, ndcY,  1.0f, 1.0f);
-    glm::vec4 nearWorld4 = invVP * nearClip;
-    glm::vec4 farWorld4  = invVP * farClip;
-    if (nearWorld4.w != 0.0f) nearWorld4 /= nearWorld4.w;
-    if (farWorld4.w  != 0.0f) farWorld4  /= farWorld4.w;
-    glm::vec3 origin = glm::vec3(nearWorld4);
-    glm::vec3 dir    = glm::normalize(glm::vec3(farWorld4 - nearWorld4));
+
+    const auto authoredView = OntoMath::MatrixValue::fromGlmMat4(V);
+    const auto authoredProjection = OntoMath::MatrixValue::fromGlmMat4(P);
+    const auto nearWorld = OntoMath::unprojectNdcPoint(
+        authoredView, authoredProjection, glm::vec3(ndcX, ndcY, -1.0f));
+    const auto farWorld = OntoMath::unprojectNdcPoint(
+        authoredView, authoredProjection, glm::vec3(ndcX, ndcY, 1.0f));
+    if (!nearWorld || !farWorld) return nullptr;
+
+    const glm::vec3 origin = *nearWorld;
+    const glm::vec3 dir = glm::normalize(*farWorld - *nearWorld);
 
     auto& objects = _mgr->active().getOwnedObjects();
     float bestT = 1e9f; Object* best = nullptr;
@@ -86,14 +88,14 @@ void CursorTools::update(Core::Engine& engine) {
     }
 }
 
-void CursorTools::applyLawToSelection(int lawId) {
-    using namespace Physics;
-    if (PhysicsLaw* law = getLawById(lawId)) {
-        // Use runtime explicit pointers
-        law->target.explicitObjects.clear();
-        if (_primary) law->target.explicitObjects.push_back(_primary);
-        if (_secondary) law->target.explicitObjects.push_back(_secondary);
-        law->enabled = true;
+void CursorTools::applyLawToSelection(const std::string& lawId) {
+    LawManager* laws = LawManager::live();
+    if (!laws || lawId.empty()) return;
+    if (Law* law = laws->find(lawId)) {
+        law->clearTargets();
+        if (_primary) law->addTarget(*_primary);
+        if (_secondary) law->addTarget(*_secondary);
+        law->setEnabled(true);
     }
 }
 
@@ -109,23 +111,38 @@ void CursorTools::renderUI(bool& open) {
     if (ImGui::Button("Clear Selection")) clearSelection();
     ImGui::Separator();
 
-    // Apply a selected physics law to current selection
-    using namespace Physics;
-    static int currentLawId = 0;
-    const auto& laws = getLaws();
-    // Build simple combo from laws
-    std::vector<std::string> labels; labels.reserve(laws.size());
-    for (const auto& l : laws) labels.push_back("[#" + std::to_string(l.id) + "] " + l.name);
+    // Target a chosen authored Law onto the current selection.
+    LawManager* lawMgr = LawManager::live();
+    static std::string currentLawId;
+    std::vector<std::shared_ptr<Law>> authoredLaws;
+    if (lawMgr) {
+        for (const auto& l : lawMgr->getAll()) {
+            if (l && !l->isFirstMover()) authoredLaws.push_back(l);
+        }
+    }
+    std::vector<std::string> labels;
+    labels.reserve(authoredLaws.size());
+    for (const auto& l : authoredLaws) {
+        labels.push_back("[@" + l->getIdentifier() + "] " + l->name());
+    }
     if (!labels.empty()) {
-        // ImGui combo requires const char* array; build transient
-        std::vector<const char*> cstrs; cstrs.reserve(labels.size());
+        std::vector<const char*> cstrs;
+        cstrs.reserve(labels.size());
         for (auto& s : labels) cstrs.push_back(s.c_str());
-        // find index of currentLawId
-        int idx = 0; for (size_t i=0;i<laws.size();++i) if (laws[i].id == currentLawId) { idx = (int)i; break; }
-        if (ImGui::Combo("Law", &idx, cstrs.data(), (int)cstrs.size())) currentLawId = laws[idx].id;
+        int idx = 0;
+        for (size_t i = 0; i < authoredLaws.size(); ++i) {
+            if (authoredLaws[i]->getIdentifier() == currentLawId) {
+                idx = static_cast<int>(i);
+                break;
+            }
+        }
+        currentLawId = authoredLaws[idx]->getIdentifier();
+        if (ImGui::Combo("Law", &idx, cstrs.data(), static_cast<int>(cstrs.size()))) {
+            currentLawId = authoredLaws[idx]->getIdentifier();
+        }
         if (ImGui::Button("Apply Law to Selection")) applyLawToSelection(currentLawId);
     } else {
-        ImGui::TextDisabled("No laws defined.");
+        ImGui::TextDisabled("No authored laws defined.");
     }
 
     ImGui::End();

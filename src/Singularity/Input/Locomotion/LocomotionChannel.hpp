@@ -27,6 +27,7 @@ namespace Input {
 class LocomotionChannel : public Law {
 public:
     LocomotionChannel();
+    ~LocomotionChannel() override;
 
     bool isFirstMover() const override { return true; }
     std::string getIdentifier() const override { return "locomotion-channel"; }
@@ -38,7 +39,7 @@ public:
     // Per-frame Sense/Act. Writes person.position() / person.velocity() and the
     // camera; publishes locomotion / jump / landed edges.
     void step(Person& person, ::Core::Camera& camera, GLFWwindow* window,
-              ZoneManager& mgr, float dt, bool flying, bool canMove);
+              ZoneManager& mgr, float dt, bool canMove);
 
     void playIdle(Person& person);
     void playWalk(Person& person, float speed);
@@ -46,17 +47,20 @@ public:
     void stopClips(Person& person);
     void tickAutomations(Person& person, float dt);
 
-    // One EventBus router for LocomotionChanged → setLocomotion. Idempotent.
+    // One EventBus router for LocomotionChanged → setLocomotion. Idempotent;
+    // the channel owns and revokes the registration with its own lifetime.
     void installRouting();
 
     // Law-addressable facts about the local vessel this frame.
     // `enabled` is Law's — write `@locomotion-channel.enabled := false` to
     // set this first mover down. step() refuses when it is off.
-    bool  grounded = false;
-    bool  moving   = false;
-    bool  flying   = false;
-    bool  canMove  = false;
-    float speed    = 0.0f;
+    bool  grounded         = false;
+    bool  moving           = false;
+    bool  flying           = false;
+    bool  gravityEnabled   = true;
+    bool  collisionEnabled = true;
+    bool  canMove          = false;
+    float speed            = 0.0f;
 
 private:
     void buildProperties() override;
@@ -67,7 +71,8 @@ private:
     // wasGrounded exist only so SPACE and landing publish on the transition,
     // not as a per-frame level. walkActive / idleActive keep clip clocks from
     // restarting every frame. routingInstalled is the EventBus subscribe-once
-    // latch (the bus has no unsubscribe). _wasActuating is the disable edge:
+    // latch for this channel instance; routingSubscription is its lifetime
+    // ownership token. _wasActuating is the disable edge:
     // dropping the first mover must clear clips it authored, once.
     bool _jumpKeyDownLast = false;
     bool _wasGrounded     = false;
@@ -75,6 +80,7 @@ private:
     bool _walkActive      = false;
     bool _idleActive      = false;
     bool _routingInstalled = false;
+    ::Core::EventBus::SubscriptionToken _routingSubscription;
     bool _wasActuating     = false;
 };
 

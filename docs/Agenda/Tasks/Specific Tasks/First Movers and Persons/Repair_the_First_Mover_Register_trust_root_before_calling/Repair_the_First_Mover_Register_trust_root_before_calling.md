@@ -7,3 +7,14 @@
 ---
 
 **Repair the First Mover Register trust root before calling save-path authorization enforced** — `evaluate` rejects a model grantor only when that grantor is present in the same serialized register and labeled `Model`; a valid signature from an absent grantor is never proven to terminate in a Person. Production has no `FirstMoverSession` or register save/load caller, so `SaveSystem` normally takes the no-session allow branch. Add the absent-grantor regression first, decide the trusted Person proof with Zach, then connect one real injection entry point. See [FIRST_MOVER_TRUST_AND_PROVENANCE_ANALYSIS_2026-08-20.md](../../../../../Analysis/FIRST_MOVER_TRUST_AND_PROVENANCE_ANALYSIS_2026-08-20.md). **Do not trust a save's own `kind: person` label as its root.**
+
+
+## Preserved Agenda entry 316
+
+The original entry below is preserved verbatim from the Agenda snapshot; its relative paths use the `docs/Agenda/Tasks/` base. Historical status and evidence are as originally recorded.
+
+```text
+- ✅ **Repair the First Mover Register trust root before calling save-path authorization enforced** — done and verified (2026-09-24): grants stand only while their Person has unlocked their key in this process (`Standing::GrantorNotAuthenticated` otherwise; `first_mover_test`); original bullet follows — `evaluate` rejects a model grantor only when that grantor is present in the same serialized register and labeled `Model`; a valid signature from an absent … → [full task](Specific%20Tasks/First%20Movers%20and%20Persons/Repair_the_First_Mover_Register_trust_root_before_calling/Repair_the_First_Mover_Register_trust_root_before_calling.md)
+```
+
+*Organization: Codex · GPT-6.1 Terra · session `01a2690d-1505-7cd0-8f9a-5748581823f9` · 2026-12-11T23:41:01-08:00.*

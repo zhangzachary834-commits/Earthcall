@@ -1,0 +1,81 @@
+{
+  "identifier": "law-merry-ice-rings",
+  "injected_by": {
+    "agent": "Claude Code",
+    "session": "session_01XS3MrXotdYBaqrKqtcZUhm",
+    "timestamp": "2026-12-31T09:00:00Z"
+  },
+  "authors": [
+    "Zach"
+  ],
+  "law": {
+    "id": "law-merry-ice-rings",
+    "name": "The Merry Dancers: the ice rings where it was touched",
+    "enabled": true,
+    "authority": 0,
+    "activation": 2,
+    "scope": 1,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "Zach"
+    ],
+    "conditionSubjects": [],
+    "targets": [],
+    "applicationLog": [],
+    "conditionModel": {
+      "kind": 0,
+      "path": "merryRings",
+      "op": 5,
+      "operand": {
+        "t": "double",
+        "v": 1.0
+      }
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 18,
+          "path": "acoustic.frequency",
+          "input": "acoustic.amplitude",
+          "propertyName": "merry.ice"
+        },
+        {
+          "kind": 8,
+          "path": "merryRings",
+          "bindings": {},
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 0,
+                  "scalarForm": {
+                    "terms": [
+                      {
+                        "c": 0.0,
+                        "factors": {}
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": [
+      {
+        "entityA": "law-merry-ice-rings",
+        "entityB": "Zach",
+        "type": "authored-by",
+        "directed": true,
+        "weight": 1.0,
+        "events": []
+      }
+    ]
+  },
+  "triggers": []
+}

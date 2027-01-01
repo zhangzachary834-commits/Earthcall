@@ -1,0 +1,129 @@
+{
+  "identifier": "law-cavern-crystal-ring",
+  "injected_by": {
+    "agent": "Claude Code",
+    "session": "session_01XS3MrXotdYBaqrKqtcZUhm",
+    "timestamp": "2026-12-23T15:30:00-08:00"
+  },
+  "authors": [
+    "Zach"
+  ],
+  "law": {
+    "id": "law-cavern-crystal-ring",
+    "name": "Cavern of Light: a crystal touched gives back a tone",
+    "enabled": true,
+    "authority": 0,
+    "activation": 0,
+    "scope": 0,
+    "drives": false,
+    "retrigger": 0,
+    "conditionMode": "all",
+    "authors": [
+      "Zach"
+    ],
+    "conditionSubjects": [],
+    "targets": [],
+    "applicationLog": [],
+    "conditionModel": {
+      "kind": 0,
+      "path": "cavernCrystal",
+      "op": 0,
+      "operand": {
+        "t": "bool",
+        "v": true
+      }
+    },
+    "actionModel": {
+      "kind": 5,
+      "children": [
+        {
+          "kind": 8,
+          "path": "rungAt",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "t"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 18,
+          "path": "acoustic.frequency",
+          "input": "acoustic.amplitude",
+          "propertyName": "sine"
+        },
+        {
+          "kind": 8,
+          "path": "@cavern.light.touched.origin.x",
+          "bindings": {
+            "a": "position.x"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "a"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@cavern.light.touched.origin.z",
+          "bindings": {
+            "a": "position.z"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "a"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": 8,
+          "path": "@cavern.light.touched.rungAt",
+          "bindings": {
+            "t": "time"
+          },
+          "function": {
+            "pieces": [
+              {
+                "mathNode": {
+                  "op": 1,
+                  "var": "t"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": [
+      {
+        "entityA": "law-cavern-crystal-ring",
+        "entityB": "Zach",
+        "type": "authored-by",
+        "directed": true,
+        "weight": 1.0,
+        "events": []
+      }
+    ]
+  },
+  "triggers": [
+    "object-clicked"
+  ]
+}
