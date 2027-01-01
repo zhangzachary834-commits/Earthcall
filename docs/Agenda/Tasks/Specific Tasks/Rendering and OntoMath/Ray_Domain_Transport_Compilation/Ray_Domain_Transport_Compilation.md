@@ -4,6 +4,8 @@
 
 **Status (2026-10-17):** Rungs 0–2f are built; the original ray-segment planner has no renderer consumer, while support certificates have a separate opt-in production GPU consumer (default off). Native evidence and unresolved proof gates are recorded below. Full contracts, evidence and continuation: [plan](../../../../../plans/RAY_DOMAIN_TRANSPORT_COMPILATION_RUNG_0_1_2026-10-16.md).
 
+> **Open discussion only · 2027-01-01.** Zach requested a [reflection](../../../../../Reflections%20on%20Earthcall%27s%20Progression/The_Cyan_Ribbon_and_the_Quarter_Turn_2027-01-01.md), [C5 evidence review](../../../../../audits/C5_HARMONIC_SUPPORT_AND_SPLIT_RADIANCE_2027-01-01.md) and [unfinalized architectural options](../../../../../plans/DRAFT_RAY_DOMAIN_MATHEMATICAL_CAPABILITIES_2027-01-01.md). No new approval, task mandate or change to the decisions below. Codex / GPT-6 Astra / session `01a28b15-0647-7612-9cb5-fe60710cfda1` / 2027-01-01T01:28:34-08:00
+
 ## Done
 - [x] Rung 0 — `OntoMath::restrictToLine` (`src/Singularity/OntoMath/LineRestriction.*`): exact polynomial subset, named refusals, symbolic ray coefficients, proved exact vanishing. Witness `ontomath_line_restriction_test` (57/57, Linux).
 - [x] Rung 1 — `Rendering::VolumeRayFormCache` / `planVolumeRaySegment` / `executeVolumeSegment` / `affineSegmentTransmittance` (`src/Singularity/Screen/VolumeRayTransport.*`): exact-empty, constant closed form of the accepted lattice, affine transmittance. Witness `volume_ray_segment_transport_test` (49/49, Linux) against a CPU lattice mirror and the real WGSL emitter's flags.
